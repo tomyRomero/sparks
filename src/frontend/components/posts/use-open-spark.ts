@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Post } from "@/lib/api/types";
+import type { Post, SharedSpark } from "@/lib/api/types";
 
 export type OpenOptions = {
   /** Start at its comments. */
@@ -10,7 +10,7 @@ export type OpenOptions = {
   editing?: boolean;
 };
 
-export type OpenSparkOver = (post: Post, options?: OpenOptions) => void;
+export type OpenSparkOver = (post: Post | SharedSpark, options?: OpenOptions) => void;
 
 /** Filled by SparkWindowProvider. */
 export const OpenSparkContext = createContext<OpenSparkOver | null>(null);

@@ -56,7 +56,7 @@ export function SparkWindowProvider({ children }: { children: React.ReactNode })
     (post, options) => {
       const address = `/p/${post.id}${options?.toTalk ? "#comments" : ""}`;
       // What the page knows about it shows at once, and is asked for again.
-      queryClient.setQueryData(queryKeys.post(post.id), post, { updatedAt: 0 });
+      if ("likeCount" in post) queryClient.setQueryData(queryKeys.post(post.id), post, { updatedAt: 0 });
       grow(
         () => {
           // Pressed twice.

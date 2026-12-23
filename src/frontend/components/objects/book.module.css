@@ -98,8 +98,11 @@
   transform: rotateY(-20deg);
 }
 
-.small .author {
-  display: none;
+/* Too small to read, beside a name. */
+@container (width < 7rem) {
+  .small .author {
+    display: none;
+  }
 }
 
 @media (hover: hover) {

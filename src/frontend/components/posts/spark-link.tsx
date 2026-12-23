@@ -2,13 +2,13 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import type { Post } from "@/lib/api/types";
+import type { Post, SharedSpark } from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";
 import { prefetchPagedList } from "@/lib/queries/use-paged-list";
 import { useOpenSpark } from "./use-open-spark";
 
 type SparkLinkProps = Omit<React.ComponentProps<typeof Link>, "href" | "prefetch" | "onNavigate"> & {
-  post: Post;
+  post: Post | SharedSpark;
   /** Opens it at its comments. */
   toTalk?: boolean;
 };
@@ -22,7 +22,7 @@ export function SparkLink({ post, toTalk = false, ...props }: SparkLinkProps) {
   const queryClient = useQueryClient();
   const open = useOpenSpark();
   const prepare = () => {
-    if (post.commentCount === 0) return;
+    if ("commentCount" in post && post.commentCount === 0) return;
     void prefetchPagedList(queryClient, `/posts/${post.id}/comments`, queryKeys.thread(post.id));
   };
   return (

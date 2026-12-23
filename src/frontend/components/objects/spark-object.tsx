@@ -22,7 +22,7 @@ import styles from "./spark-object.module.css";
 export type ObjectSize = "small" | "feed" | "open" | "draft" | "hung" | "close";
 
 /** How wide its picture is at each size, for the browser to choose a file by. */
-const sizes: Record<ObjectSize, string> = {
+const usualSizes: Record<ObjectSize, string> = {
   small: "160px",
   feed: "(min-width: 47.5rem) 650px, 100vw",
   open: "(min-width: 55rem) 760px, 100vw",
@@ -34,6 +34,8 @@ const sizes: Record<ObjectSize, string> = {
 type SparkObjectProps = {
   spark: Spark;
   size: ObjectSize;
+  /** For its picture, where the thing stands wider than its size usually does. */
+  sizes?: string;
   /** For a joke: show its back. */
   turned?: boolean;
   /** Load the picture straight away: it's likely the largest thing on screen. */
@@ -44,8 +46,9 @@ type SparkObjectProps = {
 };
 
 /** A spark as the thing it is: a film's poster, a book, a framed picture, a sticky note. */
-export function SparkObject({ spark, size, turned, eager, fields, className }: SparkObjectProps) {
-  const thing = <Thing spark={spark} size={size} turned={turned} sizes={sizes[size]} eager={eager} fields={fields} />;
+export function SparkObject({ size, sizes = usualSizes[size], className, ...props }: SparkObjectProps) {
+  const { spark } = props;
+  const thing = <Thing {...props} size={size} sizes={sizes} />;
   if (size === "hung" || size === "close")
     return <div className={cn("@container wrap-anywhere", className)}>{thing}</div>;
   return (
