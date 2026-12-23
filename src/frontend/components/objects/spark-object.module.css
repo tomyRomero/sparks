@@ -272,14 +272,13 @@
 }
 
 /* On somebody's wall, with nothing behind it but the wall. */
-.hung {
-  --width: var(--phone);
-  container-type: inline-size;
+.hangs {
   width: var(--phone);
+  max-width: 100%;
 }
 
 @media (width >= 47.5rem) {
-  .hung {
+  .hangs {
     width: var(--computer);
   }
 }

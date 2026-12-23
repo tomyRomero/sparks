@@ -50,6 +50,14 @@ export function sparkTitle(kind: SparkKind, body: string): string {
   return title ?? excerpt(text, 60);
 }
 
+/** The kinds with a title that isn't printed on the thing. */
+const captionedKinds: ReadonlySet<SparkKind> = new Set<SparkKind>(["artwork", "fashion", "photography"]);
+
+/** The title that stands under a thing on a wall, when the thing doesn't show it itself. */
+export function caption(kind: SparkKind, body: string): string | null {
+  return captionedKinds.has(kind) ? splitSpark(kind, body).title : null;
+}
+
 /** The kinds whose words are printed on the thing itself. */
 const printedKinds: ReadonlySet<SparkKind> = new Set<SparkKind>(["haiku", "quote", "joke", "aphorism"]);
 /** The most a thing has room for. */

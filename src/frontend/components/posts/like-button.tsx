@@ -24,7 +24,14 @@ export function LikeButton({ target, liked, count, small }: LikeButtonProps) {
   return <LikeToggle like={useLike(target, { liked, likeCount: count })} small={small} />;
 }
 
-export function LikeToggle({ like, small = false }: { like: LikeControl; small?: boolean }) {
+type LikeToggleProps = {
+  like: LikeControl;
+  small?: boolean;
+  /** On a wall only the heart turns red: a red number is too faint on its grey. */
+  onWall?: boolean;
+};
+
+export function LikeToggle({ like, small = false, onWall = false }: LikeToggleProps) {
   const { liked, likeCount } = like.state;
   return (
     <button
@@ -32,12 +39,12 @@ export function LikeToggle({ like, small = false }: { like: LikeControl; small?:
       data-like
       onClick={like.toggle}
       aria-pressed={liked}
-      className={cn(small ? deedStyle : actionStyle, liked && "text-like")}
+      className={cn(small ? deedStyle : actionStyle, liked && !onWall && "text-like")}
     >
       <HeartIcon
         className={cn(
           small && "size-4 stroke-[2.3]",
-          liked && "fill-current",
+          liked && "fill-current text-like",
           liked && like.justLiked && "animate-beat",
         )}
       />

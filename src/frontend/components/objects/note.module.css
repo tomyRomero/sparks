@@ -13,6 +13,16 @@
   font: 450 max(15px, 6.8cqw) / 1.42 var(--font-sans);
 }
 
+/* As much as a card holds; the rest is there when it's opened. */
+.card p {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 10;
+}
+
 .small {
   --row: calc(8.6cqw * 1.42);
   max-height: 86cqw;

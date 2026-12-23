@@ -15,10 +15,11 @@ import styles from "./spark-object.module.css";
 
 /**
  * How large a spark's object stands: `small` beside its name, in the `feed`,
- * `open` with all its words, a `draft` beside the form it's written in, or
- * `hung` on a wall with no ground of its own.
+ * `open` with all its words, or a `draft` beside the form it's written in.
+ * On a wall it has no ground of its own and is as wide as it's given: `hung`
+ * at its kind's width, or `close` in a row of small ones.
  */
-export type ObjectSize = "small" | "feed" | "open" | "draft" | "hung";
+export type ObjectSize = "small" | "feed" | "open" | "draft" | "hung" | "close";
 
 /** How wide its picture is at each size, for the browser to choose a file by. */
 const sizes: Record<ObjectSize, string> = {
@@ -27,6 +28,7 @@ const sizes: Record<ObjectSize, string> = {
   open: "(min-width: 55rem) 760px, 100vw",
   draft: "(min-width: 35rem) 520px, 100vw",
   hung: "(min-width: 47.5rem) 520px, 100vw",
+  close: "(min-width: 47.5rem) 330px, 50vw",
 };
 
 type SparkObjectProps = {
@@ -44,17 +46,8 @@ type SparkObjectProps = {
 /** A spark as the thing it is: a film's poster, a book, a framed picture, a sticky note. */
 export function SparkObject({ spark, size, turned, eager, fields, className }: SparkObjectProps) {
   const thing = <Thing spark={spark} size={size} turned={turned} sizes={sizes[size]} eager={eager} fields={fields} />;
-  if (size === "hung") {
-    const [phone, computer] = hangs[spark.kind];
-    return (
-      <div
-        className={cn(styles.hung, className)}
-        style={{ "--phone": phone, "--computer": `${computer}px` } as React.CSSProperties}
-      >
-        {thing}
-      </div>
-    );
-  }
+  if (size === "hung" || size === "close")
+    return <div className={cn("@container wrap-anywhere", className)}>{thing}</div>;
   return (
     <div
       className={cn(styles.ground, styles[size], size === "draft" && styles.feed, className)}
@@ -67,7 +60,7 @@ export function SparkObject({ spark, size, turned, eager, fields, className }: S
 
 function Thing({ size, turned, ...props }: ObjectProps & { size: ObjectSize; turned?: boolean }) {
   const small = size === "small";
-  const hung = size === "hung";
+  const hung = size === "hung" || size === "close";
   switch (props.spark.kind) {
     case "movieScript":
       return <Film {...props} small={small} />;
@@ -106,6 +99,13 @@ const hangs: Record<SparkKind, readonly [phone: string, computer: number]> = {
   fashion: ["84%", 370],
   regular: ["94%", 340],
 };
+
+/** The width a kind hangs at, for whatever holds it and the words beneath it. */
+export function hangStyle(kind: SparkKind) {
+  const [phone, computer] = hangs[kind];
+  const style = { "--phone": phone, "--computer": `${computer}px` } as React.CSSProperties;
+  return { className: styles.hangs, style };
+}
 
 /** About how tall each kind stands for its width. */
 const shapes: Record<SparkKind, string> = {
