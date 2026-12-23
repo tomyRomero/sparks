@@ -7,6 +7,7 @@ import { ViewerProvider } from "@/lib/auth/viewer-provider";
 import { queryKeys } from "@/lib/queries/keys";
 import { mira, sampleComment, sampleMember, samplePost, sampleViewer, theo } from "@/lib/testing/samples";
 import { stubApi } from "@/lib/testing/stub-api";
+import { stubBrowser } from "@/lib/testing/stub-browser";
 import { FeedPost } from "./feed-post";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
@@ -24,16 +25,7 @@ beforeEach(() => {
     "GET /users/me/suggestions?limit=20": [sampleMember(mira)],
     "POST /posts/7/comments": sampleComment({ id: 41, body: "Same here.", author: sampleViewer }),
   });
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-  Object.defineProperty(document, "fonts", { configurable: true, value: { status: "loaded" } });
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
-  Element.prototype.scrollTo = () => {};
+  stubBrowser();
 });
 
 afterEach(() => {
@@ -96,7 +88,7 @@ describe("a spark in the feed", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(screen.getByText("Same here.")).toBeDefined());
     expect(field.value).toBe("");
-    expect(screen.getByRole("link", { name: "2 comments" })).toBeDefined();
+    expect(screen.getAllByRole("link", { name: "2 comments" })).toHaveLength(2);
     expect(calls).toContain("POST /posts/7/comments");
   });
 

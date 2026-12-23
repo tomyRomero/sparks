@@ -34,11 +34,11 @@ test("an unsent comment stays when the session has ended", async ({ page }) => {
   await signUp(page);
   const spark = await shareSpark(page, "A spark to answer too late.");
   await page.goto(`/p/${spark}`);
-  const box = page.getByRole("textbox", { name: "Write a comment" });
+  const box = page.getByRole("textbox", { name: "Say something about it" });
   await box.fill("Half an hour of thought");
   await page.context().clearCookies();
 
-  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("Copy what you wrote, then sign in again.")).toBeVisible();
   await expect(box).toHaveValue("Half an hour of thought");
 });

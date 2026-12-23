@@ -53,8 +53,7 @@ test("deleting a comment leaves the keyboard among the comments", async ({ page 
   await page.request.post(`/api/v1/posts/${spark}/comments`, { data: { body: "On second thought." } });
   await page.goto(`/p/${spark}`);
 
-  await page.getByRole("button", { name: "Comment options" }).press("Enter");
-  await page.getByRole("menuitem", { name: "Delete" }).press("Enter");
+  await page.getByRole("region", { name: "Comments" }).getByRole("button", { name: "Delete" }).press("Enter");
   await page.getByRole("button", { name: "Delete comment" }).press("Enter");
   await expect(page.getByText("On second thought.")).toBeHidden();
   await expect(page.getByRole("region", { name: "Comments" })).toBeFocused();

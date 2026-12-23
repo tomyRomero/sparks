@@ -51,8 +51,9 @@ const memberPages: Record<string, (member: Member) => string> = {
   settings: () => "/settings/profile",
 };
 
-async function expectNoViolations(page: Page, path: string) {
+async function expectNoViolations(page: Page, path: string, prepare?: () => Promise<void>) {
   await page.goto(path);
+  await prepare?.();
   await page.waitForLoadState("networkidle");
   const { violations } = await new AxeBuilder({ page }).withTags(rules).analyze();
   const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(" ")).join(", ")}`);
@@ -87,6 +88,13 @@ for (const colorScheme of ["light", "dark"] as const) {
           await expectNoViolations(page, path(member));
         });
       }
+
+      test("a spark open over a member's page passes axe", async ({ page, member }) => {
+        await expectNoViolations(page, `/u/${member.username}`, async () => {
+          await page.getByRole("link", { name: /Open the film by/ }).click();
+          await expect(page.getByRole("dialog", { name: /^Film by/ })).toBeVisible();
+        });
+      });
     });
   });
 }

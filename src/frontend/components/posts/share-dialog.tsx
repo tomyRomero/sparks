@@ -102,7 +102,6 @@ type RecipientProps = { member: UserSummary; delivery: Delivery | undefined; onS
 /** Someone it can go to, and how far along that is. */
 function Recipient({ member, delivery, onSend }: RecipientProps) {
   const endStyle = "flex h-touch shrink-0 items-center gap-1.25 pl-3 text-control";
-  const to = <span className="sr-only"> to {member.displayName}</span>;
   return (
     <MemberLine
       member={member}
@@ -111,8 +110,7 @@ function Recipient({ member, delivery, onSend }: RecipientProps) {
       {delivery?.state === "sent" ? (
         <Link href={`/messages/${delivery.conversationId}`} className={cn(endStyle, "text-soft")}>
           <CheckIcon className="size-4.75" />
-          Sent{to}
-          <span className="sr-only">. Open the conversation</span>
+          Sent <span className="sr-only">to {member.displayName}. Open the conversation</span>
         </Link>
       ) : delivery?.state === "sending" ? (
         <span role="status" className={cn(endStyle, "text-soft")}>
@@ -120,8 +118,7 @@ function Recipient({ member, delivery, onSend }: RecipientProps) {
         </span>
       ) : (
         <button type="button" onClick={onSend} className={cn(endStyle, "text-blue")}>
-          {delivery ? "Try again" : "Send"}
-          {to}
+          {delivery ? "Try again" : "Send"} <span className="sr-only">to {member.displayName}</span>
         </button>
       )}
     </MemberLine>

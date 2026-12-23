@@ -26,8 +26,7 @@ export function PostActions({ post, plain = false, onTalk, className }: PostActi
   const talk = (
     <>
       <CommentIcon />
-      {post.commentCount}
-      <span className="sr-only">{post.commentCount === 1 ? " comment" : " comments"}</span>
+      {post.commentCount} <span className="sr-only">{post.commentCount === 1 ? "comment" : "comments"}</span>
     </>
   );
   return (

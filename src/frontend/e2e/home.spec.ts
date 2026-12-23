@@ -12,11 +12,11 @@ test("a visitor tries the demo with one press", async ({ page }) => {
 });
 
 test("a like and a comment arrive under a spark while it's on screen", async ({ page, otherPage }) => {
-  await signUp(page);
+  const { displayName } = await signUp(page);
   const visitor = await signUp(otherPage);
   const spark = await shareSpark(page, "A spark to watch.");
   await page.goto("/");
-  const card = page.getByRole("article").filter({ hasText: "A spark to watch." });
+  const card = page.getByRole("article", { name: `Note by ${displayName}` });
   await expect(card.getByText("No comments yet")).toBeVisible();
   // The first page is watched once the live connection is up.
   await page.waitForLoadState("networkidle");
