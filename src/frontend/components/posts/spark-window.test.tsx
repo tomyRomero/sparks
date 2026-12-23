@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ViewerProvider } from "@/lib/auth/viewer-provider";
+import type { Post } from "@/lib/api/types";
 import { usePageAddress } from "@/lib/page-address";
 import { startAt } from "@/lib/testing/next-page";
 import { sampleComment, samplePost, sampleViewer } from "@/lib/testing/samples";
@@ -117,6 +118,22 @@ describe("a spark opened from a list", () => {
       await goBack();
       openIt();
       expect(inWindow("Edit your spark")?.value).toBe("The tide keeps two diaries.");
+    });
+
+    it("still has a title, which has a field of its own", async () => {
+      const film: Post = { ...own, kind: "movieScript", body: "Title: The Last Signal\n\nA light." };
+      stubApi({ "GET /posts/7": film, "GET /posts/7/comments": { items: [], nextCursor: null } });
+      show(film);
+      openIt();
+      fireEvent.keyDown(within(window_()!).getByRole("button", { name: "Spark options" }), { key: "Enter" });
+      fireEvent.click(await screen.findByRole("menuitem", { name: /Edit/ }));
+      await screen.findByRole("textbox", { name: "Title" });
+      expect(inWindow("Title")?.value).toBe("The Last Signal");
+      type("Title", "The Last Signal, again");
+      await goBack();
+      openIt();
+      expect(inWindow("Title")?.value).toBe("The Last Signal, again");
+      expect(inWindow("Edit your spark")?.value).toBe("A light.");
     });
 
     it("still has a reply to one of its comments", async () => {

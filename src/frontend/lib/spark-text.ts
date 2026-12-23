@@ -42,6 +42,17 @@ export function joinSpark(kind: SparkKind, { title, text, punchline }: SparkText
   return words;
 }
 
+/** Whether a kind's words start with a title. */
+export const isTitled = (kind: SparkKind) => titledKinds.has(kind);
+
+/** A title's line and what follows it, spaces and all, while they're being written. */
+export function splitTitle(words: string) {
+  const [, title = "", rest = words] = /^Title:[ \t]*([^\n]*)\n*([\s\S]*)$/.exec(words) ?? [];
+  return { title, rest };
+}
+
+export const joinTitle = (title: string, rest: string) => (title.trim() ? `Title: ${title}\n\n${rest}` : rest);
+
 const oneLine = (text: string) => text.trim().replace(/\s+/g, " ");
 
 /** What the thing itself is called: its title, or the start of its words. */

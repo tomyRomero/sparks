@@ -16,7 +16,7 @@ import { updateCachedPost } from "@/lib/queries/cache";
 import { useLike } from "@/lib/queries/likes";
 import { addComment } from "@/lib/queries/talk";
 import { useSignalTyping, useWatchPost } from "@/lib/realtime/post";
-import { besideText, caption } from "@/lib/spark-text";
+import { besideText, caption, isTitled } from "@/lib/spark-text";
 import { isWritten, places } from "@/lib/unsent-words";
 import { cn } from "@/lib/utils";
 import { OpenThing } from "./open-thing";
@@ -74,6 +74,7 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
       place={places.sparkEdit(post.id)}
       label="Edit your spark"
       words={post.body}
+      titled={isTitled(post.kind)}
       maxLength={limits.postBodyMax}
       onSave={save}
       onClose={() => setEditing(false)}

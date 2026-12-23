@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { errorMessage } from "@/lib/api/problem";
+import { joinTitle, splitTitle } from "@/lib/spark-text";
 import { forgetWords, useUnsentWords, wordsAt } from "@/lib/unsent-words";
 import { useOpenField } from "@/lib/use-open-field";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,8 @@ type EditFormProps = {
   label: string;
   /** The words as they are now. */
   words: string;
+  /** They start with a title, which gets a field of its own. */
+  titled?: boolean;
   maxLength: number;
   /** Saves them. A thrown error is shown under the field and the words kept. */
   onSave: (words: string) => Promise<void>;
@@ -24,8 +27,19 @@ type EditFormProps = {
   className?: string;
 };
 
+const fieldStyle = "w-full rounded-bubble bg-wall px-4 text-base/[1.36] outline-none field-line";
+
 /** Changes words in the place they stand. Cmd/Ctrl+Enter saves, Esc closes, and lost changes are asked about first. */
-export function EditForm({ place, label, words, maxLength, onSave, onClose, className }: EditFormProps) {
+export function EditForm({
+  place,
+  label,
+  words,
+  titled = false,
+  maxLength,
+  onSave,
+  onClose,
+  className,
+}: EditFormProps) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useUnsentWords(place, words);
@@ -38,6 +52,7 @@ export function EditForm({ place, label, words, maxLength, onSave, onClose, clas
   const { leave, question } = useDiscard(close);
   useOpenField(field);
 
+  const { title, rest } = titled ? splitTitle(text) : { title: "", rest: text };
   const trimmed = text.trim();
   const changed = trimmed !== words.trim();
   const cancel = () => !saving && leave(changed && trimmed !== "");
@@ -57,8 +72,32 @@ export function EditForm({ place, label, words, maxLength, onSave, onClose, clas
     });
   }
 
+  function onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") cancel();
+    if (event.key !== "Enter") return;
+    if (event.metaKey || event.ctrlKey) {
+      event.preventDefault();
+      event.currentTarget.closest("form")?.requestSubmit();
+    } else if (event.currentTarget !== field.current) {
+      event.preventDefault();
+      field.current?.focus();
+    }
+  }
+
   return (
     <form onSubmit={save} className={cn("grid gap-2.5", className)}>
+      {titled && (
+        <input
+          aria-label="Title"
+          placeholder="Title"
+          autoComplete="off"
+          maxLength={maxLength - text.length + title.length}
+          value={title}
+          onChange={(event) => setText(joinTitle(event.target.value, rest))}
+          onKeyDown={onKeyDown}
+          className={cn(fieldStyle, "h-touch font-bold placeholder:text-soft")}
+        />
+      )}
       <textarea
         ref={field}
         data-closes
@@ -67,17 +106,11 @@ export function EditForm({ place, label, words, maxLength, onSave, onClose, clas
         aria-invalid={error ? true : undefined}
         aria-describedby={error && `${id}-error`}
         rows={2}
-        maxLength={maxLength}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") cancel();
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
-        }}
-        className="field-sizing-content w-full resize-none scroll-mb-36 rounded-bubble bg-wall px-4 py-2.5 text-base/[1.36] shadow-[inset_0_0_0_2.5px_var(--blue)] outline-none aria-invalid:shadow-[inset_0_0_0_2px_var(--like)]"
+        maxLength={maxLength - text.length + rest.length}
+        value={rest}
+        onChange={(event) => setText(joinTitle(title, event.target.value))}
+        onKeyDown={onKeyDown}
+        className={cn(fieldStyle, "field-sizing-content resize-none scroll-mb-36 py-2.5")}
       />
       <div className="flex items-center gap-4.5">
         {error && (

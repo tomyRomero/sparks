@@ -4,11 +4,13 @@ import {
   besideText,
   haikuLines,
   joinSpark,
+  joinTitle,
   printedLines,
   shorten,
   sparkPreview,
   sparkTitle,
   splitSpark,
+  splitTitle,
 } from "./spark-text";
 
 describe("splitSpark", () => {
@@ -168,4 +170,11 @@ describe("joinSpark", () => {
   it("leaves out what a kind has no place for", () => {
     expect(joinSpark("quote", { title: "Late", text: " She waits. ", punchline: "Still." })).toBe("She waits.");
   });
+});
+
+it("takes a title apart and puts it back while it's typed, spaces and all", () => {
+  expect(splitTitle("Title: The Last \n\nA light.\n")).toEqual({ title: "The Last ", rest: "A light.\n" });
+  expect(splitTitle("No title yet.")).toEqual({ title: "", rest: "No title yet." });
+  expect(joinTitle("The Last ", "A light.\n")).toBe("Title: The Last \n\nA light.\n");
+  expect(joinTitle("", "A light.")).toBe("A light.");
 });
