@@ -2,6 +2,12 @@ import { Marked } from "@/components/search/highlight";
 import { Avatar } from "@/components/ui/avatar";
 import { IntentLink } from "@/components/ui/intent-link";
 import type { UserSummary } from "@/lib/api/types";
+import { cn } from "@/lib/utils";
+
+/** People on a page, with more room to a row than in a window. */
+export function PersonRows({ className, ...props }: React.ComponentProps<"ul">) {
+  return <ul className={cn("grid *:min-h-18 *:py-3 wide:*:py-3.25", className)} {...props} />;
+}
 
 type PersonRowProps = {
   person: UserSummary & { bio?: string | null };
