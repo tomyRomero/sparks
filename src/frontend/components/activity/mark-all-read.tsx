@@ -7,18 +7,13 @@ import { Button } from "@/components/ui/button";
 import { markAllActivityRead } from "@/lib/queries/activity";
 import { useUnreadActivity } from "@/lib/queries/unread";
 import { showError } from "@/lib/show-error";
-import { useHydrated } from "@/lib/use-hydrated";
 
 /** Shown while anything is unread: activity that arrived live while the page was open. */
 export function MarkAllRead() {
   const queryClient = useQueryClient();
-  const { data: unread } = useUnreadActivity(true);
+  const unread = useUnreadActivity(true);
   const [marking, setMarking] = useState(false);
-  // The count is fetched in the browser, and the shell around this page can
-  // have it before this part hydrates; wait, so the first render matches
-  // the server's.
-  const hydrated = useHydrated();
-  if (!hydrated || !unread) return null;
+  if (!unread) return null;
 
   async function markAll() {
     setMarking(true);

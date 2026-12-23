@@ -9,6 +9,7 @@ import type { CurrentUser, UserSummary } from "@/lib/api/types";
 import { useMembersAround } from "@/lib/queries/presence";
 import { useLive } from "@/lib/realtime/live";
 import { WIDE, useMediaQuery } from "@/lib/use-media-query";
+import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 
 const size = [60, 44] as const;
@@ -28,6 +29,8 @@ export function WhosAround({ viewer, className }: WhosAroundProps) {
   const member = useLive() !== null;
   const wide = useMediaQuery(WIDE);
   const { data: members, isPending } = useMembersAround(member && (wide || viewer !== undefined));
+  // The page can hydrate after the row is in the cache, where the server drew it waiting.
+  const waiting = !useHydrated() || isPending;
   if (!member) return null;
   return (
     <nav
@@ -52,7 +55,7 @@ export function WhosAround({ viewer, className }: WhosAroundProps) {
           You
         </Link>
       )}
-      {isPending
+      {waiting
         ? [0, 1, 2, 3].map((index) => (
             <span key={index} aria-hidden className={cellStyle}>
               <Skeleton className={cn(faceStyle, "size-15 rounded-full wide:size-11")} />
