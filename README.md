@@ -51,12 +51,12 @@ Sparks began in 2024 as a Next.js app on Clerk, MySQL, S3, Pusher and OpenAI. Th
 
 ## <a name="features">🚀 Features</a>
 
-- **Sparks of every kind:** plain posts, movie scripts, book plots, artwork, fashion, photography, haiku, quotes, jokes and aphorisms. Each kind has its own card:
-  - a movie script plays on a dark screen with its title across the poster;
-  - a book plot sits beside its cover;
-  - a haiku is set as a poem;
-  - a joke keeps its punchline back until you tap.
-- **Pictures:** on a spark's page, a tap opens its picture whole, and a double tap likes the spark.
+- **Sparks of every kind:** plain posts, movie scripts, book plots, artwork, fashion, photography, haiku, quotes, jokes and aphorisms. Each kind is a thing you could hold:
+  - a movie script is a printed poster and a book plot a hardback;
+  - an artwork hangs framed on a wall;
+  - an aphorism is lettered to fill its sheet;
+  - a joke is a sticky note with the punchline on its back.
+- **Pictures:** in an open spark, a tap shows its picture whole, and a double tap likes the spark.
 - **Drafting with AI:**
   - Pick a kind and give it one line. Google Gemini writes a draft to edit, and Cloudflare Workers AI paints a picture for the visual kinds.
   - The spark keeps the idea it came from, shown under it in the feed.
@@ -66,7 +66,9 @@ Sparks began in 2024 as a Next.js app on Clerk, MySQL, S3, Pusher and OpenAI. Th
   - Everyone or just the people you follow, filtered by kind or to sparks with pictures, newest first or the week's most liked.
   - It scrolls without end and keeps its filters in the URL.
 - **Threads and likes:**
-  - Comments with nested replies, and each comment has a page of its own.
+  - A spark opens over the page you were on, and its address opens as a page of its own.
+  - Comments read as a conversation, live, with who's typing. The last few show in the feed, with a line to join in on.
+  - Replies nest, and each comment has a page of its own.
   - A like shows at once, and every list showing that spark or comment stays in step.
   - Authors can edit and delete; deleting a comment removes its replies.
 - **Messages:**
