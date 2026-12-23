@@ -353,6 +353,18 @@
   }
 }
 
+/* What goes by under a line to write in fades into it, rather than being cut. */
+@utility fade-above {
+  &::before {
+    position: absolute;
+    inset: auto 0 100%;
+    height: 1.5rem;
+    background: linear-gradient(to top, var(--wall), transparent);
+    pointer-events: none;
+    content: "";
+  }
+}
+
 /* A row that scrolls sideways with a finger and shows no bar. */
 @utility slide {
   overflow-x: auto;

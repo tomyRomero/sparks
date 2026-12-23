@@ -45,7 +45,7 @@ const layout = {
   head: "@feed:static @feed:col-start-2 @feed:h-21 @feed:shadow-none",
   thing: "@feed:col-start-1 @feed:row-[1/-1] @feed:h-full",
   body: "@feed:col-start-2 @feed:row-start-2 @feed:overflow-y-auto",
-  foot: "@feed:static @feed:col-start-2 @feed:row-start-3 @feed:pt-3 @feed:pr-5.5 @feed:pb-4.5",
+  foot: "@feed:relative @feed:col-start-2 @feed:row-start-3 @feed:pt-3 @feed:pr-5.5 @feed:pb-4.5",
 };
 
 /**
@@ -112,7 +112,7 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
         {close}
       </header>
       {!plain && <OpenThing post={post} onDoubleTap={like.like} className={layout.thing} />}
-      <div ref={body} className={cn("flex flex-col px-(--side) pb-5.5", plain ? "pt-1" : layout.body)}>
+      <div ref={body} className={cn("flex flex-col px-(--side) pb-6", plain ? "pt-1" : layout.body)}>
         {plain && words}
         {actions}
         {!plain && words}
@@ -121,7 +121,7 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
       <footer
         data-foot
         className={cn(
-          "sticky bottom-0 z-10 mt-auto bg-wall px-(--side) pt-2.25 pb-5 shadow-[0_-1px_0_var(--line)]",
+          "fade-above sticky bottom-0 z-10 mt-auto bg-wall px-(--side) pt-2.25 pb-5 shadow-[0_-1px_0_var(--line)]",
           !plain && layout.foot,
         )}
       >

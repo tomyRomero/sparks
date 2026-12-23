@@ -120,7 +120,7 @@ export function OpenComment({ initial, on, parent, replies }: OpenCommentProps) 
             // Above the bottom bar on a phone, whose room the page leaves below it.
             <div
               data-foot-line
-              className="sticky bottom-bar z-10 -mx-gutter mt-auto -mb-4 bg-wall px-gutter py-2.25 shadow-[0_-1px_0_var(--line)] md:mx-0 md:px-0 wide:static wide:mb-0 wide:bg-transparent wide:p-0 wide:shadow-none"
+              className="fade-above sticky bottom-bar z-10 -mx-gutter mt-auto -mb-4 bg-wall px-gutter py-2.25 shadow-[0_-1px_0_var(--line)] md:mx-0 md:px-0 wide:static wide:mb-0 wide:bg-transparent wide:p-0 wide:shadow-none wide:before:hidden"
             >
               <ReplyField
                 label={`Reply to ${author.displayName}`}
