@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Message, SharedSpark } from "@/lib/api/types";
+import { forgetKept, keptUnder, onKeptElsewhere } from "@/lib/kept";
 
 /** A message on its way. */
 export type Outgoing = {
@@ -37,6 +38,15 @@ export function useUnsentChat(key: string): UnsentChat {
   );
 }
 
+// Another tab's words and messages show here as they are there: whatever it's sending is its own to send.
+if (typeof window !== "undefined") {
+  onKeptElsewhere((key, value) => {
+    if (!key.startsWith(PREFIX)) return;
+    chats.set(key, read(value));
+    watchers.forEach((tell) => tell());
+  });
+}
+
 export function unsentChat(key: string): UnsentChat {
   let chat = chats.get(key);
   if (!chat) {
@@ -51,7 +61,7 @@ export function changeUnsentChat(key: string, change: (chat: UnsentChat) => Part
   const chat = { ...before, ...change(before) };
   chats.set(key, chat);
   try {
-    if (chat.text === "" && chat.outbox.length === 0) window.localStorage.removeItem(key);
+    if (isEmpty(chat)) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, JSON.stringify(chat));
   } catch {
     // Storage is full or blocked, so it lasts as long as the page does.
@@ -59,32 +69,42 @@ export function changeUnsentChat(key: string, change: (chat: UnsentChat) => Part
   watchers.forEach((tell) => tell());
 }
 
-/** The conversations where a member's words are waiting for the connection. */
-export function unreachedIn(viewerId: number): number[] {
+/** The conversations where some of a member's messages are waiting for the connection. */
+export function unreachedIn(viewerId: number, some: (item: Outgoing) => boolean): number[] {
   const theirs = `${PREFIX}${viewerId}:`;
   return Array.from(chats)
-    .filter(([key, { outbox }]) => key.startsWith(theirs) && outbox.some(({ state }) => state === "unreached"))
+    .filter(
+      ([key, { outbox }]) => key.startsWith(theirs) && outbox.some((item) => item.state === "unreached" && some(item)),
+    )
     .map(([key]) => Number(key.slice(theirs.length)));
 }
+
+const isEmpty = ({ text, outbox }: UnsentChat) => text === "" && outbox.length === 0;
+
+/** Whether anything is waiting to be sent, in this browser or only on this page. */
+export const hasUnsentChats = () =>
+  keptUnder(PREFIX).length > 0 || Array.from(chats.values()).some((chat) => !isEmpty(chat));
 
 /** Every member's unsent messages in this browser, for signing out. */
 export function forgetUnsentChats() {
   chats.clear();
+  keptUnder(PREFIX).forEach(forgetKept);
+}
+
+/** What a page that has just loaded finds. Whatever was sending the messages went with the page it was on. */
+function stored(key: string): UnsentChat {
   try {
-    for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith(PREFIX)) window.localStorage.removeItem(key);
-    }
+    const { text, outbox } = read(window.localStorage.getItem(key));
+    return { text, outbox: outbox.map((item) => ({ ...item, state: "failed" })) };
   } catch {
-    // Nothing was kept, then.
+    return nothing;
   }
 }
 
-function stored(key: string): UnsentChat {
+function read(value: string | null): UnsentChat {
   try {
-    const kept = JSON.parse(window.localStorage.getItem(key) ?? "null") as Partial<UnsentChat> | null;
-    const text = typeof kept?.text === "string" ? kept.text : "";
-    // Whatever was sending them went with the page it was on.
-    return { text, outbox: (kept?.outbox ?? []).map((item) => ({ ...item, state: "failed" })) };
+    const kept = JSON.parse(value ?? "null") as Partial<UnsentChat> | null;
+    return { text: typeof kept?.text === "string" ? kept.text : "", outbox: kept?.outbox ?? [] };
   } catch {
     return nothing;
   }

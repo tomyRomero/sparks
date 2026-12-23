@@ -9,10 +9,11 @@ import { queryKeys } from "@/lib/queries/keys";
 import { addCachedMessage } from "@/lib/queries/messages";
 import { isWriting } from "@/lib/show-error";
 import { fakeLive } from "@/lib/testing/fake-live";
+import { inAnotherTab } from "@/lib/testing/other-tab";
 import { sampleViewer, theo } from "@/lib/testing/samples";
 import { later, stubApi } from "@/lib/testing/stub-api";
 import { stubBrowser } from "@/lib/testing/stub-browser";
-import { chatKey, forgetUnsentChats, unsentChat } from "@/lib/unsent-chat";
+import { chatKey, forgetUnsentChats, type Outgoing, unsentChat } from "@/lib/unsent-chat";
 import { Chat } from "./chat";
 import { SendUnreached } from "./send-unreached";
 
@@ -379,6 +380,59 @@ describe("a message on its way", () => {
       expect(sends()).toBe(1);
       expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     });
+  });
+});
+
+describe("the same conversation in another tab", () => {
+  const chat = chatKey(sampleViewer.id, 4);
+  const there = (state: Outgoing["state"], body = "From the other tab"): Outgoing => ({
+    key: body,
+    body,
+    sharedPost: null,
+    after: 12,
+    state,
+  });
+  const elsewhere = (value: object | null) => act(() => inAnotherTab(chat, value));
+
+  it("sends its own messages, which show here on their way", async () => {
+    const { calls } = open({ answers: { [send]: mine(13, { body: "From here" }) } });
+    elsewhere({ text: "", outbox: [there("waiting")] });
+    expect(screen.getByText("From the other tab")).toBeTruthy();
+    say("From here");
+    await settled();
+    expect(calls.filter((call) => call === send)).toHaveLength(1);
+    expect(screen.getByText("Sending…")).toBeTruthy();
+
+    elsewhere(null);
+    expect(screen.queryByText("From the other tab")).toBeNull();
+  });
+
+  it("takes out what it sent itself, so this one never overwrites what it's still sending", async () => {
+    const { arrive } = open();
+    elsewhere({ text: "", outbox: [there("sending")] });
+    arrive(mine(13, { body: "From the other tab" }));
+    await waitFor(() => expect(screen.queryByText("Sending…")).toBeNull());
+    expect(screen.getAllByText("From the other tab")).toHaveLength(1);
+    expect(JSON.parse(localStorage.getItem(chat)!).outbox).toHaveLength(1);
+  });
+
+  it("sends what waited for the connection there", async () => {
+    const { calls, reconnect } = open({ answers: { [send]: mine(13) } });
+    act(() => live.current.connect(false));
+    elsewhere({ text: "", outbox: [there("unreached")] });
+    reconnect();
+    await settled();
+    expect(calls).not.toContain(send);
+    // That tab may be gone by now.
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("has nothing to bring back once they've signed out there", () => {
+    open();
+    write("Half a thought");
+    elsewhere(null);
+    expect(field().value).toBe("");
+    expect(localStorage.getItem(chat)).toBeNull();
   });
 });
 

@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { Message, SharedSpark } from "@/lib/api/types";
-import { deliver, markOutgoing } from "@/lib/queries/outbox";
+import { isSentElsewhere, sendFromHere } from "@/lib/queries/outbox";
 import { useLiveConnected } from "@/lib/realtime/live";
 import { changeUnsentChat, chatKey, type Outgoing, stillOutgoing, useUnsentChat } from "@/lib/unsent-chat";
 
@@ -18,7 +18,8 @@ export function useOutbox({ conversationId, viewerId, messages }: OutboxOptions)
   const outgoing = stillOutgoing(outbox, messages, viewerId);
 
   useEffect(() => {
-    if (outgoing === outbox) return;
+    // The other tab takes out what it sent, and may have written more since this one heard of it.
+    if (outgoing === outbox || outbox.some(isSentElsewhere)) return;
     changeUnsentChat(chat, (kept) => ({ outbox: stillOutgoing(kept.outbox, messages, viewerId) }));
   }, [chat, outbox, outgoing, messages, viewerId]);
 
@@ -29,12 +30,9 @@ export function useOutbox({ conversationId, viewerId, messages }: OutboxOptions)
       const after = messages.reduce((newest, message) => Math.max(newest, message.id), 0);
       const item: Outgoing = { key: crypto.randomUUID(), body, sharedPost, after, state: "waiting" };
       changeUnsentChat(chat, (kept) => ({ outbox: [...kept.outbox, item] }));
-      void deliver(queryClient, viewerId, conversationId);
+      sendFromHere(queryClient, viewerId, conversationId, item.key);
     },
-    sendAgain({ key }: Outgoing) {
-      markOutgoing(chat, key, "waiting");
-      void deliver(queryClient, viewerId, conversationId);
-    },
+    sendAgain: ({ key }: Outgoing) => sendFromHere(queryClient, viewerId, conversationId, key),
     remove({ key }: Outgoing) {
       changeUnsentChat(chat, (kept) => ({ outbox: kept.outbox.filter((item) => item.key !== key) }));
     },
