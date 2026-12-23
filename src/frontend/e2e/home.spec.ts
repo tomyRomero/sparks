@@ -46,3 +46,21 @@ test("a like and a comment arrive under a spark while it's on screen", async ({ 
   await expect(card.getByText("Watching it with you.")).toBeVisible();
   await expect(card.getByText(visitor.displayName).first()).toBeVisible();
 });
+
+test("an address with nothing at it says so, with a way home", async ({ page }) => {
+  const response = await page.goto("/nowhere/at/all");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Nothing here." })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to home" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("home says there's no network, until there is", async ({ page, context }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const strip = page.getByText("You’re offline.").locator("visible=true");
+  await context.setOffline(true);
+  await expect(strip).toHaveCount(1);
+  await context.setOffline(false);
+  await expect(strip).toHaveCount(0);
+});

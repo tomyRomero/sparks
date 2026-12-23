@@ -67,6 +67,7 @@ const guestPages: Record<string, string> = {
   "old link": "/reset-password",
   search: "/search?q=spark",
   "empty search": "/search",
+  missing: "/nowhere",
 };
 
 const memberPages: Record<string, (member: Member) => string> = {
