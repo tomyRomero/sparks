@@ -98,7 +98,12 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
     <article
       aria-label={`${kindInfo(post.kind).label} by ${post.author.displayName}`}
       style={{ "--ground": groundOf(post) } as React.CSSProperties}
-      className={cn("flex flex-1 flex-col", !plain && layout.frame)}
+      className={cn(
+        "flex flex-1 flex-col",
+        // One line to write in at a time.
+        "has-[[data-closes]]:[&>footer]:hidden",
+        !plain && layout.frame,
+      )}
     >
       <header
         className={cn(

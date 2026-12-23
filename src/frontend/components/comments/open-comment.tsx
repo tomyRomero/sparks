@@ -63,7 +63,7 @@ export function OpenComment({ initial, on, parent, replies }: OpenCommentProps) 
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-var(--spacing-head)-var(--spacing-bar))] flex-col wide:min-h-0">
+    <div className="group/page flex min-h-[calc(100dvh-var(--spacing-head)-var(--spacing-bar))] flex-col wide:min-h-0">
       <SparkLink post={post} className="block px-gutter pt-1.5 pb-4.5 md:px-0 wide:self-start wide:pt-0 wide:pb-5.5">
         <SparkLine spark={post} />
       </SparkLink>
@@ -87,7 +87,7 @@ export function OpenComment({ initial, on, parent, replies }: OpenCommentProps) 
               maxLength={limits.commentBodyMax}
               onSave={(words) => editComment(queryClient, id, words)}
               onClose={() => setEditing(false)}
-              className="mt-3 wide:mr-9"
+              className="mt-3 mb-5 wide:mr-9"
             />
           ) : (
             <p className="mt-2.5 text-note text-pretty wrap-anywhere whitespace-pre-line wide:pr-9">{body}</p>
@@ -103,7 +103,7 @@ export function OpenComment({ initial, on, parent, replies }: OpenCommentProps) 
           ref={talk}
           aria-label="Replies"
           className={cn(
-            "mt-3.5 flex flex-1 scroll-mt-20 flex-col gap-3.5 px-gutter outline-none md:px-0 [&>ul]:gap-2",
+            "group/talk mt-3.5 flex flex-1 scroll-mt-20 flex-col gap-3.5 px-gutter outline-none md:px-0 [&>ul]:gap-2",
             "wide:mt-0 wide:rounded-ground wide:bg-room wide:px-4 wide:pt-4.5 wide:pb-4 wide:[--say:var(--said)] wide:[--talk-face:2.375rem]",
           )}
         >
@@ -118,7 +118,8 @@ export function OpenComment({ initial, on, parent, replies }: OpenCommentProps) 
             // Above the bottom bar on a phone, whose room the page leaves below it.
             <div
               data-foot-line
-              className="fade-above sticky bottom-bar z-10 -mx-gutter mt-auto -mb-4 bg-wall px-gutter py-2.25 shadow-[0_-1px_0_var(--line)] md:mx-0 md:px-0 wide:static wide:mb-0 wide:bg-transparent wide:p-0 wide:shadow-none wide:before:hidden"
+              // One line to write in at a time.
+              className="fade-above sticky bottom-bar z-10 -mx-gutter mt-auto -mb-4 bg-wall px-gutter py-2.25 shadow-[0_-1px_0_var(--line)] group-has-[[data-closes]]/talk:hidden max-wide:group-has-[[data-closes]]/page:hidden md:mx-0 md:px-0 wide:static wide:mb-0 wide:bg-transparent wide:p-0 wide:shadow-none wide:before:hidden"
             >
               <ReplyField
                 place={places.reply(comment)}

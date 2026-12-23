@@ -66,7 +66,13 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
       </IntentLink>
       <LikeButton target={{ kind: "comment", id }} liked={comment.likedByMe} count={comment.likeCount} small />
       {viewer && (
-        <button type="button" onClick={() => setReplying(true)} aria-expanded={replying} className={deedStyle}>
+        <button
+          type="button"
+          // Pressed again it closes, unless something is written there.
+          onClick={() => setReplying((open) => !open || isWritten(places.reply(comment)))}
+          aria-expanded={replying}
+          className={deedStyle}
+        >
           Reply
         </button>
       )}
@@ -94,6 +100,7 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
             maxLength={limits.commentBodyMax}
             onSave={(words) => editComment(queryClient, id, words)}
             onClose={() => setEditing(false)}
+            className="mb-3"
           />
         ) : (
           <Bubble from={author} mine={mine} isAuthor={author.id === authorId} arriving={arriving} under={deeds}>

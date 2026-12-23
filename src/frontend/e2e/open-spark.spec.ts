@@ -103,3 +103,17 @@ test("a double tap on a picture shows its heart to someone who wants less motion
   await expect(page.getByRole("button", { name: /^Like/, pressed: true }).first()).toBeVisible();
   await expect(picture.locator("svg")).toHaveCSS("animation-duration", "0.9s");
 });
+
+test("there's one line to write in at a time", async ({ page }) => {
+  const { spark } = await openFromHome(page);
+  const field = spark.getByRole("textbox", { name: "Say something about it" });
+  await field.fill("First");
+  await field.press("Enter");
+  const reply = spark.getByRole("button", { name: "Reply" });
+  await reply.click();
+  await expect(spark.getByRole("textbox", { name: /^Reply to / })).toBeFocused();
+  await expect(field).toBeHidden();
+
+  await reply.click();
+  await expect(field).toBeVisible();
+});
