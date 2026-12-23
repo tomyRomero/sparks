@@ -1,8 +1,9 @@
 .frame {
   padding: 3.2cqw;
-  background: light-dark(#1c1c1f, #0a0a0b);
+  background: light-dark(#1c1c1f, #2b2e36);
   box-shadow:
     var(--shadow-thing),
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
     inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
