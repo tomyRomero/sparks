@@ -33,13 +33,15 @@ export function PostActions({ post, plain = false, onTalk, className }: PostActi
     <div
       data-likes
       className={cn(
-        "flex items-start",
-        plain ? "[--faces:0.5625rem]" : "pl-3.5 [--faces:-1.3125rem] wide:[--faces:-1.4375rem]",
+        "flex",
+        plain
+          ? "mt-2 items-center"
+          : "items-start pl-3.5 [--deeds:0.25rem] [--faces:-1.3125rem] wide:[--faces:-1.4375rem]",
         className,
       )}
     >
       <LikerFaces post={post} opens={!onTalk} className="mt-(--faces)" />
-      <div className={cn("-mr-2.25 ml-auto flex", plain ? "mt-2" : "mt-1")}>
+      <div className={"mt-(--deeds) -mr-2.25 ml-auto flex"}>
         <LikeToggle like={like} />
         {onTalk ? (
           <button type="button" onClick={onTalk} className={actionStyle}>

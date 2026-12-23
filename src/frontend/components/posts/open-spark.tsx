@@ -90,8 +90,8 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
       onTalk={() => body.current?.querySelector("#comments")?.scrollIntoView({ block: "start" })}
       className={
         plain
-          ? "md:mt-3.5 md:pr-7 md:[--faces:0.1875rem]"
-          : "@feed:order-1 @feed:mt-3.5 @feed:pl-0 @feed:[--faces:0.1875rem]"
+          ? "md:mt-3.5"
+          : "@feed:order-1 @feed:mt-3.5 @feed:items-center @feed:pl-0 @feed:[--deeds:0rem] @feed:[--faces:0rem]"
       }
     />
   );
@@ -151,7 +151,7 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
 function textStyle({ kind, imageUrl }: Post) {
   if (kind === "movieScript") return "mt-2.25 font-script text-script";
   if (kind !== "regular") return "mt-2.25 text-lead text-pretty";
-  return cn("mt-2.5 text-note text-pretty", !imageUrl && "md:mt-0 md:pr-9 md:text-statement");
+  return cn("mt-2.5 text-note text-balance", !imageUrl && "md:mt-0 md:pr-9 md:text-statement");
 }
 
 /** All of a spark's words that its thing doesn't carry. */
