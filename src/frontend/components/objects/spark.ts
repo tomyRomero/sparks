@@ -24,13 +24,6 @@ export type Fields = {
   lines?: Field[];
 };
 
-/** A number that stays the same for the same words, to pick one of a few looks by. */
-export function pick(words: string, choices: number): number {
-  let value = 0;
-  for (const char of words) value = (value * 31 + char.charCodeAt(0)) >>> 0;
-  return value % choices;
-}
-
 const skies = ["day", "dawn", "night"] as const;
 
 export function skyOf(body: string) {

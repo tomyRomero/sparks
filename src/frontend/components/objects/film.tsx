@@ -1,10 +1,11 @@
 import { sparkTitle } from "@/lib/spark-text";
+import { pickBy } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { lockUp, woodWidth } from "@/lib/wood-type";
 import styles from "./film.module.css";
 import { Picture } from "./picture";
 import { Printed } from "./printed";
-import { type ObjectProps, pick } from "./spark";
+import type { ObjectProps } from "./spark";
 import { WoodType } from "./wood-type";
 
 /** The hour of the evening a poster without a still is printed in. */
@@ -38,7 +39,7 @@ export function Film({ spark, sizes, eager, fields, small = false }: ObjectProps
   return (
     <div
       className={cn(styles.poster, styles.typeset, small && styles.small)}
-      style={{ "--dusk": dusks[pick(title, dusks.length)] } as React.CSSProperties}
+      style={{ "--dusk": pickBy(title, dusks) } as React.CSSProperties}
     >
       <WoodType field={fields?.title} lines={lines} className={styles.title}>
         {lines.map((line, index) => (

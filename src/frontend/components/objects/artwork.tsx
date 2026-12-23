@@ -1,7 +1,8 @@
+import { pickBy } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import styles from "./artwork.module.css";
 import { Picture } from "./picture";
-import { type ObjectProps, pick } from "./spark";
+import type { ObjectProps } from "./spark";
 
 /** What it's painted over, and the two fields on it. */
 const palettes = [
@@ -13,7 +14,7 @@ const palettes = [
 
 /** A framed picture behind its mat. */
 export function Artwork({ spark, sizes, eager }: ObjectProps) {
-  const { under, fields } = palettes[pick(spark.body, palettes.length)];
+  const { under, fields } = pickBy(spark.body, palettes);
   return (
     <div className={styles.frame}>
       <div className={styles.mat}>

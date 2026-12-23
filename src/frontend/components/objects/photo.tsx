@@ -1,7 +1,8 @@
+import { pickBy } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import styles from "./photo.module.css";
 import { Picture } from "./picture";
-import { type ObjectProps, pick, type Spark } from "./spark";
+import type { ObjectProps, Spark } from "./spark";
 
 const lights = [
   { sky: "#5a6fa8", glow: "#f0a58c", land: "#2b3352" },
@@ -21,7 +22,7 @@ export function Photo({ spark, sizes, eager, print = false }: ObjectProps & { pr
 }
 
 function Viewfinder({ spark }: { spark: Spark }) {
-  const { sky, glow, land } = lights[pick(spark.body, lights.length)];
+  const { sky, glow, land } = pickBy(spark.body, lights);
   return (
     <div
       className={cn(styles.photo, styles.finder)}

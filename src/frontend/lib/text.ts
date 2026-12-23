@@ -44,3 +44,10 @@ const counts = new Intl.NumberFormat("en", { notation: "compact", maximumFractio
 export function shortCount(count: number): string {
   return counts.format(count);
 }
+
+/** One of a few looks, the same one every time for the same words. */
+export function pickBy<T>(words: string, looks: readonly T[]): T {
+  let value = 0;
+  for (const char of words) value = (value * 31 + char.charCodeAt(0)) >>> 0;
+  return looks[value % looks.length];
+}

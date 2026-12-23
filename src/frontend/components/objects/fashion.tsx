@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { clothsOf } from "@/lib/cloths";
+import { pickBy } from "@/lib/text";
 import styles from "./fashion.module.css";
 import { Picture } from "./picture";
-import { type ObjectProps, pick } from "./spark";
+import type { ObjectProps } from "./spark";
 
 const samples = [
   ["#f3c437", "#23301f", "#8f8a78", "#e9e2cc"],
@@ -33,7 +34,7 @@ export function Fashion({ spark, sizes, eager, card = false }: ObjectProps & { c
       <div className={styles.cloths}>{cloths([0, 1, 2, 3].map((index) => matched[index]))}</div>
     </div>
   ) : (
-    <div className={styles.samples}>{cloths(samples[pick(spark.body, samples.length)])}</div>
+    <div className={styles.samples}>{cloths(pickBy(spark.body, samples))}</div>
   );
   return card ? <div className={styles.card}>{board}</div> : board;
 }

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { pickBy } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 type AvatarProps = {
@@ -35,7 +36,7 @@ export function Avatar({ name, src, size = 40, online = false, sign, className }
       ) : (
         <span
           aria-hidden
-          style={{ backgroundColor: grounds[hash(name) % grounds.length] }}
+          style={{ backgroundColor: pickBy(name, grounds) }}
           className="@container-size grid size-full place-items-center rounded-[inherit] text-print"
         >
           {/* Drawn by CSS: as text, the initials would count as part of a button's visible label. */}
@@ -63,10 +64,4 @@ export function Avatar({ name, src, size = 40, online = false, sign, className }
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : "")).toUpperCase() || "?";
-}
-
-function hash(text: string) {
-  let value = 0;
-  for (const char of text) value = (value * 31 + char.charCodeAt(0)) >>> 0;
-  return value;
 }
