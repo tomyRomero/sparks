@@ -1,18 +1,32 @@
 import { ImageResponse } from "next/og";
 import { apiUrl } from "@/lib/api/config";
-import type { Post } from "@/lib/api/types";
+import type { Post, SparkKind } from "@/lib/api/types";
 import { isId } from "@/lib/ids";
 import { kindInfo } from "@/lib/kinds";
-import { OgFrame, OgMark, ogColors, ogFonts, ogPicture, ogSize } from "@/lib/og";
+import { OgFrame, OgLogo, ogColors, ogFonts, ogPicture, ogSize } from "@/lib/og";
 import { haikuLines, sparkPreview, splitSpark } from "@/lib/spark-text";
 import { excerpt } from "@/lib/text";
 
 const contentType = "image/png";
 
 // The frame's 1200px less its 64px sides, and less the picture and gap beside it.
-const PICTURE = 340;
+const PICTURE = 400;
 const TEXT_ALONE = 1072;
-const TEXT_BESIDE_PICTURE = TEXT_ALONE - PICTURE - 48;
+const TEXT_BESIDE_PICTURE = TEXT_ALONE - PICTURE - 56;
+
+/** What each kind stands on: the light grounds of globals.css. */
+const grounds: Record<SparkKind, string> = {
+  movieScript: "#ccd8dd",
+  bookPlot: "#f5cbbb",
+  artwork: "#bdd4cf",
+  fashion: "#e5dac3",
+  photography: "#bfe0e0",
+  haiku: "#cfdff0",
+  quote: "#d3dff3",
+  joke: "#fbe8b1",
+  aphorism: "#c9dcfb",
+  regular: "#e6eaf0",
+};
 
 /** Public, and edits are rare: a few minutes' cache keeps crawlers from asking the API each time. */
 async function getPost(id: string): Promise<Post | null> {
@@ -29,7 +43,7 @@ export async function generateImageMetadata({ params }: { params: { id: string }
   const post = await getPost(params.id);
   const alt = post
     ? `${kindInfo(post.kind).label} by ${post.author.displayName}: “${sparkPreview(post.kind, post.body, 120)}”`
-    : "Sparks, a place for short creative sparks";
+    : "Sparks. Share an idea before it’s finished.";
   return [{ id: "card", alt, size: ogSize, contentType }];
 }
 
@@ -43,112 +57,91 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   ]);
 
   return new ImageResponse(
-    <OgFrame>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <OgMark size={48} />
-          <span style={{ fontFamily: "Bricolage", fontSize: 36 }}>Sparks</span>
-        </div>
-        {post && (
-          <span
-            style={{
-              display: "flex",
-              padding: "8px 20px",
-              borderRadius: 999,
-              border: `2px solid ${ogColors.line}`,
-              backgroundColor: ogColors.surface,
-              color: ogColors.inkSoft,
-              fontSize: 24,
-            }}
-          >
-            {kindInfo(post.kind).label}
-          </span>
-        )}
-      </div>
-
-      <div style={{ display: "flex", flex: 1, alignItems: "center", gap: 48, paddingTop: 28, paddingBottom: 28 }}>
-        {post ? (
-          <>
-            <Words post={post} compact={picture !== null} />
-            {picture && (
-              <img
-                src={picture}
-                alt=""
-                width={PICTURE}
-                height={PICTURE}
-                style={{ borderRadius: 28, objectFit: "cover", border: `2px solid ${ogColors.line}` }}
-              />
-            )}
-          </>
-        ) : (
-          <span style={{ fontFamily: "Bricolage", fontSize: 64, lineHeight: 1.1 }}>
-            Short creative sparks, written with a little help.
-          </span>
-        )}
-      </div>
-
-      {post && (
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          {avatar ? (
-            <img src={avatar} alt="" width={64} height={64} style={{ borderRadius: 999, objectFit: "cover" }} />
+    <OgFrame ground={post ? grounds[post.kind] : undefined}>
+      <div style={{ display: "flex", flex: 1, flexDirection: "column", padding: "52px 64px" }}>
+        <div style={{ display: "flex", flex: 1, alignItems: "center", gap: 56 }}>
+          {post ? (
+            <Words post={post} width={picture ? TEXT_BESIDE_PICTURE : TEXT_ALONE} />
           ) : (
-            <span
-              style={{
-                display: "flex",
-                width: 64,
-                height: 64,
-                borderRadius: 999,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: ogColors.brand,
-                fontFamily: "Bricolage",
-                fontSize: 28,
-              }}
-            >
-              {post.author.displayName.trim().charAt(0).toUpperCase()}
+            <span style={{ width: 900, fontSize: 88, fontWeight: 700, lineHeight: 1.02, letterSpacing: "-0.035em" }}>
+              Share an idea before it’s finished.
             </span>
           )}
-          <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-            <span style={{ fontFamily: "Bricolage", fontSize: 30 }}>{post.author.displayName}</span>
-            <span style={{ fontSize: 24, color: ogColors.muted }}>@{post.author.username}</span>
-          </div>
-          <span style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 28, color: ogColors.inkSoft }}>
-            <svg width="30" height="30" viewBox="0 0 24 24">
-              <path
-                d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
-                fill={ogColors.like}
-              />
-            </svg>
-            {post.likeCount}
-          </span>
+          {picture && (
+            <img
+              src={picture}
+              alt=""
+              width={PICTURE}
+              height={PICTURE}
+              style={{
+                objectFit: "cover",
+                border: "9px solid #fff",
+                boxShadow: "0 24px 36px -12px rgba(20, 24, 34, 0.42)",
+              }}
+            />
+          )}
         </div>
-      )}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 32 }}>
+          {post ? <Byline post={post} avatar={avatar} /> : <span />}
+          <OgLogo size={52} />
+        </div>
+      </div>
     </OgFrame>,
     { ...ogSize, fonts },
   );
 }
 
-/** The spark's words, set the way its card sets them. */
-function Words({ post, compact }: { post: Post; compact: boolean }) {
-  const { title, text } = splitSpark(post.kind, post.body);
-  // A set width: the renderer sizes a growing flex item by its narrowest wrap.
-  const column = {
-    display: "flex",
-    flexDirection: "column" as const,
-    width: compact ? TEXT_BESIDE_PICTURE : TEXT_ALONE,
-    gap: 18,
-  };
+function Byline({ post, avatar }: { post: Post; avatar: string | null }) {
+  const { displayName } = post.author;
+  const round = { width: 68, height: 68, borderRadius: 999 };
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+      {avatar ? (
+        <img src={avatar} alt="" width={68} height={68} style={{ ...round, objectFit: "cover" }} />
+      ) : (
+        <span
+          style={{
+            ...round,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: ogColors.wall,
+            fontSize: 28,
+            fontWeight: 700,
+          }}
+        >
+          {displayName.trim().charAt(0).toUpperCase()}
+        </span>
+      )}
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <span style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.25 }}>{excerpt(displayName, 32)}</span>
+        <span style={{ fontSize: 24, lineHeight: 1.3, opacity: 0.75 }}>{kindInfo(post.kind).label}</span>
+      </div>
+    </div>
+  );
+}
 
-  if (post.kind === "haiku") {
+const statement = {
+  fontFamily: "Bricolage Grotesque",
+  fontWeight: 700,
+  lineHeight: 1.06,
+  letterSpacing: "-0.03em",
+} as const;
+
+/** The spark's words, in the face its object is set in. */
+function Words({ post: { kind, body }, width }: { post: Post; width: number }) {
+  const { title, text } = splitSpark(kind, body);
+  const narrow = width < TEXT_ALONE;
+  // A set width: the renderer sizes a growing flex item by its narrowest wrap.
+  const column = { display: "flex", flexDirection: "column", width } as const;
+
+  if (kind === "haiku") {
     return (
-      <div style={column}>
-        {haikuLines(post.body)
+      <div style={{ ...column, fontFamily: "Newsreader", fontSize: narrow ? 42 : 62, lineHeight: 1.5 }}>
+        {haikuLines(body)
           .slice(0, 3)
           .map((line, index) => (
-            <span
-              key={index}
-              style={{ fontFamily: "Bricolage", fontSize: compact ? 44 : 54, paddingLeft: index === 1 ? 48 : 0 }}
-            >
+            <span key={index} style={{ paddingLeft: index === 1 ? 48 : 0 }}>
               {excerpt(line, 40)}
             </span>
           ))}
@@ -156,49 +149,36 @@ function Words({ post, compact }: { post: Post; compact: boolean }) {
     );
   }
 
-  if (post.kind === "quote" || post.kind === "aphorism") {
+  if (kind === "quote" || kind === "aphorism" || kind === "joke") {
+    const words = excerpt(text, narrow ? 100 : 140);
     return (
       <div style={column}>
-        {post.kind === "quote" && (
-          <span
-            style={{
-              display: "flex",
-              height: 64,
-              fontFamily: "Bricolage",
-              fontSize: 120,
-              lineHeight: 1,
-              color: ogColors.brandBright,
-            }}
-          >
-            “
-          </span>
-        )}
-        <span style={{ fontFamily: "Bricolage", fontSize: compact ? 48 : 60, lineHeight: 1.12 }}>
-          {excerpt(text, compact ? 110 : 150)}
+        <span style={{ ...statement, fontSize: narrow ? 52 : 76 }}>{kind === "quote" ? `“${words}”` : words}</span>
+        {kind === "joke" && <span style={{ marginTop: 28, fontSize: 28 }}>Turn it over</span>}
+      </div>
+    );
+  }
+
+  if (!title) {
+    return (
+      <div style={column}>
+        <span style={{ fontSize: narrow ? 44 : 60, lineHeight: 1.18, letterSpacing: "-0.022em" }}>
+          {excerpt(text, narrow ? 130 : 170)}
         </span>
       </div>
     );
   }
 
+  const named =
+    kind === "bookPlot"
+      ? { fontFamily: "Newsreader", fontWeight: 500, lineHeight: 1.04, letterSpacing: "-0.02em" }
+      : kind === "movieScript"
+        ? { ...statement, lineHeight: 0.94, textTransform: "uppercase" as const }
+        : statement;
   return (
     <div style={column}>
-      {title && (
-        <span style={{ fontFamily: "Bricolage", fontSize: compact ? 54 : 64, lineHeight: 1.05 }}>
-          {excerpt(title, 60)}
-        </span>
-      )}
-      <span
-        style={{
-          fontSize: title ? 28 : compact ? 34 : 40,
-          lineHeight: 1.4,
-          color: title ? ogColors.inkSoft : ogColors.ink,
-        }}
-      >
-        {excerpt(text, title ? 170 : compact ? 160 : 210)}
-      </span>
-      {post.kind === "joke" && (
-        <span style={{ display: "flex", fontSize: 24, color: ogColors.charge }}>Open it to reveal the punchline</span>
-      )}
+      <span style={{ ...named, fontSize: narrow ? 68 : 92 }}>{excerpt(title, 48)}</span>
+      <span style={{ marginTop: 26, fontSize: 28, lineHeight: 1.42 }}>{excerpt(text, narrow ? 130 : 190)}</span>
     </div>
   );
 }
