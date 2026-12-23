@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { errorMessage } from "@/lib/api/problem";
+import { forgetWords, useUnsentWords, wordsAt } from "@/lib/unsent-words";
 import { useOpenField } from "@/lib/use-open-field";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -9,6 +10,8 @@ import { CharacterCount } from "./character-count";
 import { useDiscard } from "./discard";
 
 type EditFormProps = {
+  /** Where the changed words are kept until they're saved. */
+  place: string;
   /** The field's name for a screen reader: "Edit your comment". */
   label: string;
   /** The words as they are now. */
@@ -16,23 +19,28 @@ type EditFormProps = {
   maxLength: number;
   /** Saves them. A thrown error is shown under the field and the words kept. */
   onSave: (words: string) => Promise<void>;
-  onCancel: () => void;
+  /** Once they're saved, or given up. */
+  onClose: () => void;
   className?: string;
 };
 
 /** Changes words in the place they stand. Cmd/Ctrl+Enter saves, Esc closes, and lost changes are asked about first. */
-export function EditForm({ label, words, maxLength, onSave, onCancel, className }: EditFormProps) {
+export function EditForm({ place, label, words, maxLength, onSave, onClose, className }: EditFormProps) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState(words);
+  const [text, setText] = useUnsentWords(place, words);
   const [error, setError] = useState<string>();
   const [saving, startSaving] = useTransition();
-  const { leave, question } = useDiscard(onCancel);
+  const close = () => {
+    forgetWords(place);
+    onClose();
+  };
+  const { leave, question } = useDiscard(close);
   useOpenField(field);
 
   const trimmed = text.trim();
   const changed = trimmed !== words.trim();
-  const close = () => !saving && leave(changed && trimmed !== "");
+  const cancel = () => !saving && leave(changed && trimmed !== "");
 
   function save(event: React.FormEvent) {
     event.preventDefault();
@@ -42,7 +50,10 @@ export function EditForm({ label, words, maxLength, onSave, onCancel, className 
         await onSave(trimmed);
       } catch (failure) {
         setError(errorMessage(failure));
+        return;
       }
+      // What was typed meanwhile is still to be saved.
+      if (wordsAt(place, words) === text) close();
     });
   }
 
@@ -60,7 +71,7 @@ export function EditForm({ label, words, maxLength, onSave, onCancel, className 
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Escape") close();
+          if (event.key === "Escape") cancel();
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
             event.currentTarget.form?.requestSubmit();
@@ -75,7 +86,7 @@ export function EditForm({ label, words, maxLength, onSave, onCancel, className 
           </p>
         )}
         <CharacterCount length={text.length} max={maxLength} />
-        <Button variant="ghost" className="ml-auto px-0" onClick={close} disabled={saving}>
+        <Button variant="ghost" className="ml-auto px-0" onClick={cancel} disabled={saving}>
           Cancel
         </Button>
         <Button type="submit" disabled={!trimmed || saving}>

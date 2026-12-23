@@ -7,30 +7,37 @@ import { SendIcon } from "@/components/ui/icons";
 import { useViewer } from "@/lib/auth/viewer-provider";
 import { limits } from "@/lib/limits";
 import { showError } from "@/lib/show-error";
+import { forgetWords, useUnsentWords, wordsAt } from "@/lib/unsent-words";
 import { useOpenField } from "@/lib/use-open-field";
 import { cn } from "@/lib/utils";
 import { talkFace } from "./bubble";
 
 type ReplyFieldProps = {
+  /** Where the words go, and are kept until they do. */
+  place: string;
   /** The field's name for a screen reader; the placeholder says it to everyone else. */
   label: string;
   placeholder: string;
   /** Sends it. When it fails, the words stay in the field and a message says why. */
   onSend: (words: string) => Promise<unknown>;
   onTyping?: () => void;
-  /** For a field that opened to be written in: it takes the focus, and Esc closes it. */
+  /** For a field that opened to be written in: it takes the focus, and closes once it's sent or on Esc. */
   onClose?: () => void;
   className?: string;
 };
 
 /** The viewer's face and one line to say something in. The way to send it shows up with the first letter. */
-export function ReplyField({ label, placeholder, onSend, onTyping, onClose, className }: ReplyFieldProps) {
+export function ReplyField({ place, label, placeholder, onSend, onTyping, onClose, className }: ReplyFieldProps) {
   const viewer = useViewer();
-  const [text, setText] = useState("");
+  const [text, setText] = useUnsentWords(place);
   const [sending, setSending] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const opened = onClose !== undefined;
-  const { leave, question } = useDiscard(() => onClose?.());
+  const { leave, question } = useDiscard(() => {
+    forgetWords(place);
+    onClose?.();
+  });
   useOpenField(field, opened);
   if (!viewer) return null;
 
@@ -42,17 +49,22 @@ export function ReplyField({ label, placeholder, onSend, onTyping, onClose, clas
     setSending(true);
     try {
       await onSend(words);
-      setText("");
+      // What was typed meanwhile is still to be sent.
+      const now = wordsAt(place);
+      const rest = now.startsWith(text) ? now.slice(text.length).trimStart() : now;
+      setText(rest);
+      if (!rest) onClose?.();
     } catch (error) {
       showError(error);
     } finally {
       setSending(false);
-      field.current?.focus({ preventScroll: true });
+      const at = document.activeElement;
+      if (at === document.body || form.current?.contains(at)) field.current?.focus({ preventScroll: true });
     }
   }
 
   return (
-    <form onSubmit={send} aria-busy={sending} className={cn("flex items-center gap-2", className)}>
+    <form ref={form} onSubmit={send} aria-busy={sending} className={cn("flex items-center gap-2", className)}>
       <Avatar name={viewer.displayName} src={viewer.avatarUrl} size={38} className={talkFace} />
       <div className="flex h-touch min-w-0 flex-1 rounded-full bg-wall field-line">
         <input

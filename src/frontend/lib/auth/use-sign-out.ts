@@ -10,6 +10,7 @@ import { forgetAllDrafts } from "@/lib/compose-draft";
 import { forgetAllSearches } from "@/lib/recent-searches";
 import { showFailure } from "@/lib/show-error";
 import { forgetUnsentChats } from "@/lib/unsent-chat";
+import { forgetAllWords } from "@/lib/unsent-words";
 
 /** `signingOut` stays true until the next page renders, so the control never looks idle. */
 export function useSignOut() {
@@ -33,6 +34,7 @@ export function useSignOut() {
     forgetAllSearches();
     forgetAllDrafts();
     forgetUnsentChats();
+    forgetAllWords();
     toast.success("Signed out. See you soon.");
     router.replace("/");
     router.refresh();

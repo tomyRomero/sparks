@@ -9,6 +9,7 @@ import { hasUnsent } from "@/lib/show-error";
 import { mira, sampleComment, samplePost, sampleViewer } from "@/lib/testing/samples";
 import { later, stubApi } from "@/lib/testing/stub-api";
 import { stubBrowser } from "@/lib/testing/stub-browser";
+import { forgetAllWords } from "@/lib/unsent-words";
 import { Thread } from "./thread";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/p/7" }));
@@ -18,6 +19,7 @@ const own = sampleComment({ id: 41, body: "Mine too.", author: sampleViewer });
 beforeEach(stubBrowser);
 afterEach(() => {
   cleanup();
+  forgetAllWords();
   vi.unstubAllGlobals();
 });
 
@@ -126,6 +128,48 @@ describe("what's said under a spark", () => {
     expect(screen.getByText(/The 3 answers under it go with it\./)).toBeDefined();
     press("Delete comment");
     await waitFor(() => expect(screen.queryByText("Mine too.")).toBeNull());
+  });
+
+  it.each(["Edit", "Delete"])("keeps a reply being written when %s is pressed", (name) => {
+    stubApi({});
+    show([own]);
+    press("Reply");
+    type("Reply to Ada Moss", "And another thing");
+    press(name);
+    const reply = screen.getByRole<HTMLInputElement>("textbox", { name: "Reply to Ada Moss", hidden: true });
+    expect(reply.value).toBe("And another thing");
+  });
+
+  it("keeps what's typed while a reply is on its way, and leaves them where they went", async () => {
+    const { answer, give } = later();
+    const sent = sampleComment({ id: 50, parentCommentId: 40, body: "Same here." });
+    stubApi({ "POST /comments/40/replies": answer, "GET /comments/40/replies": { items: [sent], nextCursor: null } });
+    show([sampleComment()]);
+    press("Reply");
+    type("Reply to Theo Lark", "Same here.");
+    press("Send");
+    type("Reply to Theo Lark", "Same here. And the gulls");
+    const elsewhere = screen.getAllByRole("link", { name: "Theo Lark" })[0];
+    elsewhere.focus();
+    give(sent);
+    await screen.findByText("Same here.");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Reply to Theo Lark" }).value).toBe("And the gulls");
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("keeps what's typed while an edit is being saved", async () => {
+    const { answer, give } = later();
+    stubApi({ "PATCH /comments/41": answer });
+    show([own]);
+    press("Edit");
+    type("Edit your comment", "Mine as well.");
+    press("Save");
+    type("Edit your comment", "Mine as well, oddly.");
+    give({ ...own, body: "Mine as well.", editedAt: own.createdAt });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDefined());
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Edit your comment" }).value).toBe(
+      "Mine as well, oddly.",
+    );
   });
 
   it("counts words as unsent until they're on their way", async () => {

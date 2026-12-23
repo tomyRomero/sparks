@@ -17,6 +17,7 @@ import { kindInfo } from "@/lib/kinds";
 import { BeneathProvider, openOver } from "@/lib/page-address";
 import { queryKeys } from "@/lib/queries/keys";
 import { hasUnsent } from "@/lib/show-error";
+import { forgetWordsOn } from "@/lib/unsent-words";
 import { useReturnFocus } from "@/lib/use-return-focus";
 import { useTitle } from "@/lib/use-title";
 import { cn } from "@/lib/utils";
@@ -98,9 +99,13 @@ type SparkWindowProps = {
 };
 
 function SparkWindow({ opened, onClose, frame }: SparkWindowProps) {
-  const { leave, question } = useDiscard(onClose);
-  const returnFocus = useReturnFocus(opened !== null);
   const id = opened?.id ?? 0;
+  const isUnsent = () => frame.current !== null && hasUnsent(frame.current);
+  const { leave, question } = useDiscard(() => {
+    if (isUnsent()) forgetWordsOn(id);
+    onClose();
+  });
+  const returnFocus = useReturnFocus(opened !== null);
   const {
     data: post,
     error,
@@ -114,10 +119,7 @@ function SparkWindow({ opened, onClose, frame }: SparkWindowProps) {
   useTitle(opened && name);
 
   return (
-    <DialogPrimitive.Root
-      open={opened !== null}
-      onOpenChange={() => leave(frame.current !== null && hasUnsent(frame.current))}
-    >
+    <DialogPrimitive.Root open={opened !== null} onOpenChange={() => leave(isUnsent())}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={veilStyle} />
         <DialogPrimitive.Content

@@ -11,6 +11,7 @@ import { useViewer } from "@/lib/auth/viewer-provider";
 import { limits } from "@/lib/limits";
 import { addReply, editComment } from "@/lib/queries/talk";
 import { firstName } from "@/lib/text";
+import { isWritten, places } from "@/lib/unsent-words";
 import { cn } from "@/lib/utils";
 import { Answers } from "./answers";
 import { Bubble } from "./bubble";
@@ -33,13 +34,14 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
   const { id, author, body, createdAt, editedAt, replyCount } = comment;
   const viewer = useViewer();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState<"edit" | "reply" | "delete" | null>(null);
+  const [editing, setEditing] = useState(() => isWritten(places.commentEdit(comment)));
+  const [replying, setReplying] = useState(() => isWritten(places.reply(comment)));
+  const [deleting, setDeleting] = useState(false);
   const [answered, setAnswered] = useState(false);
   const mine = viewer?.id === author.id;
-  const close = () => setOpen(null);
 
   const said = useRef<HTMLDivElement>(null);
-  useSnug(said, `${open === "edit"} ${body}`);
+  useSnug(said, `${editing} ${body}`);
   // Your own words are worth following down to; someone else's shouldn't move what you're reading.
   const [follow] = useState(arriving && mine);
   useEffect(() => {
@@ -49,12 +51,6 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
   async function reply(words: string) {
     await addReply(queryClient, comment, words);
     setAnswered(true);
-    close();
-  }
-
-  async function save(words: string) {
-    await editComment(queryClient, id, words);
-    close();
   }
 
   const deeds = (
@@ -70,16 +66,16 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
       </IntentLink>
       <LikeButton target={{ kind: "comment", id }} liked={comment.likedByMe} count={comment.likeCount} small />
       {viewer && (
-        <button type="button" onClick={() => setOpen("reply")} aria-expanded={open === "reply"} className={deedStyle}>
+        <button type="button" onClick={() => setReplying(true)} aria-expanded={replying} className={deedStyle}>
           Reply
         </button>
       )}
       {mine && (
         <>
-          <button type="button" onClick={() => setOpen("edit")} className={deedStyle}>
+          <button type="button" onClick={() => setEditing(true)} className={deedStyle}>
             Edit
           </button>
-          <button type="button" onClick={() => setOpen("delete")} className={deedStyle}>
+          <button type="button" onClick={() => setDeleting(true)} className={deedStyle}>
             Delete
           </button>
         </>
@@ -90,13 +86,14 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
   return (
     <div className="grid gap-2">
       <div ref={said} className="scroll-mt-20 scroll-mb-24">
-        {open === "edit" ? (
+        {editing ? (
           <EditForm
+            place={places.commentEdit(comment)}
             label="Edit your comment"
             words={body}
             maxLength={limits.commentBodyMax}
-            onSave={save}
-            onCancel={close}
+            onSave={(words) => editComment(queryClient, id, words)}
+            onClose={() => setEditing(false)}
           />
         ) : (
           <Bubble from={author} mine={mine} isAuthor={author.id === authorId} arriving={arriving} under={deeds}>
@@ -104,12 +101,13 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
           </Bubble>
         )}
       </div>
-      {open === "reply" && (
+      {replying && (
         <ReplyField
+          place={places.reply(comment)}
           label={`Reply to ${author.displayName}`}
           placeholder={`Reply to ${firstName(author.displayName)}`}
           onSend={reply}
-          onClose={close}
+          onClose={() => setReplying(false)}
           className={cn(!answer && "ml-10.5")}
         />
       )}
@@ -125,11 +123,7 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
         ) : (
           <Answers comment={comment} authorId={authorId} className={cn(!answer && "ml-10.5")} />
         ))}
-      <DeleteComment
-        comment={comment}
-        open={open === "delete"}
-        onOpenChange={(asking) => setOpen(asking ? "delete" : null)}
-      />
+      <DeleteComment comment={comment} open={deleting} onOpenChange={setDeleting} />
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { useLike } from "@/lib/queries/likes";
 import { addComment } from "@/lib/queries/talk";
 import { useSignalTyping, useWatchPost } from "@/lib/realtime/post";
 import { besideText, splitSpark } from "@/lib/spark-text";
+import { isWritten, places } from "@/lib/unsent-words";
 import { cn } from "@/lib/utils";
 import { OpenThing } from "./open-thing";
 import { PostActions } from "./post-actions";
@@ -59,23 +60,23 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
   const like = useLike({ kind: "post", id: post.id }, { liked: post.likedByMe, likeCount: post.likeCount });
   const signalTyping = useSignalTyping(post.id);
   useWatchPost(post.id);
-  const [editing, setEditing] = useState(startEditing);
+  const [editing, setEditing] = useState(() => startEditing || isWritten(places.sparkEdit(post.id)));
   const body = useRef<HTMLDivElement>(null);
   const plain = isPlain(post);
 
   async function save(words: string) {
     const updated = await api<Post>(`/posts/${post.id}`, { method: "PATCH", json: { body: words } });
     updateCachedPost(queryClient, post.id, () => updated);
-    setEditing(false);
   }
 
   const words = editing ? (
     <EditForm
+      place={places.sparkEdit(post.id)}
       label="Edit your spark"
       words={post.body}
       maxLength={limits.postBodyMax}
       onSave={save}
-      onCancel={() => setEditing(false)}
+      onClose={() => setEditing(false)}
       className="mt-3 @feed:mt-1"
     />
   ) : (
@@ -127,6 +128,7 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
       >
         {viewer ? (
           <ReplyField
+            place={places.comment(post.id)}
             label="Say something about it"
             placeholder={post.commentCount > 0 ? "Say something" : "Be the first to say something"}
             onSend={(said) => addComment(queryClient, post.id, said)}

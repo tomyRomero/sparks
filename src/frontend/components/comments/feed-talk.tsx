@@ -7,6 +7,7 @@ import type { Post } from "@/lib/api/types";
 import { useViewer } from "@/lib/auth/viewer-provider";
 import { addComment } from "@/lib/queries/talk";
 import { useSignalTyping, useTypingOnPost } from "@/lib/realtime/post";
+import { places } from "@/lib/unsent-words";
 import { cn } from "@/lib/utils";
 import { Bubble, TypingBubble } from "./bubble";
 import { ReplyField } from "./reply-field";
@@ -71,6 +72,7 @@ export function FeedTalk({ post, className }: { post: Post; className?: string }
         )}
       </ul>
       <ReplyField
+        place={places.comment(id)}
         label="Say something about it"
         placeholder={commentCount > 0 ? "Say something" : "Be the first to say something"}
         onSend={(body) => addComment(queryClient, id, body)}

@@ -63,6 +63,16 @@ test("a comment half written isn't lost by closing the spark", async ({ page }) 
   await expect(post).toContainText("Half a thought");
 });
 
+test("a comment left by Back is there again", async ({ page }) => {
+  const { post, pressed, spark } = await openFromHome(page);
+  await spark.getByRole("textbox", { name: "Say something about it" }).fill("Half a thought");
+  await page.goBack();
+  await expect(spark).toBeHidden();
+  await expect(post.getByRole("textbox", { name: "Say something about it" })).toHaveValue("Half a thought");
+  await pressed.click();
+  await expect(spark.getByRole("textbox", { name: "Say something about it" })).toHaveValue("Half a thought");
+});
+
 test("a reply and an edit open clear of the line pinned under them", async ({ page }) => {
   // A phone with its keyboard up.
   await page.setViewportSize({ width: 390, height: 360 });
