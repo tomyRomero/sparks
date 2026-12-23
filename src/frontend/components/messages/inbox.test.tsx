@@ -8,7 +8,6 @@ import { Inbox } from "./inbox";
 
 vi.mock("next/navigation", () => ({ useSelectedLayoutSegment: () => null }));
 vi.mock("./new-message-dialog", () => ({ NewMessageDialog: () => null }));
-vi.mock("@/components/ui/hint", () => ({ Hint: ({ children }: React.PropsWithChildren) => children }));
 vi.mock("@/components/ui/intent-link", () => ({ IntentLink: ({ children }: React.PropsWithChildren) => children }));
 vi.mock("@/components/ui/list-footer", () => ({
   ListFooter: ({ hasNextPage }: { hasNextPage: boolean }) => hasNextPage && <button type="button">Load more</button>,
