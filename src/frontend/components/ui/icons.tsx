@@ -31,6 +31,13 @@ export const SearchIcon = line(
 );
 export const BellIcon = line(<path d="M5 17.4h14l-1.7-3V10a5.3 5.3 0 0 0-10.6 0v4.4zM9.8 20.4h4.4" />);
 export const ChatIcon = line(<path d="M3.6 4.6h12.8v9H9L5.6 16.6v-3h-2zM19 9.4h1.4v8.8h-1.8v2.6l-3-2.6H9.8v-1.6" />);
+export const ClockIcon = line(
+  <>
+    <circle cx="12" cy="12" r="8.4" />
+    <path d="M12 7.3V12l3.2 2.1" />
+  </>,
+);
+export const ReplyIcon = line(<path d="M10 5.5 4.5 11 10 16.5M4.5 11h9a6 6 0 0 1 6 6v1.5" />);
 export const PlusIcon = line(<path d="M12 5v14M5 12h14" />);
 export const CloseIcon = line(<path d="m6 6 12 12M18 6 6 18" />);
 export const BackIcon = line(<path d="M14.6 5.4 8 12l6.6 6.6" />);
