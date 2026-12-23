@@ -44,15 +44,11 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
 
   if (noneYet) {
     const line = "Your conversations will be here.";
-    const action = (
-      <Button onClick={() => setComposing(true)} className="wide:h-13.5 wide:px-7.5">
-        New message
-      </Button>
-    );
+    const action = <Button onClick={() => setComposing(true)}>New message</Button>;
     return openId === null ? (
       <div data-none-yet>
-        <PageHeader title="Messages" />
-        <Empty line={line} action={action} className="wide:pt-2.5" />
+        <PageHeader title="Messages" className="wide:mb-0" />
+        <Empty line={line} action={action} />
         {composer}
       </div>
     ) : (

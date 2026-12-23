@@ -16,7 +16,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
 
   return (
     <>
-      <PageHeader title="Activity">
+      <PageHeader title="Activity" phoneBack="/" className="wide:mb-2.5">
         <MarkAllRead />
       </PageHeader>
       <ActivityList

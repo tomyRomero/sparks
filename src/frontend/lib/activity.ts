@@ -1,4 +1,5 @@
 import type { ActivityFilter, ActivityItem, ActivityKind, ActivityNotice, UserSummary } from "@/lib/api/types";
+import { kindInfo } from "@/lib/kinds";
 import { type ParamSource, paramValues } from "@/lib/params";
 
 /** What each kind says after the names: "Nova liked your spark". */
@@ -9,6 +10,11 @@ export const activityVerbs: Record<ActivityKind, string> = {
   reply: "replied to your comment",
   follow: "followed you",
 };
+
+/** The same, by what the spark is where that's known: "liked your film". */
+export function activityDeed({ kind, post }: Pick<ActivityItem, "kind" | "post">): string {
+  return post ? activityVerbs[kind].replace("your spark", `your ${kindInfo(post.kind).noun}`) : activityVerbs[kind];
+}
 
 /**
  * Where an item leads: a new follower's profile, or the member's own

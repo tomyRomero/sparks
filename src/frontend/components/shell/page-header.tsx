@@ -8,13 +8,15 @@ type PageHeaderProps = {
   back?: string;
   /** The same on phones only: a computer's side menu already leads there. */
   phoneBack?: string;
+  /** Below it, on a computer. */
+  className?: string;
   children?: React.ReactNode;
 };
 
 /** A page's name, and what stands at the end of its line. */
-export function PageHeader({ title, back = "", phoneBack = back, children }: PageHeaderProps) {
+export function PageHeader({ title, back = "", phoneBack = back, className = "wide:mb-4", children }: PageHeaderProps) {
   return (
-    <PageBand className="wide:mb-4" headClassName="pr-gutter md:pr-0">
+    <PageBand className={className} headClassName="pr-gutter md:pr-0">
       {phoneBack && (
         <BackButton
           fallback={phoneBack}

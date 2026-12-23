@@ -126,6 +126,8 @@ export type ActivityItem = {
   count: number;
   /** Null for a follow. */
   postId: number | null;
+  /** That spark, to show beside it. */
+  post: SharedSpark | null;
   commentId: number | null;
   /** The start of what was liked or said; null for a follow. */
   excerpt: string | null;

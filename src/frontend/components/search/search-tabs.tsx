@@ -1,4 +1,4 @@
-import { TabCount, tabStyle } from "@/components/ui/tab-nav";
+import { SwitchTabs } from "@/components/ui/switch-tabs";
 import type { SearchCounts } from "@/lib/api/types";
 import { type SearchState, type SearchTab, searchHref } from "@/lib/search";
 
@@ -8,36 +8,17 @@ type SearchTabsProps = {
   onChange: (tab: SearchTab) => void;
 };
 
-/** Real links, so a new tab or a copied link works; a plain click switches in place. */
 export function SearchTabs({ search, counts, onChange }: SearchTabsProps) {
-  const tabs = [
-    { value: "sparks", label: "Sparks", count: counts?.sparks },
-    { value: "members", label: "People", count: counts?.members },
-  ] as const;
+  const href = (tab: SearchTab) => searchHref({ ...search, tab });
   return (
-    <nav aria-label="Results">
-      <ul className="flex gap-5.5">
-        {tabs.map(({ value, label, count }) => {
-          const current = value === search.tab;
-          return (
-            <li key={value}>
-              <a
-                href={searchHref({ ...search, tab: value })}
-                aria-current={current ? "page" : undefined}
-                onClick={(event) => {
-                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  onChange(value);
-                }}
-                className={tabStyle(current)}
-              >
-                {label}
-                {count !== undefined && <TabCount count={count} />}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <SwitchTabs
+      label="Results"
+      current={search.tab}
+      tabs={[
+        { value: "sparks", label: "Sparks", href: href("sparks"), count: counts?.sparks },
+        { value: "members", label: "People", href: href("members"), count: counts?.members },
+      ]}
+      onChange={onChange}
+    />
   );
 }

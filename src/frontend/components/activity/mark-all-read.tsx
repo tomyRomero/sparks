@@ -1,9 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCheck, LoaderCircle } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { readActivityFilter } from "@/lib/activity";
 import { markAllActivityRead } from "@/lib/queries/activity";
 import { useUnreadActivity } from "@/lib/queries/unread";
 import { showError } from "@/lib/show-error";
@@ -12,8 +13,10 @@ import { showError } from "@/lib/show-error";
 export function MarkAllRead() {
   const queryClient = useQueryClient();
   const unread = useUnreadActivity(true);
+  const filter = readActivityFilter(useSearchParams());
   const [marking, setMarking] = useState(false);
-  if (!unread) return null;
+  // Under a filter it would mark things that aren't on screen.
+  if (!unread || filter) return null;
 
   async function markAll() {
     setMarking(true);
@@ -27,8 +30,14 @@ export function MarkAllRead() {
   }
 
   return (
-    <Button variant="ghost" size="sm" onClick={() => void markAll()} disabled={marking} aria-busy={marking}>
-      {marking ? <LoaderCircle className="animate-spin" aria-hidden /> : <CheckCheck aria-hidden />}
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => void markAll()}
+      disabled={marking}
+      aria-busy={marking}
+      className="px-0 text-blue not-disabled:hover:text-blue"
+    >
       Mark all read
     </Button>
   );
