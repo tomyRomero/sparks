@@ -17,7 +17,7 @@ export function NothingHere({ className }: { className?: string }) {
             <Link href="/">Back to home</Link>
           </Button>
         }
-        className="pt-15.5"
+        className="pt-15.5 wide:pt-34"
       />
     </div>
   );

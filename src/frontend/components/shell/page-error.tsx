@@ -10,7 +10,7 @@ export function PageError({ title = "This page didn’t load.", retry, className
   return (
     <div className={className}>
       <LogoBar className="wide:hidden" />
-      <LoadError title={title} retry={retry} className="pt-15.5" />
+      <LoadError title={title} retry={retry} className="pt-15.5 wide:pt-34" />
     </div>
   );
 }
