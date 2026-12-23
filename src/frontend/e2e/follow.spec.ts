@@ -6,7 +6,7 @@ test("following a member puts their sparks in the Following feed", async ({ page
   await signUp(page);
 
   await page.goto("/?feed=following");
-  await expect(page.getByText("Nothing from the people you follow yet")).toBeVisible();
+  await expect(page.getByText("Nobody to hear from yet.")).toBeVisible();
 
   await page.goto(`/u/${writer.username}`);
   const profile = page.getByRole("region", { name: "Profile" });
