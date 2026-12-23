@@ -1,13 +1,14 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { type ErrorPageProps, LoadError } from "@/components/ui/load-error";
 
-export default function MessagesError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function MessagesError({ retry }: ErrorPageProps) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-canvas px-6 text-center">
-      <h2 className="font-display text-xl font-semibold tracking-tight">This conversation didn&apos;t load</h2>
-      <p className="max-w-sm text-muted">Sparks may be restarting. Try again in a moment.</p>
-      <Button onClick={reset}>Try again</Button>
-    </div>
+    <LoadError
+      as="h2"
+      title="This conversation didn't load"
+      retry={retry}
+      className="flex-1 justify-center bg-canvas"
+    />
   );
 }
