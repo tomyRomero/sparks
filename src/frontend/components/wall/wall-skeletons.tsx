@@ -101,11 +101,12 @@ export function PeopleSkeleton() {
   return (
     <PersonRows aria-hidden className={cn(peopleStyle, "animate-appear")}>
       {rows.map(([name, bio]) => (
-        <li key={name} className="flex items-center gap-2.75">
+        <li key={name} className="flex items-center gap-2.75 wide:h-22">
           <Shape className="size-11.5 shrink-0 rounded-full wide:size-12.5" />
-          <div className="grid flex-1 gap-2">
+          <div className="grid flex-1 gap-1.75 py-0.75">
             <Shape className={`h-3.5 ${name}`} />
             <Shape className={`h-3 ${bio}`} />
+            <Shape className="h-3 w-2/5" />
           </div>
         </li>
       ))}
