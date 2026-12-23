@@ -39,6 +39,40 @@ it("leaves the page alone while something on it is unsent", () => {
   watch.unmount();
 });
 
+it("says so when what they wrote is kept, unless something else isn't", () => {
+  const watch = render(
+    <>
+      <section data-kept>
+        <textarea data-unsent defaultValue="Half a message" />
+      </section>
+      <SessionWatch />
+    </>,
+  );
+  sessionEnded();
+  expect(toast).toHaveBeenLastCalledWith(
+    "You’ve been signed out",
+    expect.objectContaining({ description: "What you wrote is kept. Sign in again to carry on." }),
+  );
+  expect(router.refresh).not.toHaveBeenCalled();
+  watch.unmount();
+
+  const both = render(
+    <>
+      <textarea data-unsent defaultValue="A comment" />
+      <section data-kept>
+        <textarea data-unsent defaultValue="Half a message" />
+      </section>
+      <SessionWatch />
+    </>,
+  );
+  sessionEnded();
+  expect(toast).toHaveBeenLastCalledWith(
+    "You’ve been signed out",
+    expect.objectContaining({ description: "Copy what you wrote, then sign in again." }),
+  );
+  both.unmount();
+});
+
 it("doesn't take words that are already saved for unsent ones", () => {
   const watch = render(
     <>

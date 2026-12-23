@@ -66,6 +66,7 @@ export function Composer({ viewer, heading, onCancel, onPosted }: ComposerProps)
         if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) event.currentTarget.requestSubmit();
       }}
       aria-busy={posting}
+      data-kept={kept || undefined}
       {...drop.handlers}
       className={composerFrame.form}
     >

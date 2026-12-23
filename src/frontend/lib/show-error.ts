@@ -25,9 +25,16 @@ export function showSessionEnded() {
   toast("You’ve been signed out", {
     id: SESSION_TOAST,
     duration: Infinity,
-    description: isWriting() ? "Copy what you wrote, then sign in again." : "Sign in again to carry on.",
+    description: whatToDo(),
     action: { label: "Sign in", onClick: () => window.location.assign(href) },
   });
+}
+
+function whatToDo() {
+  const written = Array.from(document.querySelectorAll("[data-unsent]"));
+  // What's written inside `data-kept` is there again once they're back.
+  if (written.some((field) => !field.closest("[data-kept]"))) return "Copy what you wrote, then sign in again.";
+  return written.length > 0 ? "What you wrote is kept. Sign in again to carry on." : "Sign in again to carry on.";
 }
 
 /**

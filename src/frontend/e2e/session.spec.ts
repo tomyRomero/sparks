@@ -53,6 +53,7 @@ test("a message sent as the session ends is kept, and goes after signing in agai
 
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("Not sent.")).toBeVisible();
+  await expect(page.getByText("What you wrote is kept.")).toBeVisible();
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Email or username").fill(sender.username);
   await page.getByLabel("Password", { exact: true }).fill(sender.password);

@@ -64,7 +64,7 @@ export function Chat({ conversation: { id, with: other }, initial, viewer }: Cha
   }
 
   return (
-    <section ref={room} aria-labelledby="chat-title" className={chatRoomStyle}>
+    <section ref={room} aria-labelledby="chat-title" data-kept className={chatRoomStyle}>
       <ChatHead other={other} presence={presence} typing={typing} />
       <div
         ref={scroller}

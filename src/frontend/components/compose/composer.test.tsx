@@ -241,10 +241,12 @@ describe("writing it yourself", () => {
     pick("Note");
     write("Your note", "The 6:40 bus was early today.");
     await screen.findByText(/can’t keep drafts/);
+    expect(field("Your note").closest("[data-kept]")).toBeNull();
 
     full.mockRestore();
     write("Your note", "The bus was early.");
     await screen.findByText(/Saved in this browser/);
+    expect(field("Your note").closest("[data-kept]")).not.toBeNull();
   });
 
   it("isn't kept again once another tab has posted it or signed out", async () => {
