@@ -53,7 +53,7 @@ export function Avatar({ name, src, size = 40, online = false, sign, className }
       {online && (
         <span
           aria-hidden
-          className="absolute -right-0.5 -bottom-0.5 box-content size-[max(9px,17%)] rounded-full border-[2.5px] border-wall bg-here"
+          className="absolute -right-0.5 -bottom-0.5 box-content size-[max(14px,26.7%)] rounded-full border-[2.5px] border-wall bg-here"
         />
       )}
     </span>

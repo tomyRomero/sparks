@@ -53,8 +53,8 @@ export function SideMenu({ viewer }: { viewer: CurrentUser | null }) {
           href={wall}
           aria-current={pathname === wall ? "page" : undefined}
           className={cn(
-            "mt-auto flex h-15 max-w-full items-center gap-3 rounded-full pr-5 text-left",
-            pathname === wall && "-ml-2 bg-say pl-5",
+            "mt-auto flex h-15 max-w-full items-center gap-3 rounded-full pr-4.5 pl-3 text-left hover:bg-say",
+            pathname === wall && "bg-say",
           )}
         >
           <Avatar name={viewer.displayName} src={viewer.avatarUrl} size={42} />

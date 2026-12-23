@@ -40,7 +40,7 @@ export function KindMenu({ selected, onChange }: KindChoice) {
 export function KindRows({ selected, onChange }: KindChoice) {
   return (
     <Menu.Group>
-      <MenuLabel>Kinds</MenuLabel>
+      <MenuLabel className="first:mt-3.5">Kinds</MenuLabel>
       <div className="-mx-1.5 mt-1 mb-2 grid grid-cols-5 gap-y-1">
         {kinds.map(({ kind, label }) => (
           <Menu.CheckboxItem
