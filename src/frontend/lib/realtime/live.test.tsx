@@ -117,3 +117,50 @@ describe("an open spark", () => {
     expect(calls).not.toContain("GET /posts/7");
   });
 });
+
+it("doesn't connect for someone who left while the connection was downloading", async () => {
+  stubApi({});
+  const start = vi.spyOn(hub, "start");
+  const page = render(
+    <QueryClientProvider client={queryClient}>
+      <LiveProvider viewerId={1}>{null}</LiveProvider>
+    </QueryClientProvider>,
+  );
+  page.unmount();
+  await waitFor(() => expect(hub.handlers.has("ActivityReceived")).toBe(true));
+  expect(start).not.toHaveBeenCalled();
+  start.mockRestore();
+});
+
+describe("connecting", () => {
+  const { unreadActivity, activityList, presenceAround, inbox, messages } = queryKeys;
+  const none = { items: [], nextCursor: null };
+  const shown = [
+    { key: unreadActivity, path: "/activity/unread-count" },
+    { key: activityList(undefined), path: "/activity" },
+    { key: presenceAround, path: "/presence/around" },
+    { key: inbox, path: "/conversations" },
+    { key: messages(4), path: "/conversations/4/messages" },
+  ];
+
+  function Everything() {
+    for (const { key, path } of shown) {
+      // eslint-disable-next-line react-hooks/rules-of-hooks -- the list never changes
+      useQuery({ queryKey: key, queryFn: () => api(path) });
+    }
+    return null;
+  }
+
+  it("asks again only for messages the first time, and for everything after a gap", async () => {
+    for (const { key } of shown) queryClient.setQueryData(key, none);
+    const calls = stubApi(Object.fromEntries(shown.map(({ path }) => [`GET ${path}`, none])));
+
+    await open(<Everything />);
+    await waitFor(() => expect(calls).toContain("GET /conversations"));
+    expect(calls.toSorted()).toEqual(["GET /conversations", "GET /conversations/4/messages"]);
+
+    calls.length = 0;
+    await act(async () => hub.reconnected());
+    await waitFor(() => expect(calls.toSorted()).toEqual(shown.map(({ path }) => `GET ${path}`).toSorted()));
+  });
+});

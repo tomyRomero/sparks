@@ -1,6 +1,6 @@
 "use client";
 
-import { type HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
+import type { HubConnection } from "@microsoft/signalr";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -64,24 +64,22 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
   }, [pathname, router]);
 
   useEffect(() => {
-    const hub = new HubConnectionBuilder()
-      .withUrl("/hubs/live")
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.None)
-      .build();
-    connection.current = hub;
-
     const dispatch = <E extends LiveEvent>(event: E, payload: LiveEvents[E]) =>
       handlers.current.get(event)?.forEach((handler) => (handler as Handler<E>)(payload));
 
-    // Anything could have happened while the connection was down.
-    const catchUp = () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.unreadActivity });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.allMessages });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.presence });
+    // Messages could have come since the page was rendered, and anything at all after a gap.
+    const missable = [queryKeys.inbox, queryKeys.allMessages];
+    const everything = [
+      ...missable,
+      queryKeys.unreadMessages,
+      queryKeys.unreadActivity,
+      queryKeys.activity,
+      queryKeys.presence,
+    ];
+    const catchUp = (after: "opening" | "a gap") => {
+      for (const queryKey of after === "opening" ? missable : everything) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     };
 
     const announce = async (message: Message) => {
@@ -100,52 +98,80 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
       });
     };
 
-    hub.on("MessageReceived", (message: Message) => {
-      addCachedMessage(queryClient, message);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
-      if (message.senderId !== viewerId) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages });
-        void announce(message);
-      }
-      dispatch("MessageReceived", message);
-    });
-    hub.on("MessagesRead", (read: MessagesReadEvent) => {
-      markCachedMessagesRead(queryClient, read);
-      dispatch("MessagesRead", read);
-    });
-    hub.on("Typing", (typing: TypingEvent) => dispatch("Typing", typing));
-    hub.on("PresenceChanged", (presence: Presence) => {
-      applyPresence(queryClient, presence);
-      dispatch("PresenceChanged", presence);
-    });
-    hub.on("ActivityReceived", (notice: ActivityNotice) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.unreadActivity });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
-      if (notice.postId !== null) void refreshPost(queryClient, notice.postId);
-      else void queryClient.invalidateQueries({ queryKey: queryKeys.people });
-      // The activity page shows it arriving; anywhere else gets a toast.
-      // One per spark, comment or follower, so a burst of likes updates one toast.
-      if (here.current.pathname !== "/activity") {
-        const href = noticeHref(notice);
-        toast(`${notice.actor.displayName} ${activityVerbs[notice.kind]}`, {
-          id: `activity:${href}`,
-          description: notice.excerpt === null ? undefined : excerpt(withoutTitleLabel(notice.excerpt), 80),
-          icon: <Avatar name={notice.actor.displayName} src={notice.actor.avatarUrl} size={24} />,
-          action: { label: "View", onClick: () => here.current.router.push(href) },
-        });
-      }
-      dispatch("ActivityReceived", notice);
-    });
+    /** Fetched here rather than imported, so guests, who have no live connection, never download it. */
+    const build = async () => {
+      const { HubConnectionBuilder, LogLevel } = await import("@microsoft/signalr");
+      const hub = new HubConnectionBuilder()
+        .withUrl("/hubs/live")
+        .withAutomaticReconnect()
+        .configureLogging(LogLevel.None)
+        .build();
+
+      hub.on("MessageReceived", (message: Message) => {
+        addCachedMessage(queryClient, message);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
+        if (message.senderId !== viewerId) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages });
+          void announce(message);
+        }
+        dispatch("MessageReceived", message);
+      });
+      hub.on("MessagesRead", (read: MessagesReadEvent) => {
+        markCachedMessagesRead(queryClient, read);
+        dispatch("MessagesRead", read);
+      });
+      hub.on("Typing", (typing: TypingEvent) => dispatch("Typing", typing));
+      hub.on("PresenceChanged", (presence: Presence) => {
+        applyPresence(queryClient, presence);
+        dispatch("PresenceChanged", presence);
+      });
+      hub.on("ActivityReceived", (notice: ActivityNotice) => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.unreadActivity });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
+        if (notice.postId !== null) void refreshPost(queryClient, notice.postId);
+        else void queryClient.invalidateQueries({ queryKey: queryKeys.people });
+        // The activity page shows it arriving; anywhere else gets a toast.
+        // One per spark, comment or follower, so a burst of likes updates one toast.
+        if (here.current.pathname !== "/activity") {
+          const href = noticeHref(notice);
+          toast(`${notice.actor.displayName} ${activityVerbs[notice.kind]}`, {
+            id: `activity:${href}`,
+            description: notice.excerpt === null ? undefined : excerpt(withoutTitleLabel(notice.excerpt), 80),
+            icon: <Avatar name={notice.actor.displayName} src={notice.actor.avatarUrl} size={24} />,
+            action: { label: "View", onClick: () => here.current.router.push(href) },
+          });
+        }
+        dispatch("ActivityReceived", notice);
+      });
+
+      hub.onreconnecting(() => setConnected(false));
+      hub.onreconnected(() => {
+        setConnected(true);
+        catchUp("a gap");
+      });
+      hub.onclose(() => {
+        setConnected(false);
+        if (!stopped) void start();
+      });
+      return hub;
+    };
 
     let stopped = false;
     let attempt = 0;
     let retry: number | undefined;
+    let opened = false;
+    let hub: HubConnection | undefined;
     const start = async () => {
       try {
+        hub ??= await build();
+        // Left while it was downloading.
+        if (stopped) return;
+        connection.current = hub;
         await hub.start();
         attempt = 0;
         setConnected(true);
-        catchUp();
+        catchUp(opened ? "a gap" : "opening");
+        opened = true;
       } catch {
         if (stopped) return;
         // Over for good (signed out elsewhere, or a password reset), and SessionWatch says so.
@@ -153,23 +179,13 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
         retry = window.setTimeout(start, Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt++));
       }
     };
-
-    hub.onreconnecting(() => setConnected(false));
-    hub.onreconnected(() => {
-      setConnected(true);
-      catchUp();
-    });
-    hub.onclose(() => {
-      setConnected(false);
-      if (!stopped) void start();
-    });
     void start();
 
     return () => {
       stopped = true;
       window.clearTimeout(retry);
       connection.current = null;
-      void hub.stop();
+      void hub?.stop();
     };
   }, [queryClient, viewerId]);
 
@@ -182,12 +198,12 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
     };
   }, []);
 
-  const typing = useCallback((conversationId: number) => {
-    const hub = connection.current;
-    if (hub?.state === HubConnectionState.Connected) {
-      void hub.send("Typing", conversationId).catch(() => {});
-    }
-  }, []);
+  const typing = useCallback(
+    (conversationId: number) => {
+      if (connected) void connection.current?.send("Typing", conversationId).catch(() => {});
+    },
+    [connected],
+  );
 
   const live = useMemo(() => ({ connected, on, typing }), [connected, on, typing]);
   return <LiveContext value={live}>{children}</LiveContext>;
