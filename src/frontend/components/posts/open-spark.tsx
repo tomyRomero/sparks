@@ -157,7 +157,12 @@ function Words({ post }: { post: Post }) {
     <>
       {aiPrompt && <IdeaLine prompt={aiPrompt} className="mt-2.5 @feed:mt-0.5" />}
       {title && (
-        <h2 className={cn("mt-3 text-headline text-balance wrap-anywhere", aiPrompt ? "@feed:mt-3.5" : "@feed:mt-1")}>
+        <h2
+          className={cn(
+            "mt-3 text-balance wrap-anywhere",
+            aiPrompt ? "text-[19px]/[1.3] font-semibold text-soft @feed:mt-3.5" : "text-headline @feed:mt-1",
+          )}
+        >
           {title}
         </h2>
       )}
@@ -166,8 +171,8 @@ function Words({ post }: { post: Post }) {
           className={cn(
             "wrap-anywhere whitespace-pre-line",
             textStyle(post),
-            aiPrompt && !title && "text-soft",
-            kind !== "regular" && (title ? "@feed:mt-2.5" : !aiPrompt && "@feed:mt-1"),
+            aiPrompt && "text-soft",
+            kind !== "regular" && !aiPrompt && (title ? "@feed:mt-2.5" : "@feed:mt-1"),
           )}
         >
           {text}
