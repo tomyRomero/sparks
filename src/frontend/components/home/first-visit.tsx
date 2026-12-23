@@ -2,9 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { ComposeLink } from "@/components/compose/compose-link";
-import { WhoToFollow } from "@/components/profile/who-to-follow";
+import { WHO_TO_FOLLOW, WhoToFollow } from "@/components/profile/who-to-follow";
 import { Button } from "@/components/ui/button";
 import { BoltIcon, CheckIcon, PersonAddIcon, PictureIcon } from "@/components/ui/icons";
 import type { Member, Profile } from "@/lib/api/types";
@@ -12,6 +12,7 @@ import { type FirstVisitPart, firstVisitCookie } from "@/lib/first-visit";
 import { savePreference } from "@/lib/preferences";
 import { useProfile } from "@/lib/queries/follows";
 import { queryKeys } from "@/lib/queries/keys";
+import { useFeedFilter } from "./feed-tabs";
 
 type FirstVisitProps = {
   profile: Profile;
@@ -23,7 +24,7 @@ type FirstVisitProps = {
 /** What to do first, for someone who just joined: three small steps, and a few people to follow. */
 export function FirstVisit({ profile, suggestions, hidden: initiallyHidden }: FirstVisitProps) {
   const [hidden, setHidden] = useState(initiallyHidden);
-  const people = useRef<HTMLDivElement>(null);
+  const [{ following }] = useFeedFilter();
   const change = (next: FirstVisitPart[]) => {
     setHidden(next);
     savePreference(firstVisitCookie(profile.id), next.join("."));
@@ -32,7 +33,7 @@ export function FirstVisit({ profile, suggestions, hidden: initiallyHidden }: Fi
   const showPeople = () => {
     change(hidden.filter((part) => part !== "people"));
     // The section is there after this render.
-    requestAnimationFrame(() => people.current?.scrollIntoView({ block: "center" }));
+    requestAnimationFrame(() => document.getElementById(WHO_TO_FOLLOW)?.scrollIntoView({ block: "center" }));
   };
 
   return (
@@ -42,12 +43,11 @@ export function FirstVisit({ profile, suggestions, hidden: initiallyHidden }: Fi
           <Steps profile={profile} onSeePeople={showPeople} />
         </Section>
       )}
-      {!hidden.includes("people") && suggestions.length > 0 && (
-        <div ref={people}>
-          <Section title="People to follow" onHide={() => hide("people")} className="px-gutter pb-6.5">
-            <WhoToFollow initial={suggestions} />
-          </Section>
-        </div>
+      {/* Following with nobody in it lists them itself. */}
+      {!hidden.includes("people") && !following && suggestions.length > 0 && (
+        <Section title="People to follow" onHide={() => hide("people")} className="px-gutter pb-6.5">
+          <WhoToFollow initial={suggestions} />
+        </Section>
       )}
     </>
   );
