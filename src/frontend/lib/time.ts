@@ -67,16 +67,10 @@ export function fullDate(iso: string, { timeZone } = deviceClock()): string {
   return format("full", iso, timeZone);
 }
 
-/** timeAgo in a sentence: "5m ago" within the week, "on Sep 12" after, and `justNow` under a minute. */
-export function agoPhrase(iso: string, justNow: string, clock = deviceClock()): string {
-  if (clock.now - Date.parse(iso) < minute) return justNow;
-  const age = timeAgo(iso, clock);
-  return isRecent(iso, clock.now) ? `${age} ago` : `on ${age}`;
-}
-
-/** When someone was last around: "Active 12m ago", "Active 2d ago", "Active on Sep 12". */
+/** When someone was last around: "Active 12 minutes ago", "Active yesterday", "Active on Sep 12". */
 export function lastActive(iso: string, clock = deviceClock()): string {
-  return `Active ${agoPhrase(iso, "just now", clock)}`;
+  const age = spokenAge(iso, clock);
+  return isRecent(iso, clock.now) ? `Active ${age}` : `Active on ${age}`;
 }
 
 /** The calendar day a moment falls on: "2026-09-30". */

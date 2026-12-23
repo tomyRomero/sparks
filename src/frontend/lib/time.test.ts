@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  agoPhrase,
-  clockTime,
-  dayLabel,
-  fullDate,
-  lastActive,
-  monthAndYear,
-  sameDay,
-  spokenAge,
-  timeAgo,
-} from "./time";
+import { clockTime, dayLabel, fullDate, lastActive, monthAndYear, sameDay, spokenAge, timeAgo } from "./time";
 
 const clock = { now: Date.parse("2026-09-30T12:00:00Z") };
 
@@ -39,22 +29,15 @@ describe("spokenAge", () => {
   });
 });
 
-describe("agoPhrase", () => {
-  it.each([
-    ["2026-09-30T11:59:01Z", "a moment ago"],
-    ["2026-09-30T11:59:00Z", "1m ago"],
-    ["2026-09-30T09:00:00Z", "3h ago"],
-    ["2026-09-23T12:00:01Z", "6d ago"],
-    ["2026-09-23T12:00:00Z", "on Sep 23"],
-  ])("puts %s as %s", (iso, expected) => {
-    expect(agoPhrase(iso, "a moment ago", clock)).toBe(expected);
-  });
-});
-
 describe("lastActive", () => {
-  it("is agoPhrase after Active, with just now for under a minute", () => {
-    expect(lastActive("2026-09-30T11:59:30Z", clock)).toBe("Active just now");
-    expect(lastActive("2026-09-12T12:00:00Z", clock)).toBe("Active on Sep 12");
+  it.each([
+    ["2026-09-30T11:59:01Z", "Active just now"],
+    ["2026-09-30T11:59:00Z", "Active 1 minute ago"],
+    ["2026-09-30T09:00:00Z", "Active 3 hours ago"],
+    ["2026-09-23T12:00:01Z", "Active 6 days ago"],
+    ["2026-09-23T12:00:00Z", "Active on Sep 23"],
+  ])("puts %s as %s", (iso, expected) => {
+    expect(lastActive(iso, clock)).toBe(expected);
   });
 });
 

@@ -19,7 +19,7 @@ const formats = {
   ago: timeAgo,
   /** "5 minutes ago", "yesterday", then "Sep 12". */
   spoken: spokenAge,
-  /** "Active 5m ago", then "Active on Sep 12". */
+  /** "Active 5 minutes ago", then "Active on Sep 12". */
   active: lastActive,
   /** "Sep 30, 2026, 4:43 PM". */
   full: fullDate,
