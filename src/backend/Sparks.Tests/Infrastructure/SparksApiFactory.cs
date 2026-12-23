@@ -65,7 +65,12 @@ public sealed class SparksApiFactory : WebApplicationFactory<Program>, IAsyncLif
         var connectionString = new SqlConnectionStringBuilder(_sql.GetConnectionString()) { InitialCatalog = database }
             .ConnectionString;
         var api = WithWebHostBuilder(builder =>
-            builder.UseSetting($"ConnectionStrings:{DatabaseServiceCollectionExtensions.ConnectionStringName}", connectionString));
+        {
+            builder.UseSetting($"ConnectionStrings:{DatabaseServiceCollectionExtensions.ConnectionStringName}", connectionString);
+            // Another database's sweep would take its pictures for abandoned uploads.
+            builder.UseSetting(
+                $"{StorageOptions.SectionName}:{nameof(StorageOptions.LocalRoot)}", Path.Combine(StorageRoot, database));
+        });
         await using var scope = api.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SparksDbContext>().Database.MigrateAsync(ct);
         return api;

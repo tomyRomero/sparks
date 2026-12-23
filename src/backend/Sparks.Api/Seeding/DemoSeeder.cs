@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging.Abstractions;
 using Sparks.Api.Activity.Services;
-using Sparks.Api.Ai.Services;
 using Sparks.Api.Auth.Services;
 using Sparks.Api.Chat.Models;
 using Sparks.Api.Chat.Services;
@@ -28,13 +27,17 @@ public sealed class DemoSeeder(
     HybridCache cache,
     IFileStorage storage,
     ImageUploadService images,
-    IImageGenerator painter,
     IHubContext<RealtimeHub, IRealtimeClient> hub,
     TimeProvider realTime,
     ILogger<DemoSeeder> logger)
 {
     /// <summary>The member to sign in as: the one with unread activity and messages.</summary>
     public const string MainUsername = "nova_reyes";
+
+    public const string MainEmail = MainUsername + EmailDomain;
+
+    /// <summary>Reserved for tests, so no real account can have one of these addresses.</summary>
+    private const string EmailDomain = "@sparks.test";
 
     private readonly SeedClock _clock = new(realTime.GetUtcNow());
     private ActivityNotifier Activity => new(db, hub, NullLogger<ActivityNotifier>.Instance);
@@ -102,175 +105,160 @@ public sealed class DemoSeeder(
         // Members, a month ago
         _clock.Ago(TimeSpan.FromDays(30));
         var nova = await MemberAsync(MainUsername, "Nova Reyes",
-            "Screenwriter by night, barista by day. Collecting plot twists.",
-            "a woman in her late twenties with curly dark hair and a mustard scarf", passwordHash, ct);
+            "Screenwriter by night, barista by day. Collecting plot twists.", "nova", passwordHash, ct);
         var theo = await MemberAsync("theo_park", "Theo Park",
-            "Landscape photographer. Chasing blue hour in every city.",
-            "a man in his thirties with short black hair, round glasses and a camera strap", passwordHash, ct);
+            "Landscape photographer. Chasing blue hour in every city.", "theo", passwordHash, ct);
         var amara = await MemberAsync("amara_okafor", "Amara Okafor",
-            "Designer. Slow fashion and far too many sketchbooks.",
-            "a woman with short natural hair, gold hoop earrings and a green linen shirt", passwordHash, ct);
+            "Designer. Slow fashion and far too many sketchbooks.", "amara", passwordHash, ct);
         var lucas = await MemberAsync("lucas_meyer", "Lucas Meyer",
-            "Backend developer who writes haiku while the build runs.",
-            "a man with sandy hair, a short beard and a grey hoodie", passwordHash, ct);
+            "Backend developer who writes haiku while the build runs.", "lucas", passwordHash, ct);
         var isla = await MemberAsync("isla_novak", "Isla Novak",
-            "Reader of old maps, writer of new stories.",
-            "a woman with a long auburn braid and a navy knit sweater", passwordHash, ct);
+            "Reader of old maps, writer of new stories.", "isla", passwordHash, ct);
         var kenji = await MemberAsync("kenji_mori", "Kenji Mori",
-            "Painter. Oil, ink and the occasional coffee stain.",
-            "a man in his forties with tousled hair and a paint-flecked apron", passwordHash, ct);
+            "Painter. Oil, ink and the occasional coffee stain.", "kenji", passwordHash, ct);
         var sofia = await MemberAsync("sofia_ruiz", "Sofia Ruiz",
-            "Stand-up on weekends. Every joke is tested on my cat first.",
-            "a smiling woman with wavy brown hair and a red jacket, holding a tabby cat", passwordHash, ct);
+            "Stand-up on weekends. Every joke is tested on my cat first.", "sofia", passwordHash, ct);
         var omar = await MemberAsync("omar_haddad", "Omar Haddad",
-            "Philosophy graduate, professional overthinker.",
-            "a man with dark hair, a neat beard and a corduroy blazer", passwordHash, ct);
+            "Philosophy graduate, professional overthinker.", "omar", passwordHash, ct);
 
-        // Two weeks of posts, comments and likes
-        _clock.Ago(TimeSpan.FromDays(14));
-        var buildHaiku = await PostAsync(lucas, SparkKind.Haiku,
-            "Green tests at midnight\nthe coffee has gone cold, but\nthe build is still warm", ct: ct);
-        await LikeAsync(buildHaiku, ct, nova, omar, kenji);
-
+        // Two weeks of posts, each with its likes and talk. The newest lead the
+        // feed, so they're the ones with pictures, of different kinds.
         _clock.Ago(TimeSpan.FromDays(13));
-        var bridge = await PostAsync(theo, SparkKind.Photography,
-            "A lone cyclist crossing a rain-soaked bridge at blue hour, the city lights smeared across the " +
-            "puddles. Shot at 35mm from low down, with a slow shutter that turns the traffic into ribbons of " +
-            "red and white.",
-            aiPrompt: "rainy bridge at blue hour",
-            imagePrompt: "A cyclist crossing a rain-soaked city bridge at blue hour, lights reflected in puddles, long exposure, cinematic.",
-            ct: ct);
-        var novaOnBridge = await CommentAsync(bridge, nova, "This looks like the opening shot of a film.", ct);
-        await ReplyAsync(novaOnBridge, theo, "Then it's yours. Credit me in the titles.", ct);
-        await LikeAsync(bridge, ct, nova, amara, isla, kenji, lucas);
+        var buttons = await PostAsync(amara, SparkKind.Regular,
+            "Swapped every plastic button in the new collection for coconut shell. Small change, big difference.", ct);
+        await LikeAsync(buttons, ct, kenji, isla);
+        await TalkAsync(buttons, ct, new Line(isla, "I want the coat just for the buttons."));
 
         _clock.Ago(TimeSpan.FromDays(12));
-        var lastSignal = await PostAsync(nova, SparkKind.MovieScript,
-            "Title: The Last Signal\n\nWhen a lighthouse keeper (Florence Pugh) picks up a radio station that " +
-            "went off air in 1962, she and a sceptical engineer (Dev Patel) race an oncoming storm to find who " +
-            "is still broadcasting, and why every song is addressed to her. As the night closes in, the signal " +
-            "starts answering back.",
-            aiPrompt: "a lighthouse keeper hears a radio station that went off air decades ago",
-            imagePrompt: "A cinematic movie poster: a lighthouse on a rocky coast at night, its beam cutting through storm clouds, an old radio glowing in the window.",
-            ct: ct);
-        var chills = await CommentAsync(lastSignal, theo, "The radio answering back gave me chills. Is this the short film?", ct);
-        await ReplyAsync(chills, nova, "It is! Shooting in spring if the weather cooperates.", ct);
-        await CommentAsync(lastSignal, isla, "I would read this as a novel too.", ct);
-        await LikeAsync(lastSignal, ct, theo, isla, sofia, omar, kenji, amara);
+        var question = await PostAsync(omar, SparkKind.Quote,
+            "A question asked honestly is already half an answer.", ct, aiPrompt: "honest questions");
+        await LikeAsync(question, ct, amara, lucas);
+        await TalkAsync(question, ct, new Line(amara, "Is it?"));
 
         _clock.Ago(TimeSpan.FromDays(11));
-        var catReview = await PostAsync(sofia, SparkKind.Joke,
-            "My cat reviewed my new set.\n\nTwo stars: \"Not enough tuna references.\"", ct: ct);
-        await LikeAsync(catReview, ct, nova, lucas, omar);
+        var codeReview = await PostAsync(lucas, SparkKind.Regular,
+            "Hot take: the best code review comment is a question, not an instruction.", ct);
+        await LikeAsync(codeReview, ct, sofia, theo, omar);
+        await TalkAsync(codeReview, ct, new Line(omar, "Socrates would have made a great reviewer."));
 
         _clock.Ago(TimeSpan.FromDays(10));
-        var tideCoat = await PostAsync(amara, SparkKind.Fashion,
-            "A long charcoal wool coat with a sharp shoulder and a lining of hand-printed tide charts, over a " +
-            "sea-glass green knit and wide trousers. Inspired by harbour workers at first light.",
-            aiPrompt: "workwear from a fishing harbour, made elegant",
-            imagePrompt: "A fashion editorial photo on a foggy harbour at dawn: a model in a long charcoal coat with a tide-chart lining, sea-glass green knit.",
-            ct: ct);
-        await LikeAsync(tideCoat, ct, nova, isla, kenji);
-
-        _clock.Ago(TimeSpan.FromDays(9.5));
-        var decide = await PostAsync(omar, SparkKind.Aphorism, "We don't find time. We decide what it's for.", ct: ct);
-        await LikeAsync(decide, ct, nova, lucas, amara, theo);
+        var catReview = await PostAsync(sofia, SparkKind.Joke,
+            "My cat reviewed my new set.\n\nTwo stars: “Not enough tuna references.”", ct);
+        await LikeAsync(catReview, ct, isla, theo, amara);
+        await TalkAsync(catReview, ct, new Line(kenji, "The cat makes a fair point."));
 
         _clock.Ago(TimeSpan.FromDays(9));
-        var atlas = await PostAsync(isla, SparkKind.BookPlot,
-            "Title: The Cartographer's Daughter\n\nMira inherits her father's unfinished atlas and finds a " +
-            "coastline no ship has ever charted. To finish his last map she must sail to it, and learn why " +
-            "every sailor who went before came home with blank pages.",
-            aiPrompt: "a girl finishes her late father's atlas",
-            imagePrompt: "An illustrated book cover: a small sailing boat on a glassy sea under a sky filled with faint hand-drawn map lines.",
-            ct: ct);
-        await CommentAsync(atlas, nova, "\"Came home with blank pages\" is such a hook.", ct);
-        await LikeAsync(atlas, ct, nova, omar, amara);
+        var buildHaiku = await PostAsync(lucas, SparkKind.Haiku,
+            "Green tests at midnight\nthe coffee has gone cold, but\nthe build is still warm", ct);
+        await LikeAsync(buildHaiku, ct, isla, theo, omar);
+        await TalkAsync(buildHaiku, ct, new Line(sofia, "The most romantic thing a developer has ever said."));
 
         _clock.Ago(TimeSpan.FromDays(8));
-        var tideClock = await PostAsync(kenji, SparkKind.Artwork,
-            "Title: Tide Clock\n\nOil on linen. A kitchen clock half-sunk in a calm sea at dawn, its hands made " +
-            "of driftwood and gulls resting on the numbers. The quiet feeling of time that has stopped rushing.",
-            aiPrompt: "time slowing down by the sea",
-            imagePrompt: "A surreal oil painting of a kitchen clock sinking into a calm sea at dawn, driftwood hands, gulls resting on its numbers.",
-            ct: ct);
-        var driftwood = await CommentAsync(tideClock, amara, "The driftwood hands!", ct);
-        await ReplyAsync(driftwood, kenji, "Collected them on the beach where I grew up.", ct);
-        await LikeAsync(tideClock, ct, nova, amara, theo, isla, sofia);
+        var autumnRail = await PostAsync(amara, SparkKind.Fashion,
+            "Title: An autumn rail\n\nThe colours of wet sand: raw linen, brushed wool, and one bottle-green coat " +
+            "that refuses to blend in.",
+            ct, picture: "autumn-rail");
+        await LikeAsync(autumnRail, ct, sofia, isla, kenji);
+        await TalkAsync(autumnRail, ct, new Line(kenji, "That green coat knows exactly what it is doing."));
 
         _clock.Ago(TimeSpan.FromDays(7));
-        var secondDraft = await PostAsync(nova, SparkKind.Regular,
-            "Finished the second draft of my short film today. 38 pages, 3 coffees, 1 existential crisis. " +
-            "Table read on Friday: who wants to play a sarcastic lighthouse?", ct: ct);
-        var sarcastic = await CommentAsync(secondDraft, sofia, "I can do a very sarcastic lighthouse. Years of practice.", ct);
-        await ReplyAsync(sarcastic, nova, "You're hired.", ct);
-        await CommentAsync(secondDraft, omar, "What was the existential crisis about? Asking for a friend.", ct);
-        await LikeAsync(secondDraft, ct, sofia, theo, isla, lucas);
-
-        _clock.Ago(TimeSpan.FromDays(6));
-        var codeReview = await PostAsync(lucas, SparkKind.Regular,
-            "Hot take: the best code review comment is a question, not an instruction.", ct: ct);
-        await CommentAsync(codeReview, omar, "Socrates would have made a great reviewer.", ct);
-        await LikeAsync(codeReview, ct, omar, nova, amara);
-
-        _clock.Ago(TimeSpan.FromDays(5));
-        var question = await PostAsync(omar, SparkKind.Quote,
-            "A question asked honestly is already half an answer.",
-            aiPrompt: "honest questions", ct: ct);
-        await LikeAsync(question, ct, lucas, isla);
-
-        _clock.Ago(TimeSpan.FromDays(4));
-        var harbour = await PostAsync(theo, SparkKind.Photography,
-            "An old fisherman mending nets in a doorway, lit only by the sun sliding through a gap in the " +
-            "roof. 85mm, shallow focus, dust hanging in the light.",
-            aiPrompt: "quiet work in morning light",
-            imagePrompt: "An old fisherman mending nets in a dark doorway, a single shaft of morning sun, dust in the air, 85mm portrait, warm tones.",
-            ct: ct);
-        await LikeAsync(harbour, ct, kenji, amara, nova);
-
-        _clock.Ago(TimeSpan.FromDays(3));
         var seventhTime = await PostAsync(nova, SparkKind.Haiku,
             "Script pages scattered\nthe lighthouse scene rewritten\nfor the seventh time",
-            aiPrompt: "rewriting the same scene again", ct: ct);
+            ct, aiPrompt: "rewriting the same scene again");
+        await LikeAsync(seventhTime, ct, isla, sofia, lucas);
+        await TalkAsync(seventhTime, ct, new Line(lucas, "Seventh time is the charm. Mine is usually the fourteenth build."));
+
+        _clock.Ago(TimeSpan.FromDays(6.5));
+        var geese = await PostAsync(isla, SparkKind.Regular,
+            "Found a 1910 map of my city at a flea market. Half the streets have different names and one is " +
+            "just labelled “here be geese”.", ct);
+        await LikeAsync(geese, ct, omar, kenji, nova);
+        await TalkAsync(geese, ct, new Line(theo, "I would move to the geese district."));
+
+        _clock.Ago(TimeSpan.FromDays(6));
+        var stillLit = await PostAsync(theo, SparkKind.Photography,
+            "Title: No power, still lit\n\nA dead bulb held up to the last of the sunset. 50mm, wide open.",
+            ct, picture: "still-lit");
+        await LikeAsync(stillLit, ct, kenji, isla, amara, sofia);
+        await TalkAsync(stillLit, ct, new Line(sofia, "I have never felt so seen by a light bulb."));
+
+        _clock.Ago(TimeSpan.FromDays(5.5));
+        var studio = await PostAsync(kenji, SparkKind.Regular,
+            "Opening my studio this Saturday for the first time. Tea, paint-stained tables, and every canvas " +
+            "that didn’t make it into the show.",
+            ct, picture: "studio");
+        await LikeAsync(studio, ct, sofia, isla, amara, theo);
+        await TalkAsync(studio, ct, new Line(nova, "I’ll bring pastries."));
+
+        _clock.Ago(TimeSpan.FromDays(5));
+        var tableRead = await PostAsync(nova, SparkKind.Regular,
+            "Table read next Friday! Thank you to everyone who volunteered to be the lighthouse.", ct);
+        await LikeAsync(tableRead, ct, kenji, lucas, theo, sofia);
+        await TalkAsync(tableRead, ct,
+            new Line(sofia, "The lighthouse has been rehearsing. The lighthouse is ready."),
+            new Line(nova, "Please tell the lighthouse it only has one line.", IsReply: true));
+
+        _clock.Ago(TimeSpan.FromDays(4.5));
+        var decide = await PostAsync(omar, SparkKind.Aphorism, "We don’t find time. We decide what it’s for.", ct);
+        await LikeAsync(decide, ct, sofia, theo, isla, lucas);
+        await TalkAsync(decide, ct,
+            new Line(theo, "Printing this above my desk."),
+            new Line(omar, "Print it big. It likes being big.", IsReply: true));
+
+        _clock.Ago(TimeSpan.FromDays(4));
+        var mountainLake = await PostAsync(theo, SparkKind.Photography,
+            "Title: Noon on a mountain lake\n\nThe water so clear the rowing boat seems to hang above its own " +
+            "shadow. 24mm, one frame.",
+            ct, picture: "mountain-lake");
+        await LikeAsync(mountainLake, ct, isla, kenji, omar, amara, sofia);
+        await TalkAsync(mountainLake, ct,
+            new Line(nova, "This looks like the opening shot of a film."),
+            new Line(theo, "Then it’s yours. Credit me in the titles.", IsReply: true));
+
+        _clock.Ago(TimeSpan.FromDays(3));
+        var tideClock = await PostAsync(kenji, SparkKind.Artwork,
+            "Title: Tide Clock\n\nOil on linen. A kitchen clock half-sunk in the sea at dawn, a branch of driftwood " +
+            "over its shoulder and two gulls on top. The quiet feeling of time that has stopped rushing.",
+            ct, aiPrompt: "time slowing down by the sea", picture: "tide-clock");
+        await LikeAsync(tideClock, ct, sofia, isla, theo, amara, nova);
+        await TalkAsync(tideClock, ct,
+            new Line(amara, "The gulls look like they own it."),
+            new Line(kenji, "They do. I only borrowed the clock.", IsReply: true));
 
         // Nova last opened her activity here; everything after is unread.
         await MarkActivityReadAsync(nova, ct);
 
-        _clock.Ago(TimeSpan.FromDays(2.8));
-        await CommentAsync(seventhTime, lucas, "Seventh time is the charm. Mine is usually the fourteenth build.", ct);
-        await LikeAsync(seventhTime, ct, lucas, sofia, theo);
-
         _clock.Ago(TimeSpan.FromDays(2));
-        var studio = await PostAsync(kenji, SparkKind.Regular,
-            "Opening my studio this Saturday for the first time. Tea, paint-stained tables, and every canvas " +
-            "that didn't make it into the show.", ct: ct);
-        await CommentAsync(studio, nova, "I'll bring pastries.", ct);
-        await LikeAsync(studio, ct, nova, amara, theo, isla);
-
-        _clock.Ago(TimeSpan.FromDays(1.5));
-        var buttons = await PostAsync(amara, SparkKind.Regular,
-            "Swapped every plastic button in the new collection for coconut shell. Small change, big difference.", ct: ct);
-        await LikeAsync(buttons, ct, kenji, isla);
+        var lastSignal = await PostAsync(nova, SparkKind.MovieScript,
+            "Title: The Last Signal\n\nWhen a lighthouse keeper picks up a radio station that went off air in 1962, " +
+            "she and a sceptical engineer race an oncoming storm to find who is still broadcasting, and why every " +
+            "song is addressed to her. As the night closes in, the signal starts answering back.",
+            ct, aiPrompt: "a lighthouse keeper hears a radio station that went off air decades ago", picture: "last-signal");
+        await LikeAsync(lastSignal, ct, sofia, amara, kenji, isla, theo);
+        await TalkAsync(lastSignal, ct,
+            new Line(theo, "The radio answering back gave me chills. Is this the short film?"),
+            new Line(nova, "It is! Shooting in spring if the weather cooperates.", IsReply: true),
+            new Line(isla, "I would read this as a novel too."));
 
         _clock.Ago(TimeSpan.FromDays(1));
         var barista = await PostAsync(sofia, SparkKind.Joke,
             "I asked the barista for something strong.\n\nShe handed me the Wi-Fi password.",
-            aiPrompt: "coffee shops", ct: ct);
-        await CommentAsync(barista, nova, "As a barista: this is accurate.", ct);
-        await LikeAsync(barista, ct, nova, lucas, omar, theo);
+            ct, aiPrompt: "coffee shops");
+        await LikeAsync(barista, ct, isla, omar, amara, lucas, kenji);
+        await TalkAsync(barista, ct,
+            new Line(nova, "As a barista: this is accurate."),
+            new Line(lucas, "Strongest signal in town."));
 
-        _clock.Ago(TimeSpan.FromHours(6));
-        var geese = await PostAsync(isla, SparkKind.Regular,
-            "Found a 1910 map of my city at a flea market. Half the streets have different names and one is " +
-            "just labelled \"here be geese\".", ct: ct);
-        await LikeAsync(geese, ct, nova, omar, kenji);
-
-        _clock.Ago(TimeSpan.FromHours(3));
-        var tableRead = await PostAsync(nova, SparkKind.Regular,
-            "Table read tomorrow! Thank you to everyone who volunteered to be the lighthouse.", ct: ct);
-        await CommentAsync(tableRead, sofia, "The lighthouse has been rehearsing. The lighthouse is ready.", ct);
-        await LikeAsync(tableRead, ct, sofia, theo, isla, kenji);
-        await LikeAsync(secondDraft, ct, amara);
+        _clock.Ago(TimeSpan.FromHours(4));
+        var atlas = await PostAsync(isla, SparkKind.BookPlot,
+            "Title: The Cartographer’s Daughter\n\nMira inherits her father’s unfinished atlas and finds a " +
+            "coastline no ship has ever charted. To finish his last map she must sail to it, and learn why " +
+            "every sailor who went before came home with blank pages.",
+            ct, aiPrompt: "a girl finishes her late father’s atlas");
+        await LikeAsync(atlas, ct, lucas, omar, sofia, amara, kenji, theo);
+        await TalkAsync(atlas, ct,
+            new Line(nova, "“Came home with blank pages” is such a hook."),
+            new Line(isla, "I only gave it the atlas. The blank pages surprised me too.", IsReply: true));
 
         await FollowAsync(ct);
 
@@ -281,11 +269,11 @@ public sealed class DemoSeeder(
             new Said(TimeSpan.FromDays(4.9), theo, "It exists. I'll shoot it at blue hour on Sunday."),
             new Said(TimeSpan.FromDays(4.8), nova, "You're the best."));
         await ConversationAsync(nova, isla, ct,
-            new Said(TimeSpan.FromDays(2), isla, "Would you ever turn The Last Signal into a novella?"),
-            new Said(TimeSpan.FromDays(1.9), nova, "Only if you write the map at the front."),
+            new Said(TimeSpan.FromDays(1.6), isla, "Would you ever turn The Last Signal into a novella?"),
+            new Said(TimeSpan.FromDays(1.5), nova, "Only if you write the map at the front."),
             new Said(TimeSpan.FromHours(5), isla, "Deal. I already sketched the coastline."));
         await ConversationAsync(nova, sofia, ct,
-            new Said(TimeSpan.FromDays(1), nova, "Table read is at 7. Bring your best lighthouse voice."),
+            new Said(TimeSpan.FromDays(1), nova, "The table read is at 7. Bring your best lighthouse voice."),
             new Said(TimeSpan.FromHours(20), sofia, "Should the lighthouse have an accent?"),
             new Said(TimeSpan.FromHours(19), nova, "Absolutely not."),
             new Said(TimeSpan.FromHours(2.5), nova, "", Shares: tableRead),
@@ -293,28 +281,27 @@ public sealed class DemoSeeder(
             new Said(TimeSpan.FromHours(1), sofia, "Also, I'm bringing my cat. She has notes."));
 
         // When everyone was last around
-        await LastSeenAsync(sofia, TimeSpan.FromMinutes(4), ct);
-        await LastSeenAsync(theo, TimeSpan.FromMinutes(12), ct);
-        await LastSeenAsync(isla, TimeSpan.FromMinutes(40), ct);
-        await LastSeenAsync(kenji, TimeSpan.FromHours(1), ct);
-        await LastSeenAsync(lucas, TimeSpan.FromHours(3), ct);
-        await LastSeenAsync(amara, TimeSpan.FromHours(5), ct);
-        await LastSeenAsync(omar, TimeSpan.FromDays(1), ct);
+        await LastSeenAsync(theo, TimeSpan.FromMinutes(4), ct);
+        await LastSeenAsync(sofia, TimeSpan.FromMinutes(12), ct);
+        await LastSeenAsync(kenji, TimeSpan.FromMinutes(40), ct);
+        await LastSeenAsync(isla, TimeSpan.FromHours(1), ct);
+        await LastSeenAsync(amara, TimeSpan.FromHours(3), ct);
+        await LastSeenAsync(omar, TimeSpan.FromHours(5), ct);
+        await LastSeenAsync(lucas, TimeSpan.FromDays(1), ct);
 
         logger.LogInformation("Seeded demo data: 8 members with posts, threads, likes, follows and chats");
         return true;
     }
 
-    /// <summary>A member with a painted portrait.</summary>
-    /// <param name="appearance">What the member looks like, for their portrait.</param>
+    /// <param name="portrait">The name of their picture in <c>Seeding/Art</c>.</param>
     private async Task<Member> MemberAsync(
-        string username, string displayName, string bio, string appearance, string passwordHash, CancellationToken ct)
+        string username, string displayName, string bio, string portrait, string passwordHash, CancellationToken ct)
     {
         var user = new UserEntity
         {
             Username = username,
             DisplayName = displayName,
-            Email = $"{username}@sparks.test",
+            Email = username + EmailDomain,
             PasswordHash = passwordHash,
             Bio = bio,
             CreatedAt = _clock.GetUtcNow().UtcDateTime,
@@ -322,39 +309,35 @@ public sealed class DemoSeeder(
         db.Users.Add(user);
         await db.SaveChangesAsync(ct);
 
-        user.AvatarKey = await PaintAsync(
-            $"A warm illustrated portrait of {appearance}. Head and shoulders, facing the viewer, soft flat colours, " +
-            "a plain pastel background, no text.",
-            StorageKeys.Avatars,
-            user.Id,
-            ct);
+        user.AvatarKey = await StoreArtAsync(portrait, StorageKeys.Avatars, user.Id, ct);
         await db.SaveChangesAsync(ct);
         return new Member(user.Id, username);
     }
 
     private async Task<long> PostAsync(
-        Member author, SparkKind kind, string body, CancellationToken ct, string? aiPrompt = null, string? imagePrompt = null)
+        Member author, SparkKind kind, string body, CancellationToken ct, string? aiPrompt = null, string? picture = null)
     {
-        var imageKey = imagePrompt is null ? null : await PaintAsync(imagePrompt, StorageKeys.Images, author.Id, ct);
+        var imageKey = picture is null ? null : await StoreArtAsync(picture, StorageKeys.Images, author.Id, ct);
         var post = await Posts.CreateAsync(
             author.Id,
             new CreatePostRequest { Kind = kind, Body = body, AiPrompt = aiPrompt, ImageKey = imageKey },
             ct);
-        _clock.Later(TimeSpan.FromMinutes(20));
+        _clock.Later(TimeSpan.FromMinutes(5));
         return post.Id;
     }
 
-    private async Task<long> CommentAsync(long postId, Member author, string body, CancellationToken ct)
+    private async Task TalkAsync(long postId, CancellationToken ct, params Line[] lines)
     {
-        var comment = await Comments.CommentOnPostAsync(postId, author.Id, new CommentRequest { Body = body }, ct);
-        _clock.Later(TimeSpan.FromMinutes(15));
-        return comment.Id;
-    }
-
-    private async Task ReplyAsync(long commentId, Member author, string body, CancellationToken ct)
-    {
-        await Comments.ReplyAsync(commentId, author.Id, new CommentRequest { Body = body }, ct);
-        _clock.Later(TimeSpan.FromMinutes(15));
+        long answered = 0;
+        foreach (var (from, body, isReply) in lines)
+        {
+            _clock.Later(TimeSpan.FromMinutes(12));
+            var request = new CommentRequest { Body = body };
+            var said = isReply
+                ? await Comments.ReplyAsync(answered, from.Id, request, ct)
+                : await Comments.CommentOnPostAsync(postId, from.Id, request, ct);
+            answered = said.Id;
+        }
     }
 
     private async Task LikeAsync(long postId, CancellationToken ct, params Member[] fans)
@@ -362,7 +345,7 @@ public sealed class DemoSeeder(
         foreach (var fan in fans)
         {
             await Posts.LikeAsync(postId, fan.Id, ct);
-            _clock.Later(TimeSpan.FromMinutes(7));
+            _clock.Later(TimeSpan.FromMinutes(2));
         }
     }
 
@@ -423,14 +406,21 @@ public sealed class DemoSeeder(
         }
     }
 
-    private async Task<string> PaintAsync(string prompt, string folder, long ownerId, CancellationToken ct)
+    /// <summary>
+    /// Stores one of the pictures shipped in <c>Seeding/Art</c>, so the demo
+    /// looks the same whichever AI is set, or none.
+    /// </summary>
+    private async Task<string> StoreArtAsync(string name, string folder, long ownerId, CancellationToken ct)
     {
-        var bytes = await painter.GenerateAsync(prompt, ct);
-        await using var content = new MemoryStream(bytes, writable: false);
-        return await images.SaveAsync(content, folder, ownerId, ct);
+        await using var picture = typeof(DemoSeeder).Assembly.GetManifestResourceStream($"{name}.jpg")
+            ?? throw new InvalidOperationException($"No picture named {name} in Seeding/Art.");
+        return await images.SaveAsync(picture, folder, ownerId, ct);
     }
 
     private sealed record Member(long Id, string Username);
+
+    /// <summary>One comment under a seeded spark: on the spark, or answering the line before it.</summary>
+    private sealed record Line(Member From, string Body, bool IsReply = false);
 
     /// <summary>One member following another, this long before the real now.</summary>
     private sealed record Followed(string Follower, string Followee, TimeSpan Ago);

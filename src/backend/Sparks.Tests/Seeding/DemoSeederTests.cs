@@ -1,9 +1,12 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sparks.Api.Activity.Models;
 using Sparks.Api.Chat.Models;
+using Sparks.Api.Common.Models;
 using Sparks.Api.Posts.Data;
+using Sparks.Api.Posts.Models;
 using Sparks.Api.Seeding;
 using Sparks.Api.Users.Models;
 using Sparks.Tests.Infrastructure;
@@ -46,12 +49,35 @@ public sealed class DemoSeederTests(SparksApiFactory factory)
         (await ProfileAsync(nova)).FollowingCount.Should().Be(followingBefore).And.BePositive();
     }
 
+    [Fact]
+    public async Task The_feed_opens_on_different_kinds_with_pictures_and_people_talking()
+    {
+        await using var api = await factory.WithDatabaseAsync("SparksDemoFeed", Ct);
+        await SeedAsync(api);
+
+        var visitor = api.CreateClient();
+        var feed = (await visitor.GetJsonAsync<CursorPage<PostResponse>>("/api/v1/posts?limit=50", Ct)).Items;
+
+        feed.Take(5).Select(post => post.Kind).Should().OnlyHaveUniqueItems();
+        feed.Should().OnlyContain(post => post.LastComments.Count > 0 && post.Likers.Count > 0);
+        feed.Should().OnlyContain(post => post.Author.AvatarUrl != null);
+
+        // The demo's own pictures, whichever AI is set.
+        var pictures = feed.Where(post => post.ImageUrl is not null).ToList();
+        pictures.Should().HaveCount(6);
+        foreach (var picture in pictures)
+        {
+            var file = await visitor.GetAsync(picture.ImageUrl, Ct);
+            file.Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
+        }
+    }
+
     private static Task<ProfileResponse> ProfileAsync(HttpClient client) =>
         client.GetJsonAsync<ProfileResponse>($"/api/v1/users/{DemoSeeder.MainUsername}", Ct);
 
-    private async Task<bool> SeedAsync()
+    private async Task<bool> SeedAsync(WebApplicationFactory<Program>? api = null)
     {
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var scope = (api ?? factory).Services.CreateAsyncScope();
         return await ActivatorUtilities.CreateInstance<DemoSeeder>(scope.ServiceProvider).RunAsync(AuthHelpers.Password, Ct);
     }
 }
