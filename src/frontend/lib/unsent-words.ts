@@ -9,6 +9,8 @@ export const places = {
   sparkEdit: (postId: number) => `${onSpark(postId)}edit`,
   reply: ({ id, postId }: Comment) => `${onSpark(postId)}reply to ${id}`,
   commentEdit: ({ id, postId }: Comment) => `${onSpark(postId)}edit of ${id}`,
+  name: "your name",
+  bio: "your bio",
 };
 
 /** What's written in each place and not sent or saved. */
@@ -19,6 +21,8 @@ function watch(tell: () => void) {
   watchers.add(tell);
   return () => watchers.delete(tell);
 }
+
+export const hasUnsentWords = () => written.size > 0;
 
 export const isWritten = (place: string) => written.has(place);
 
@@ -46,7 +50,7 @@ export function useUnsentWords(place: string, saved = "") {
 }
 
 export function forgetWords(place: string) {
-  forgetWhere((written) => written === place);
+  forgetWhere((other) => other === place);
 }
 
 /** Everything being written on a spark: a comment, a reply, an edit. */

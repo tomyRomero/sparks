@@ -3,12 +3,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import Link from "next/link";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Member } from "@/lib/api/types";
 import { isWriting } from "@/lib/show-error";
 import { ThemeProvider } from "@/lib/theme";
+import { queryKeys } from "@/lib/queries/keys";
 import { startAt } from "@/lib/testing/next-page";
-import { sampleProfile } from "@/lib/testing/samples";
+import { pages, sampleMember, sampleProfile } from "@/lib/testing/samples";
 import { stubApi } from "@/lib/testing/stub-api";
 import { stubBrowser } from "@/lib/testing/stub-browser";
+import { forgetAllWords, hasUnsentWords } from "@/lib/unsent-words";
 import { ProfileForm } from "./profile-form";
 import { Settings } from "./settings";
 
@@ -21,6 +24,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  forgetAllWords();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -28,9 +32,10 @@ afterEach(() => {
 const profile = sampleProfile({ displayName: "Theo Lark", bio: "Writes about tides." });
 
 function showSettings() {
-  render(
+  const queryClient = new QueryClient();
+  const page = render(
     <ThemeProvider initial="system">
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <Settings>
           <ProfileForm profile={profile} />
         </Settings>
@@ -38,6 +43,7 @@ function showSettings() {
       </QueryClientProvider>
     </ThemeProvider>,
   );
+  return { ...page, queryClient };
 }
 const field = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
 const fill = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
@@ -59,6 +65,8 @@ it.each([
   press("Save");
   await vi.waitFor(() => expect(isWriting()).toBe(false));
   expect(saveButton().disabled).toBe(true);
+  expect(field(name).value).toBe(words);
+  expect(hasUnsentWords()).toBe(false);
 });
 
 it("holds the API's word against a name until it changes", async () => {
@@ -96,9 +104,41 @@ it("asks before a link or signing out loses what isn't saved", () => {
   press("Sign out");
   expect(screen.getByRole("alertdialog", { name: "Discard what you wrote?" })).toBeTruthy();
   expect(calls).toEqual([]);
-  press("Keep writing");
+  press("Stay");
 
   fireEvent.click(screen.getByRole("link", { name: "Activity" }));
   press("Discard");
   expect(window.location.pathname).toBe("/activity");
+  cleanup();
+  showSettings();
+  expect(field("Bio").value).toBe("Writes about tides.");
+});
+
+it("has what wasn't saved again after Back", () => {
+  const page = showSettings();
+  fill("Name", "Theo Larkin");
+  // Back just takes the page away.
+  page.unmount();
+  showSettings();
+  expect(field("Name").value).toBe("Theo Larkin");
+  expect(field("Bio").value).toBe("Writes about tides.");
+  expect(saveButton().disabled).toBe(false);
+});
+
+it("shows a saved name on their wall and wherever people are listed", async () => {
+  stubApi({ "PATCH /users/me": { ...profile, displayName: "Theo Larkin" } });
+  const { queryClient } = showSettings();
+  const wall = queryKeys.profile(profile.username);
+  const followers = queryKeys.followList("mira_vale", "followers");
+  queryClient.setQueryData(wall, { ...profile, followerCount: 12 });
+  queryClient.setQueryData(followers, pages(sampleMember()));
+
+  fill("Name", "Theo Larkin");
+  press("Save");
+  await vi.waitFor(() =>
+    expect(queryClient.getQueryData(wall)).toEqual({ ...profile, displayName: "Theo Larkin", followerCount: 12 }),
+  );
+  expect(queryClient.getQueryData<ReturnType<typeof pages<Member>>>(followers)?.pages[0].items[0].displayName).toBe(
+    "Theo Larkin",
+  );
 });

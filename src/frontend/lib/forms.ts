@@ -1,12 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useUnsentWords } from "@/lib/unsent-words";
 
 export type FieldState = ReturnType<typeof useField>;
 
+type Check = (value: string) => string | undefined;
+
 /** A field's value and problem. The problem shows after blur or submit, then updates live. */
-export function useField(initial: string, check: (value: string) => string | undefined) {
-  const [value, setValue] = useState(initial);
+export function useField(initial: string, check: Check) {
+  return useChecked(useState(initial), check);
+}
+
+/** A field whose words outlive it (`places` in unsent-words.ts), so whoever leaves by Back finds them there again. */
+export function useLastingField(place: string, saved: string, check: Check) {
+  return useChecked(useUnsentWords(place, saved), check);
+}
+
+function useChecked([value, setValue]: readonly [string, (value: string) => void], check: Check) {
   const [touched, setTouched] = useState(false);
   const problem = check(value);
   return {

@@ -4,11 +4,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useDiscard } from "@/components/ui/discard";
 
+type UnsavedGuardProps = { unsaved: boolean; onDiscard: () => void };
+
 /** While something isn't saved, following a link or closing the tab asks first. */
-export function UnsavedGuard({ unsaved }: { unsaved: boolean }) {
+export function UnsavedGuard({ unsaved, onDiscard }: UnsavedGuardProps) {
   const router = useRouter();
   const next = useRef("");
-  const { leave, question } = useDiscard(() => router.push(next.current));
+  const { leave, question } = useDiscard(() => {
+    onDiscard();
+    router.push(next.current);
+  });
   const ask = useRef(leave);
   useEffect(() => {
     ask.current = leave;

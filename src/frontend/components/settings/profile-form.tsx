@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CharacterCount } from "@/components/ui/character-count";
@@ -13,9 +13,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api/client";
 import { ApiError, errorMessage } from "@/lib/api/problem";
 import type { Profile } from "@/lib/api/types";
-import { stopIfInvalid, useField, useRefusedFocus } from "@/lib/forms";
+import { stopIfInvalid, useLastingField, useRefusedFocus } from "@/lib/forms";
 import { limits } from "@/lib/limits";
+import { updateCachedPerson } from "@/lib/queries/cache";
 import { queryKeys } from "@/lib/queries/keys";
+import { forgetWords, places } from "@/lib/unsent-words";
 import { displayNameProblem } from "@/lib/validation";
 import { PictureField } from "./picture-field";
 import { settingsColumnStyle, settingsSectionStyle } from "./settings-section";
@@ -34,13 +36,15 @@ export function ProfileForm({ profile: initial }: { profile: Profile }) {
   const queryClient = useQueryClient();
   const [profile, setProfile] = useState(initial);
   const [pictureProblem, setPictureProblem] = useState<string | null>(null);
-  const displayName = useField(initial.displayName, displayNameProblem);
-  const bio = useField(initial.bio ?? "", () => undefined);
+  const displayName = useLastingField(places.name, profile.displayName, displayNameProblem);
+  const bio = useLastingField(places.bio, profile.bio ?? "", () => undefined);
 
   // Names and pictures are baked into every cached spark and comment, so
   // those lists reload the next time they're shown; the sidebar reloads now.
   function changed(updated: Profile) {
+    const { username, displayName, bio, avatarUrl } = updated;
     setProfile(updated);
+    updateCachedPerson(queryClient, username, (person) => ({ ...person, displayName, bio, avatarUrl }));
     void queryClient.invalidateQueries({ queryKey: queryKeys.posts });
     void queryClient.invalidateQueries({ queryKey: queryKeys.comments });
     router.refresh();
@@ -69,6 +73,10 @@ export function ProfileForm({ profile: initial }: { profile: Profile }) {
   const bioError = values?.bio === bio.value.trim() ? refused?.bio : undefined;
   const newName = displayName.value.trim() !== profile.displayName;
   const newBio = bio.value.trim() !== (profile.bio ?? "");
+  useEffect(() => {
+    if (!newName) forgetWords(places.name);
+    if (!newBio) forgetWords(places.bio);
+  }, [newName, newBio]);
   return (
     <section aria-label="Profile" className={settingsSectionStyle}>
       <PictureField
@@ -128,7 +136,13 @@ export function ProfileForm({ profile: initial }: { profile: Profile }) {
           <span className="min-w-0 wrap-anywhere">@{profile.username} stays the same.</span>
         </div>
       </form>
-      <UnsavedGuard unsaved={newName || newBio} />
+      <UnsavedGuard
+        unsaved={newName || newBio}
+        onDiscard={() => {
+          forgetWords(places.name);
+          forgetWords(places.bio);
+        }}
+      />
     </section>
   );
 }
