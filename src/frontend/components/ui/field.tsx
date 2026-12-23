@@ -31,23 +31,31 @@ export function Field({ id, label, error, success, hint, aside, live, className,
       {children}
       <div aria-live={live ? "polite" : undefined} className="empty:hidden">
         {(error || success || hint) && (
-          <p
-            id={`${id}-message`}
-            className={cn(
-              "flex items-start gap-1.75 text-label text-pretty",
-              error ? "text-like" : !success && "text-soft",
-            )}
-          >
-            {error ? (
-              <WarningIcon className="mt-px size-[19px]" />
-            ) : (
-              success && <CheckIcon className="mt-px size-[19px] text-here" />
-            )}
-            <span className="min-w-0 wrap-anywhere">{error || success || hint}</span>
-          </p>
+          <FieldMessage id={`${id}-message`} tone={error ? "error" : success ? "success" : undefined}>
+            {error || success || hint}
+          </FieldMessage>
         )}
       </div>
     </div>
+  );
+}
+
+type FieldMessageProps = Omit<React.ComponentProps<"p">, "className"> & { tone?: "error" | "success" };
+
+/** The small line under a field. */
+export function FieldMessage({ tone, children, ...props }: FieldMessageProps) {
+  return (
+    <p
+      className={cn(
+        "flex items-start gap-1.75 text-label text-pretty",
+        tone === "error" ? "text-like" : !tone && "text-soft",
+      )}
+      {...props}
+    >
+      {tone === "error" && <WarningIcon className="mt-px size-[19px]" />}
+      {tone === "success" && <CheckIcon className="mt-px size-[19px] text-here" />}
+      <span className="min-w-0 wrap-anywhere">{children}</span>
+    </p>
   );
 }
 
