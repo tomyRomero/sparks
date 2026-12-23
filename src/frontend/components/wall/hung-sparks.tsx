@@ -66,7 +66,7 @@ function HungSpark({ post, eager }: { post: Post; eager: boolean }) {
   );
 }
 
-/** Who liked it, and what was made of it. */
+/** Who liked it, and how many likes and comments it has. */
 function Under({ post }: { post: Post }) {
   const like = useLike({ kind: "post", id: post.id }, { liked: post.likedByMe, likeCount: post.likeCount });
   return (

@@ -19,7 +19,7 @@ export default async function PicturesPage({ params }: PageProps<"/u/[username]/
         initial={first}
         path={path}
         queryKey={queryKeys.profilePosts(profile.username, "pictures")}
-        under="answer"
+        under="counts"
         empty={
           <WallEmpty
             line={

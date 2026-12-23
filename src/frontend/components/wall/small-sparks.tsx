@@ -17,15 +17,15 @@ type SmallSparksProps = {
   path: string;
   queryKey: readonly unknown[];
   empty: React.ReactNode;
-  /** What stands under each: whose it is, or what was made of it. */
-  under: "maker" | "answer";
+  /** What stands under each: whose it is, or how many likes and comments it has. */
+  under: "maker" | "counts";
 };
 
 /** Many sparks at once, hung small: a member's pictures, or what they like. */
 export function SmallSparks({ initial, path, queryKey, empty, under }: SmallSparksProps) {
   const { query, items } = usePagedList(path, queryKey, initial);
   if (items.length === 0) return empty;
-  const Under = under === "maker" ? Maker : Answer;
+  const Under = under === "maker" ? Maker : Counts;
   return (
     <>
       <ul className={closeStyle}>
@@ -63,7 +63,7 @@ function asPrint(post: Post): Post {
   return post.kind === "regular" && post.imageUrl ? { ...post, kind: "photography" } : post;
 }
 
-function Answer({ post: { kind, body, likeCount, commentCount } }: { post: Post }) {
+function Counts({ post: { kind, body, likeCount, commentCount } }: { post: Post }) {
   const likes = `${likeCount} ${likeCount === 1 ? "like" : "likes"}`;
   const comments = `${commentCount} ${commentCount === 1 ? "comment" : "comments"}`;
   return (

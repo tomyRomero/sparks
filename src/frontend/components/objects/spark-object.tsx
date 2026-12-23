@@ -10,7 +10,7 @@ import { Joke } from "./joke";
 import { Note } from "./note";
 import { Photo } from "./photo";
 import { Quote } from "./quote";
-import { type Fields, groundOf, type ObjectProps, type Spark } from "./spark";
+import { groundOf, type ObjectProps } from "./spark";
 import styles from "./spark-object.module.css";
 
 /**
@@ -45,17 +45,12 @@ function usualSizeOf(kind: SparkKind, size: ObjectSize): string {
   return (size === "feed" && feedSizes[kind]) || usualSizes[size];
 }
 
-type SparkObjectProps = {
-  spark: Spark;
+type SparkObjectProps = Omit<ObjectProps, "sizes"> & {
   size: ObjectSize;
   /** For its picture, where the thing stands wider than its size usually does. */
   sizes?: string;
   /** For a joke: show its back. */
   turned?: boolean;
-  /** Load the picture straight away: it's likely the largest thing on screen. */
-  eager?: boolean;
-  /** What can be written on it, while it's being made. */
-  fields?: Fields;
   className?: string;
 };
 

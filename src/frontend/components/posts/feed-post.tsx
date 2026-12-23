@@ -17,7 +17,6 @@ import { Drafted, FeedWords, IdeaLine, isPlain } from "./spark-words";
 
 type FeedPostProps = {
   post: Post;
-  /** Load the picture straight away: it's likely the largest thing on screen. */
   eager?: boolean;
 };
 

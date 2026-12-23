@@ -145,7 +145,7 @@ describe("the sparks on a wall", () => {
     };
     show(
       <>
-        <SmallSparks {...list} queryKey={queryKeys.profilePosts("mira_vale", "pictures")} under="answer" />
+        <SmallSparks {...list} queryKey={queryKeys.profilePosts("mira_vale", "pictures")} under="counts" />
         <SmallSparks {...list} queryKey={queryKeys.profilePosts("mira_vale", "liked")} under="maker" />
       </>,
     );

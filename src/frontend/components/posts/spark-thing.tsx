@@ -13,7 +13,6 @@ type SparkThingProps = {
   post: Post;
   /** On its ground in a feed, or hung on a wall. */
   size?: "feed" | "hung";
-  /** Load the picture straight away: it's likely the largest thing on screen. */
   eager?: boolean;
   className?: string;
 };

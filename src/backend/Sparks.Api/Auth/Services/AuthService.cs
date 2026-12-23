@@ -248,11 +248,11 @@ public sealed class AuthService(
         throw new UnauthorizedAccessException();
     }
 
-    /// <summary>Creates a session with its first refresh token, and the access token for it.</summary>
     // By its address too, so an ordinary account that happens to have the name is never handed out.
     private IQueryable<UserEntity> DemoMember() =>
         db.Users.Where(user => user.Username == DemoSeeder.MainUsername && user.Email == DemoSeeder.MainEmail);
 
+    /// <summary>Creates a session with its first refresh token, and the access token for it.</summary>
     private async Task<SignedIn> StartSessionAsync(UserEntity account, ClientInfo client, CancellationToken ct)
     {
         var now = time.GetUtcNow().UtcDateTime;
