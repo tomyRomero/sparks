@@ -14,7 +14,11 @@ export function sessionEnded() {
   tell?.();
 }
 
-/** The member is signing out, so there's nothing to tell them. */
-export function expectSessionEnd() {
+/** The member is signing out, so there's nothing to tell them. Returns how to listen again, if they can't. */
+export function expectSessionEnd(): () => void {
+  const tell = listener;
   listener = null;
+  return () => {
+    listener ??= tell;
+  };
 }

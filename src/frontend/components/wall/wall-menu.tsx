@@ -11,27 +11,30 @@ import { wallButtonStyle } from "./wall-bar";
 
 /** What only the wall's owner has to do here. */
 export function WallMenu() {
-  const { signingOut, signOut } = useSignOut();
+  const { signingOut, signOut, question } = useSignOut();
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger
-        aria-label="More"
-        disabled={signingOut}
-        className={cn("grid size-control place-items-center rounded-full", wallButtonStyle)}
-      >
-        <MoreIcon />
-      </Menu.Trigger>
-      <MenuContent>
-        <MenuItem asChild>
-          <Link href="/settings/profile">
-            <SettingsIcon /> Settings
-          </Link>
-        </MenuItem>
-        <ThemeRows />
-        <MenuItem onSelect={() => void signOut()}>
-          <SignOutIcon /> Sign out
-        </MenuItem>
-      </MenuContent>
-    </Menu.Root>
+    <>
+      <Menu.Root modal={false}>
+        <Menu.Trigger
+          aria-label="More"
+          disabled={signingOut}
+          className={cn("grid size-control place-items-center rounded-full", wallButtonStyle)}
+        >
+          <MoreIcon />
+        </Menu.Trigger>
+        <MenuContent>
+          <MenuItem asChild>
+            <Link href="/settings/profile">
+              <SettingsIcon /> Settings
+            </Link>
+          </MenuItem>
+          <ThemeRows />
+          <MenuItem onSelect={signOut}>
+            <SignOutIcon /> Sign out
+          </MenuItem>
+        </MenuContent>
+      </Menu.Root>
+      {question}
+    </>
   );
 }
