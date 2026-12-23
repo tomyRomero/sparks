@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -9,17 +8,18 @@ import type { Post } from "@/lib/api/types";
 import { deletePost } from "@/lib/queries/deletes";
 import { showError } from "@/lib/show-error";
 import { ItemMenu } from "./item-menu";
+import { useOpenSpark } from "./use-open-spark";
 
-type SparkMenuProps = {
+export type SparkMenuProps = {
   post: Post;
-  /** Changes the words in place. Without it, the spark opens to be changed there. */
+  /** Changes the words where they stand. Without it, the spark opens to be changed there. */
   onEdit?: () => void;
   /** After it's gone, for a page that was about it. */
   onDeleted?: () => void;
 };
 
 export function SparkMenu({ post, onEdit, onDeleted }: SparkMenuProps) {
-  const router = useRouter();
+  const open = useOpenSpark();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
 
@@ -38,7 +38,7 @@ export function SparkMenu({ post, onEdit, onDeleted }: SparkMenuProps) {
     <>
       <ItemMenu
         label="Spark options"
-        onEdit={onEdit ?? (() => router.push(`/p/${post.id}?edit`))}
+        onEdit={onEdit ?? (() => open?.(post, { editing: true }))}
         onDelete={() => setConfirming(true)}
         className="-mr-2"
       />
@@ -46,7 +46,7 @@ export function SparkMenu({ post, onEdit, onDeleted }: SparkMenuProps) {
         open={confirming}
         onOpenChange={setConfirming}
         title="Delete this spark?"
-        description={`${goesWithIt(post.commentCount)}This can't be undone.`}
+        description={`${goesWithIt(post.commentCount)}This can’t be undone.`}
         confirmLabel="Delete spark"
         onConfirm={remove}
       />

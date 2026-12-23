@@ -1,12 +1,12 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { TabNav } from "@/components/ui/tab-nav";
 import type { Profile } from "@/lib/api/types";
+import { usePageAddress } from "@/lib/page-address";
 
 export function ProfileTabs({ profile }: { profile: Profile }) {
   // Compared without case, since /u/Nova_Reyes shows the same profile as /u/nova_reyes.
-  const pathname = usePathname().toLowerCase();
+  const pathname = usePageAddress().pathname.toLowerCase();
   const base = `/u/${profile.username}`;
   const tabs = [
     { href: base, label: "Sparks" },

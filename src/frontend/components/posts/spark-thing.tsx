@@ -24,6 +24,7 @@ export function SparkThing({ post, eager, className }: SparkThingProps) {
     <>
       <SparkLink
         post={post}
+        data-thing={post.id}
         className={cn("block rounded-ground", className)}
         onClick={(event) => {
           if (!punchline || turned) return;

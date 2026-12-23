@@ -1,11 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { TabNav } from "@/components/ui/tab-nav";
 import type { Profile } from "@/lib/api/types";
+import { usePageAddress } from "@/lib/page-address";
 
 export function FollowTabs({ profile }: { profile: Profile }) {
-  const pathname = usePathname().toLowerCase();
+  const pathname = usePageAddress().pathname.toLowerCase();
   const base = `/u/${profile.username}`;
   const tabs = [
     { href: `${base}/followers`, label: "Followers", count: profile.followerCount },

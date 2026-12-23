@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -9,13 +8,14 @@ import { SignInIcon } from "@/components/ui/icons";
 import type { CurrentUser } from "@/lib/api/types";
 import { signInHref } from "@/lib/auth/return-path";
 import { useHere } from "@/lib/auth/use-here";
+import { usePageAddress } from "@/lib/page-address";
 import { cn } from "@/lib/utils";
 import { activityItem, homeItem, messagesItem, searchItem } from "./nav-items";
 import { NavRow } from "./nav-link";
 
 /** The way around on a computer. Narrower windows have the bottom bar and a head on each page instead. */
 export function SideMenu({ viewer }: { viewer: CurrentUser | null }) {
-  const pathname = usePathname();
+  const { pathname } = usePageAddress();
   const here = useHere();
   const items = viewer ? [homeItem, searchItem, activityItem, messagesItem] : [homeItem, searchItem];
   const wall = viewer && `/u/${viewer.username}`;
@@ -59,8 +59,8 @@ export function SideMenu({ viewer }: { viewer: CurrentUser | null }) {
         >
           <Avatar name={viewer.displayName} src={viewer.avatarUrl} size={42} />
           <span className="min-w-0">
-            <span className="block truncate text-[16px]/[1.25] font-bold">{viewer.displayName}</span>
-            <span className="block text-[14px]/[1.45] text-soft">Your wall</span>
+            <span className="block truncate text-base/[1.25] font-bold">{viewer.displayName}</span>
+            <span className="block text-fine/[1.45] text-soft">Your wall</span>
           </span>
         </Link>
       )}

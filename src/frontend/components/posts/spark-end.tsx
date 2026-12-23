@@ -2,17 +2,21 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import type { Member, Post } from "@/lib/api/types";
+import type { Member } from "@/lib/api/types";
 import { useViewer } from "@/lib/auth/viewer-provider";
 import { useFollow } from "@/lib/queries/follows";
 import { queryKeys } from "@/lib/queries/keys";
-import { SparkMenu } from "./spark-menu";
+import { SparkMenu, type SparkMenuProps } from "./spark-menu";
 
 /** What stands at the end of a byline: the menu of your own spark, or a follow for someone new. */
-export function SparkEnd({ post }: { post: Post }) {
+export function SparkEnd({ post, onEdit, onDeleted }: SparkMenuProps) {
   const viewer = useViewer();
   if (!viewer) return null;
-  return viewer.id === post.author.id ? <SparkMenu post={post} /> : <FollowAuthor username={post.author.username} />;
+  return viewer.id === post.author.id ? (
+    <SparkMenu post={post} onEdit={onEdit} onDeleted={onDeleted} />
+  ) : (
+    <FollowAuthor username={post.author.username} />
+  );
 }
 
 /** Shown for whoever the app would suggest, since a spark doesn't say whether you follow its author. */

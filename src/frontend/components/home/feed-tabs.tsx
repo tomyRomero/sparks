@@ -1,10 +1,10 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { ShowMenu } from "@/components/posts/show-menu";
 import { tabRowStyle, tabStyle } from "@/components/ui/tab-nav";
 import { useViewer } from "@/lib/auth/viewer-provider";
 import { type FeedFilter, feedHref, readFeedFilter, sameFilter, unfiltered } from "@/lib/feed";
+import { usePageAddress } from "@/lib/page-address";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  * without a navigation, so a reload or a shared link shows the same thing.
  */
 export function useFeedFilter() {
-  const filter = readFeedFilter(useSearchParams(), useViewer() !== null);
+  const filter = readFeedFilter(usePageAddress().params, useViewer() !== null);
   function change(next: Partial<FeedFilter>) {
     window.history.replaceState(null, "", feedHref({ ...filter, ...next }));
   }

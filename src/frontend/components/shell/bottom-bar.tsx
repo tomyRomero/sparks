@@ -1,25 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { PlusIcon } from "@/components/ui/icons";
 import type { CurrentUser } from "@/lib/api/types";
+import { usePageAddress } from "@/lib/page-address";
 import { cn } from "@/lib/utils";
 import { homeItem, messagesItem, searchItem } from "./nav-items";
 import { NavIcon } from "./nav-link";
 
 /** A member's way around on a phone; Activity is the bell at the head of home. */
 export function BottomBar({ viewer }: { viewer: CurrentUser }) {
-  const pathname = usePathname();
+  const { pathname } = usePageAddress();
   const wall = `/u/${viewer.username}`;
   // A conversation keeps the foot of the screen for writing.
   if (/^\/messages\/[^/]+/.test(pathname)) return null;
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 flex h-bar items-center justify-around bg-wall px-2 pb-4 shadow-[0_-1px_0_var(--line)] wide:hidden"
+      // So does a spark's own page, for its reply line.
+      className="fixed inset-x-0 bottom-0 z-30 flex h-bar items-center justify-around bg-wall px-2 pb-4 shadow-[0_-1px_0_var(--line)] in-[body:has(main_[data-foot])]:hidden wide:hidden"
     >
       <NavIcon item={homeItem} />
       <NavIcon item={searchItem} />

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { PendingIcon } from "@/components/ui/pending-icon";
+import { usePageAddress } from "@/lib/page-address";
 import { useUnreadActivity, useUnreadMessages } from "@/lib/queries/unread";
 import { cn } from "@/lib/utils";
 import { isActive, type NavItem } from "./nav-items";
@@ -44,8 +44,8 @@ export function NavRow({ item }: { item: NavItem }) {
 }
 
 function useNavItem({ href, badge }: NavItem) {
-  const active = isActive(href, usePathname());
-  const { data: activity } = useUnreadActivity(badge === "activity");
-  const { data: messages } = useUnreadMessages(badge === "messages");
+  const active = isActive(href, usePageAddress().pathname);
+  const activity = useUnreadActivity(badge === "activity");
+  const messages = useUnreadMessages(badge === "messages");
   return { active, count: badge && { activity, messages }[badge] };
 }

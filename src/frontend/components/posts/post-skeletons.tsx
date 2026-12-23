@@ -1,3 +1,4 @@
+import { BubbleSkeleton } from "@/components/comments/comment-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The space between the sparks of a list. */
@@ -37,27 +38,21 @@ export function FeedPostSkeleton() {
   );
 }
 
-export function PostDetailSkeleton() {
+/** An open spark on its way, in the frame it will fill. */
+export function OpenSparkSkeleton() {
   return (
-    <div className="flex flex-col gap-4 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-6">
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-12 shrink-0 rounded-full" />
-        <div className="grid flex-1 gap-2">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-24" />
-        </div>
-        <Skeleton className="h-[26px] w-24 rounded-full" />
+    <div aria-hidden className="flex flex-1 animate-appear flex-col @feed:min-h-0 @feed:flex-row">
+      <div className="flex items-center gap-2.5 px-(--side) py-3 @feed:hidden">
+        <Skeleton className="size-10 rounded-full" />
+        <Skeleton className="h-3.5 w-32" />
       </div>
-      <div className="grid gap-3">
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-3/4" />
-      </div>
-      <Skeleton className="h-3 w-40" />
-      <div className="flex gap-4 border-t border-line pt-3">
-        <Skeleton className="h-5 w-10" />
-        <Skeleton className="h-5 w-10" />
-        <Skeleton className="h-5 w-14" />
+      <Skeleton className="aspect-square rounded-none @feed:aspect-auto @feed:flex-1" />
+      <div className="grid content-start gap-3 px-(--side) pt-5 @feed:w-106">
+        <Skeleton className="h-5 w-4/5" />
+        <Skeleton className="mt-1 h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-3/5" />
+        <BubbleSkeleton className="mt-4 w-56" />
       </div>
     </div>
   );

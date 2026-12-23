@@ -9,8 +9,15 @@ import { SparkLink } from "./spark-link";
 const FACES = 5;
 const faceStyle = "-ml-3.5 shrink-0 rounded-full border-3 border-wall first:-ml-0.75";
 
+type LikerFacesProps = {
+  post: Post;
+  /** A press on them opens the spark. */
+  opens: boolean;
+  className?: string;
+};
+
 /** Who liked a spark, standing on the edge of the thing. A new like is a face that flies there from the heart. */
-export function LikerFaces({ post, className }: { post: Post; className?: string }) {
+export function LikerFaces({ post, opens, className }: LikerFacesProps) {
   const { likers, likeCount } = post;
   const row = useRef<HTMLSpanElement>(null);
   const newcomer = useNewcomer(likers);
@@ -26,8 +33,9 @@ export function LikerFaces({ post, className }: { post: Post; className?: string
   if (likeCount === 0 || likers.length === 0) return null;
   const shown = likers.slice(0, likeCount > FACES ? FACES - 1 : FACES);
   const more = likeCount - shown.length;
-  return (
-    <SparkLink post={post} className={cn("relative z-1 rounded-full", className)}>
+  const style = cn("relative z-1 rounded-full", className);
+  const faces = (
+    <>
       <span ref={row} className="flex">
         {shown.map((liker) => (
           <Avatar
@@ -51,7 +59,14 @@ export function LikerFaces({ post, className }: { post: Post; className?: string
         )}
       </span>
       <span className="sr-only">Liked by {names(shown, likeCount)}</span>
+    </>
+  );
+  return opens ? (
+    <SparkLink post={post} className={style}>
+      {faces}
     </SparkLink>
+  ) : (
+    <div className={style}>{faces}</div>
   );
 }
 

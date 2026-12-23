@@ -14,23 +14,43 @@ type PostActionsProps = {
   post: Post;
   /** There's no thing for the faces to stand on, only words above them. */
   plain?: boolean;
+  /** Goes to what's said under it, where that's already on the page; otherwise the spark opens. */
+  onTalk?: () => void;
   className?: string;
 };
 
 /** The row under a spark: who liked it, then what you can do about it. */
-export function PostActions({ post, plain = false, className }: PostActionsProps) {
+export function PostActions({ post, plain = false, onTalk, className }: PostActionsProps) {
   const like = useLike({ kind: "post", id: post.id }, { liked: post.likedByMe, likeCount: post.likeCount });
   const [sharing, setSharing] = useState(false);
+  const talk = (
+    <>
+      <CommentIcon />
+      {post.commentCount}
+      <span className="sr-only">{post.commentCount === 1 ? " comment" : " comments"}</span>
+    </>
+  );
   return (
-    <div data-likes className={cn("flex items-start", !plain && "pl-3.5", className)}>
-      <LikerFaces post={post} className={plain ? "mt-2.25" : "-mt-5.25 wide:-mt-5.75"} />
+    <div
+      data-likes
+      className={cn(
+        "flex items-start",
+        plain ? "[--faces:0.5625rem]" : "pl-3.5 [--faces:-1.3125rem] wide:[--faces:-1.4375rem]",
+        className,
+      )}
+    >
+      <LikerFaces post={post} opens={!onTalk} className="mt-(--faces)" />
       <div className={cn("-mr-2.25 ml-auto flex", plain ? "mt-2" : "mt-1")}>
         <LikeToggle like={like} />
-        <SparkLink post={post} toTalk className={actionStyle}>
-          <CommentIcon />
-          {post.commentCount}
-          <span className="sr-only">{post.commentCount === 1 ? " comment" : " comments"}</span>
-        </SparkLink>
+        {onTalk ? (
+          <button type="button" onClick={onTalk} className={actionStyle}>
+            {talk}
+          </button>
+        ) : (
+          <SparkLink post={post} toTalk className={actionStyle}>
+            {talk}
+          </SparkLink>
+        )}
         <button type="button" aria-label="Share" onClick={() => setSharing(true)} className={actionStyle}>
           <ShareIcon />
         </button>
