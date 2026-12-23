@@ -27,7 +27,7 @@ export function ThemeSwitch({ withLabels = false, className }: { withLabels?: bo
             "relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-soft before:absolute before:inset-x-0 before:-inset-y-1 hover:text-ink",
             "has-checked:bg-wall has-checked:text-ink",
             "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue",
-            withLabels ? "flex-1 px-3 text-[15px] font-medium" : "w-9",
+            withLabels ? "flex-1 px-3 text-label font-medium" : "w-9",
           )}
         >
           <input

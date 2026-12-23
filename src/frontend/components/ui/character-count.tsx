@@ -16,7 +16,7 @@ export function CharacterCount({ length, max, showFrom = 0, className }: Charact
         <span
           aria-hidden
           className={cn(
-            "text-[14px]/[1.4] text-soft tabular-nums",
+            "text-fine text-soft tabular-nums",
             length >= max * 0.9 && "text-ink",
             length >= max && "text-like",
             className,

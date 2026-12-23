@@ -13,7 +13,7 @@ type FieldProps = {
   children: React.ReactNode;
 };
 
-const messageStyle = "flex items-start gap-1.75 text-[15px]/[1.4] text-pretty";
+const messageStyle = "flex items-start gap-1.75 text-label text-pretty";
 
 /**
  * Label, control, and one message: error, else success, else hint. The input
@@ -23,7 +23,7 @@ export function Field({ id, label, error, success, hint, aside, className, child
   return (
     <div className={cn("grid gap-2", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[15px]/[1.3] font-semibold">
+        <label htmlFor={id} className="text-label/[1.3] font-semibold">
           {label}
         </label>
         {aside}

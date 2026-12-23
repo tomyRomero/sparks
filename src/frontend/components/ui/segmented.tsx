@@ -73,7 +73,7 @@ export function Segmented<V extends string>({
               move(step);
             }}
             className={cn(
-              "inline-flex h-9.5 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors",
+              "inline-flex h-9.5 items-center gap-1.5 rounded-full px-3.5 text-label font-semibold whitespace-nowrap transition-colors",
               checked ? "bg-ink text-wall" : "text-soft hover:text-ink",
             )}
           >

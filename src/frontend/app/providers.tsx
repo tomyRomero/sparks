@@ -59,7 +59,7 @@ function Toasts() {
       toastOptions={{
         unstyled: true,
         className:
-          "mx-auto flex min-h-12 w-fit max-w-[min(420px,calc(100vw-32px))] items-center gap-2.25 rounded-ground bg-ink px-5 py-3 font-sans text-[16px]/[1.4] font-semibold text-wall shadow-[0_14px_30px_-10px_rgb(0_0_0/0.45)]",
+          "mx-auto flex min-h-12 w-fit max-w-[min(420px,calc(100vw-32px))] items-center gap-2.25 rounded-ground bg-ink px-5 py-3 font-sans text-base/[1.4] font-semibold text-wall shadow-[0_14px_30px_-10px_rgb(0_0_0/0.45)]",
         classNames: {
           description: "text-small font-normal opacity-80",
           actionButton: "-my-3 -mr-2 h-touch shrink-0 px-2 font-bold underline underline-offset-3",

@@ -26,7 +26,7 @@ export function ShowMenu({ filter, onChange }: ShowMenuProps) {
     <Menu.Root>
       <Menu.Trigger
         aria-label={`What to show: ${showing}`}
-        className="relative ml-auto flex h-12 items-center gap-0.5 pl-3 text-[16px] font-semibold text-soft hover:text-ink"
+        className="relative ml-auto flex h-12 items-center gap-0.5 pl-3 text-base font-semibold text-soft hover:text-ink"
       >
         {showing}
         <DownIcon className="size-4.5" />

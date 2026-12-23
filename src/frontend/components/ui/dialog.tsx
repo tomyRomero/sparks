@@ -40,7 +40,7 @@ export function Dialog({ open, onOpenChange, title, name, description, children,
                 {title}
               </DialogPrimitive.Title>
               {description && (
-                <DialogPrimitive.Description className="mt-2 text-[16px]/[1.46] text-pretty text-soft">
+                <DialogPrimitive.Description className="mt-2 text-base text-pretty text-soft">
                   {description}
                 </DialogPrimitive.Description>
               )}

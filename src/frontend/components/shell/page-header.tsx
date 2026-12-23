@@ -23,7 +23,7 @@ export function PageHeader({ title, back, children }: PageHeaderProps) {
             <BackButton fallback={back} />
           ) : (
             // Phones have no side menu, so the mark rides in the head.
-            <Link href="/" className="mr-2 ml-gutter rounded-[10px] md:ml-0 wide:hidden" aria-label="Sparks home">
+            <Link href="/" className="mr-2 ml-gutter rounded-mark md:ml-0 wide:hidden" aria-label="Sparks home">
               <BoltMark />
             </Link>
           )}

@@ -66,6 +66,9 @@
   --type-title-tracking: -0.02em;
   --type-display: min(2.6875rem, 11.15vw);
   --type-display-leading: 1;
+
+  /* A face beside what someone says. */
+  --talk-face: 2.125rem;
 }
 
 @media (width >= 73.75rem) {
@@ -141,6 +144,10 @@
   --text-by: 0.84375rem;
   --text-by--line-height: 1.4;
   --text-by--font-weight: 650;
+  --text-fine: 0.875rem;
+  --text-fine--line-height: 1.4;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.4;
   --text-small: var(--type-small);
   --text-small--line-height: 1.4;
   --text-link: var(--type-link);
@@ -148,6 +155,10 @@
   --text-link--font-weight: 600;
   --text-bubble: var(--type-bubble);
   --text-bubble--line-height: 1.36;
+  --text-base: 1rem;
+  --text-base--line-height: 1.46;
+  --text-script: 1.03125rem;
+  --text-script--line-height: 1.6;
   --text-control: 1rem;
   --text-control--line-height: 1.25;
   --text-control--font-weight: 650;
@@ -175,6 +186,10 @@
   --text-note--line-height: var(--type-note-leading);
   --text-note--letter-spacing: var(--type-note-tracking);
   --text-note--font-weight: 520;
+  --text-statement: 1.8125rem;
+  --text-statement--line-height: 1.2;
+  --text-statement--letter-spacing: -0.022em;
+  --text-statement--font-weight: 520;
   --text-headline: 1.75rem;
   --text-headline--line-height: 1.12;
   --text-headline--letter-spacing: -0.024em;
@@ -189,10 +204,12 @@
   --text-display--font-weight: 680;
 
   /* Controls are fully round; these are for everything else. */
+  --radius-mark: 28%;
   --radius-word: 9px;
   --radius-bubble: 21px;
   --radius-tail: 6px;
   --radius-ground: 24px;
+  --radius-field: 26px;
   --radius-window: 28px;
 
   /* A finger's worth, a button in a row, and a button or field in a form. */
@@ -347,6 +364,16 @@
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.2s;
+}
+
+/* A press lands on the page, not on the picture of it that's moving. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* A message over a window can still be answered. */
+[data-sonner-toaster] {
+  pointer-events: auto;
 }
 
 /* What's missing while it loads. */

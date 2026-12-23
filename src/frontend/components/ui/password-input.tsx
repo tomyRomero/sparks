@@ -29,7 +29,7 @@ export function PasswordInput({ className, ...props }: Omit<React.ComponentProps
 export function PasswordRules({ id, value }: { id: string; value: string }) {
   const { longEnough, shortEnough } = passwordChecks(value);
   return (
-    <ul id={id} className="grid gap-1 text-[15px]/[1.4]">
+    <ul id={id} className="grid gap-1 text-label">
       <li className={cn("flex items-start gap-1.75", !longEnough && "text-soft")}>
         {longEnough && <CheckIcon className="mt-px size-[19px] text-here" />}
         At least {limits.passwordMin} characters

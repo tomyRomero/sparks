@@ -52,7 +52,7 @@ export function ConfirmDialog({
           className={cn(windowStyle, "px-gutter pt-6 pb-8 md:p-7")}
         >
           <AlertDialog.Title className={windowTitleStyle}>{title}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-2 text-[16px]/[1.46] text-pretty text-soft">
+          <AlertDialog.Description className="mt-2 text-base text-pretty text-soft">
             {description}
           </AlertDialog.Description>
           <div className="mt-6 flex gap-2.5">

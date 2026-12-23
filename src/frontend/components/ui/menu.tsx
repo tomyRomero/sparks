@@ -26,7 +26,7 @@ export function MenuContent({ className, children, ...props }: React.ComponentPr
 
 /** A row of a menu, whichever Radix item it dresses. */
 export const menuRowStyle =
-  "relative flex h-form w-full cursor-pointer items-center gap-3.5 text-[17px] font-semibold outline-none select-none before:absolute before:inset-y-0.5 before:-inset-x-2.5 before:-z-10 before:rounded-2xl data-highlighted:before:bg-say [&_svg]:size-[23px]";
+  "relative flex h-form w-full cursor-pointer items-center gap-3.5 text-lead font-semibold outline-none select-none before:absolute before:inset-y-0.5 before:-inset-x-2.5 before:-z-10 before:rounded-2xl data-highlighted:before:bg-say [&_svg]:size-[23px]";
 
 export function MenuItem({
   danger = false,
@@ -38,10 +38,7 @@ export function MenuItem({
 
 export function MenuLabel({ className, ...props }: React.ComponentProps<typeof Menu.Label>) {
   return (
-    <Menu.Label
-      className={cn("mt-3.5 mb-1 pt-4.5 pb-1 text-[14.5px]/[1.4] font-semibold text-soft first:mt-0.5", className)}
-      {...props}
-    />
+    <Menu.Label className={cn("mt-3.5 mb-1 pt-4.5 pb-1 text-link text-soft first:mt-0.5", className)} {...props} />
   );
 }
 
