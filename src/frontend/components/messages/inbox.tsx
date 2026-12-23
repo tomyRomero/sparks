@@ -106,15 +106,7 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
             ))}
           </ul>
         )}
-        {!loading && !query.isLoadingError && (
-          <ListFooter
-            hasNextPage={query.hasNextPage}
-            isFetchingNextPage={query.isFetchingNextPage}
-            failed={query.isFetchNextPageError}
-            fetchNextPage={query.fetchNextPage}
-            loadingLabel="Loading earlier conversations"
-          />
-        )}
+        {!loading && !query.isLoadingError && <ListFooter query={query} loadingLabel="Loading earlier conversations" />}
       </div>
       {composer}
     </section>

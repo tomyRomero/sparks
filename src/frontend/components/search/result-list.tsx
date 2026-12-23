@@ -38,14 +38,7 @@ export function ResultList<T>({ q, path, queryKey, initial, noun, hint, loading,
           {/* The old list's next page isn't the new list's. */}
           {!stale && (
             <div className="pt-5.5">
-              <ListFooter
-                hasNextPage={query.hasNextPage}
-                isFetchingNextPage={query.isFetchingNextPage}
-                failed={query.isFetchNextPageError}
-                fetchNextPage={query.fetchNextPage}
-                loadingLabel={`Loading more ${noun[1]}`}
-                loading={loading}
-              />
+              <ListFooter query={query} loadingLabel={`Loading more ${noun[1]}`} loading={loading} />
             </div>
           )}
         </div>

@@ -38,14 +38,7 @@ export function WallComments({ initial, path, queryKey, empty }: WallCommentsPro
         ))}
       </ul>
       <div className="pt-7.5 md:px-12">
-        <ListFooter
-          hasNextPage={query.hasNextPage}
-          isFetchingNextPage={query.isFetchingNextPage}
-          failed={query.isFetchNextPageError}
-          fetchNextPage={query.fetchNextPage}
-          loadingLabel="Loading more comments"
-          loading={<CommentsSkeleton count={2} />}
-        />
+        <ListFooter query={query} loadingLabel="Loading more comments" loading={<CommentsSkeleton count={2} />} />
       </div>
     </>
   );

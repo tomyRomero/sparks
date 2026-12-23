@@ -47,7 +47,7 @@ export function HomeFeed({ initialFilter, initial }: HomeFeedProps) {
       ) : (
         <PostList
           posts={items}
-          paging={query}
+          query={query}
           stale={stale}
           empty={<NothingHere filter={listed} signedIn={viewer !== null} onChange={change} />}
         />

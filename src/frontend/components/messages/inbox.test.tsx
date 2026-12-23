@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Conversation } from "@/lib/api/types";
+import type { ListPaging } from "@/lib/queries/use-paged-list";
 import { stubApi } from "@/lib/testing/stub-api";
 import { Inbox } from "./inbox";
 
@@ -10,7 +11,7 @@ vi.mock("next/navigation", () => ({ useSelectedLayoutSegment: () => null }));
 vi.mock("./new-message-dialog", () => ({ NewMessageDialog: () => null }));
 vi.mock("@/components/ui/intent-link", () => ({ IntentLink: ({ children }: React.PropsWithChildren) => children }));
 vi.mock("@/components/ui/list-footer", () => ({
-  ListFooter: ({ hasNextPage }: { hasNextPage: boolean }) => hasNextPage && <button type="button">Load more</button>,
+  ListFooter: ({ query }: { query: ListPaging }) => query.hasNextPage && <button type="button">Load more</button>,
 }));
 
 afterEach(() => {

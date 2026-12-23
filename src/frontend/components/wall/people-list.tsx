@@ -30,13 +30,7 @@ export function PeopleList({ initial, path, queryKey, viewerId, empty }: PeopleL
         ))}
       </PersonRows>
       <div className="md:px-12">
-        <ListFooter
-          hasNextPage={query.hasNextPage}
-          isFetchingNextPage={query.isFetchingNextPage}
-          failed={query.isFetchNextPageError}
-          fetchNextPage={query.fetchNextPage}
-          loadingLabel="Loading more members"
-        />
+        <ListFooter query={query} loadingLabel="Loading more members" />
       </div>
     </>
   );

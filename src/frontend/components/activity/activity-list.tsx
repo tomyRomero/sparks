@@ -101,15 +101,7 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
               </ul>
             </section>
           ))}
-          {!stale && (
-            <ListFooter
-              hasNextPage={query.hasNextPage}
-              isFetchingNextPage={query.isFetchingNextPage}
-              failed={query.isFetchNextPageError}
-              fetchNextPage={query.fetchNextPage}
-              loadingLabel="Loading earlier activity"
-            />
-          )}
+          {!stale && <ListFooter query={query} loadingLabel="Loading earlier activity" />}
         </div>
       )}
     </>

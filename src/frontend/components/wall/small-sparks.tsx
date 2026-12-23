@@ -38,14 +38,7 @@ export function SmallSparks({ initial, path, queryKey, empty, under }: SmallSpar
         ))}
       </ul>
       <div className="pt-9 md:px-12">
-        <ListFooter
-          hasNextPage={query.hasNextPage}
-          isFetchingNextPage={query.isFetchingNextPage}
-          failed={query.isFetchNextPageError}
-          fetchNextPage={query.fetchNextPage}
-          loadingLabel="Loading more sparks"
-          loading={<CloseSkeleton />}
-        />
+        <ListFooter query={query} loadingLabel="Loading more sparks" loading={<CloseSkeleton />} />
       </div>
     </>
   );

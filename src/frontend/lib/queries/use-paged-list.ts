@@ -72,6 +72,5 @@ export type ListPaging = {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   isFetchNextPageError: boolean;
-  error: unknown;
   fetchNextPage: () => unknown;
 };

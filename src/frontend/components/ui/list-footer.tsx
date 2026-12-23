@@ -1,16 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { ListPaging } from "@/lib/queries/use-paged-list";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Skeleton } from "./skeleton";
 
 type ListFooterProps = {
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  /** The last page failed to load. */
-  failed: boolean;
-  fetchNextPage: () => unknown;
+  query: ListPaging;
   /** What's loading, for screen readers: "Loading more sparks". */
   loadingLabel: string;
   /** Its shape while it loads; two rows of a list unless said otherwise. */
@@ -18,14 +15,8 @@ type ListFooterProps = {
 };
 
 /** Loads the next page near the end, with a button for whoever can't scroll and another try when it fails. */
-export function ListFooter({
-  hasNextPage,
-  isFetchingNextPage,
-  failed,
-  fetchNextPage,
-  loadingLabel,
-  loading = <MoreRows />,
-}: ListFooterProps) {
+export function ListFooter({ query, loadingLabel, loading = <MoreRows /> }: ListFooterProps) {
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError: failed, fetchNextPage } = query;
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = sentinel.current;

@@ -41,14 +41,7 @@ export function HungSparks({ initial, path, queryKey, empty }: HungSparksProps) 
         ))}
       </ul>
       <div className="pt-12 md:px-12">
-        <ListFooter
-          hasNextPage={query.hasNextPage}
-          isFetchingNextPage={query.isFetchingNextPage}
-          failed={query.isFetchNextPageError}
-          fetchNextPage={query.fetchNextPage}
-          loadingLabel="Loading more sparks"
-          loading={<HungSkeleton />}
-        />
+        <ListFooter query={query} loadingLabel="Loading more sparks" loading={<HungSkeleton />} />
       </div>
     </>
   );
