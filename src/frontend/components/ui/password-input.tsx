@@ -8,7 +8,12 @@ export function PasswordInput({ className, ...props }: Omit<React.ComponentProps
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
-      <Input {...props} type={shown ? "text" : "password"} className={cn("pr-20", className)} />
+      <Input
+        {...props}
+        type={shown ? "text" : "password"}
+        // The site's own font draws the dots as specks.
+        className={cn("pr-20", !shown && "font-[Verdana,sans-serif]", className)}
+      />
       <button
         type="button"
         onClick={() => setShown((value) => !value)}
