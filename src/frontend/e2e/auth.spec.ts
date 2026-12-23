@@ -1,4 +1,4 @@
-import { expect, newAccount, test } from "./support";
+import { expect, newAccount, signUp, test } from "./support";
 
 test("a visitor signs up, signs out and signs back in", async ({ page }) => {
   const account = newAccount();
@@ -40,4 +40,24 @@ test("a wrong password keeps the visitor on the sign-in page with a message", as
   const problem = page.getByRole("alert").filter({ hasText: "Email, username or password is incorrect." });
   await expect(problem).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("a crafted sign-in link can't send the member to another site", async ({ page }) => {
+  const elsewhere: string[] = [];
+  await page.route(/^https?:\/\/evil\.example/, (route) => {
+    elsewhere.push(route.request().url());
+    return route.abort();
+  });
+  const account = await signUp(page);
+  await page.context().clearCookies();
+
+  // The tab in the path is dropped when the address is parsed, which leaves "//evil.example".
+  await page.goto("/sign-in?next=/%09/evil.example");
+  await page.getByLabel("Email or username").fill(account.username);
+  await page.getByLabel("Password", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.getByRole("button", { name: /account menu/ })).toBeVisible();
+  await expect(page).toHaveURL("/");
+  expect(elsewhere).toEqual([]);
 });
