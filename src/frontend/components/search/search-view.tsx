@@ -11,6 +11,7 @@ import { FeedSkeleton } from "@/components/posts/post-skeletons";
 import { MemberList } from "@/components/profile/member-list";
 import { MemberListSkeleton } from "@/components/profile/profile-skeletons";
 import { ListStatus } from "@/components/ui/announce";
+import { LoadError } from "@/components/ui/load-error";
 import { Panel } from "@/components/ui/panel";
 import { TabCount, tabStyle } from "@/components/ui/tab-nav";
 import { api } from "@/lib/api/client";
@@ -262,13 +263,15 @@ function SparkResults({ q, kinds, initial, signedIn }: SparkResultsProps) {
       <ListStatus
         isNew={!initial}
         shownFor={path}
-        loading={query.isPending || query.isPlaceholderData}
+        loading={!query.data || query.isPlaceholderData}
         count={items.length}
         hasMore={query.hasNextPage}
         noun={["spark", "sparks"]}
       />
       {query.isPending ? (
         <FeedSkeleton count={3} />
+      ) : query.isLoadingError ? (
+        <LoadError as="h2" title="The search didn't load" retry={query.refetch} className="py-16" />
       ) : (
         <PostList
           posts={items}
@@ -291,13 +294,15 @@ function MemberResults({ q, initial }: { q: string; initial: CursorPage<UserSumm
       <ListStatus
         isNew={!initial}
         shownFor={path}
-        loading={query.isPending || query.isPlaceholderData}
+        loading={!query.data || query.isPlaceholderData}
         count={items.length}
         hasMore={query.hasNextPage}
         noun={["member", "members"]}
       />
       {query.isPending ? (
         <MemberListSkeleton />
+      ) : query.isLoadingError ? (
+        <LoadError as="h2" title="The search didn't load" retry={query.refetch} className="py-16" />
       ) : (
         <MemberList
           members={items}

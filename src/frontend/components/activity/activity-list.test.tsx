@@ -36,7 +36,7 @@ function open(filter: ActivityFilter | undefined, items: ActivityItem[]) {
     "GET /activity": { items: [like, comment], nextCursor: null },
     "GET /activity?filter=likes": { items: [like], nextCursor: null },
   });
-  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <ActivityList
@@ -74,4 +74,12 @@ describe("activity is marked read", () => {
     await new Promise((settled) => setTimeout(settled, 50));
     expect(calls.filter((call) => call === read)).toHaveLength(1);
   });
+});
+
+it("says when a filter failed to load, not that there's nothing", async () => {
+  open(undefined, [comment]);
+  stubApi({ "GET /activity?filter=likes": () => new Response("{}", { status: 503 }) });
+  fireEvent.click(screen.getByText("Likes"));
+  await screen.findByRole("button", { name: "Try again" });
+  expect(screen.queryByText("No likes yet")).toBeNull();
 });

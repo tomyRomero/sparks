@@ -7,6 +7,7 @@ import { WhoToFollow } from "@/components/profile/who-to-follow";
 import { ListStatus } from "@/components/ui/announce";
 import { Button } from "@/components/ui/button";
 import { chipStyle } from "@/components/ui/chip";
+import { LoadError } from "@/components/ui/load-error";
 import { Segmented } from "@/components/ui/segmented";
 import type { CursorPage, OpaquePage, Post } from "@/lib/api/types";
 import { type FeedFilter, type FeedSort, feedHref, feedPath, readFeedFilter, sameFilter, unfiltered } from "@/lib/feed";
@@ -105,13 +106,15 @@ export function HomeFeed({ initialFilter, initial, signedIn }: HomeFeedProps) {
       </div>
       <ListStatus
         shownFor={href}
-        loading={loading}
+        loading={!query.data || query.isPlaceholderData}
         count={items.length}
         hasMore={query.hasNextPage}
         noun={["spark", "sparks"]}
       />
       {query.isPending ? (
         <FeedSkeleton />
+      ) : query.isLoadingError ? (
+        <LoadError as="h2" title="These sparks didn't load" retry={query.refetch} className="py-16" />
       ) : (
         <PostList
           posts={items}

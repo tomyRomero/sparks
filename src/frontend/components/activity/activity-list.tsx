@@ -8,6 +8,7 @@ import { ListStatus } from "@/components/ui/announce";
 import { Avatar } from "@/components/ui/avatar";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ListFooter } from "@/components/ui/list-footer";
+import { LoadError } from "@/components/ui/load-error";
 import { LocalTime } from "@/components/ui/local-time";
 import { Panel } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
@@ -119,7 +120,7 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
       />
       <ListStatus
         shownFor={activityPath(filter)}
-        loading={query.isPending || stale}
+        loading={!query.data || query.isPlaceholderData}
         count={items.length}
         hasMore={query.hasNextPage}
         noun={["item", "items"]}
@@ -127,6 +128,8 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
       <Panel>
         {query.isPending ? (
           <ActivitySkeleton />
+        ) : query.isLoadingError ? (
+          <LoadError as="h2" title="Your activity didn't load" retry={query.refetch} className="py-16" />
         ) : items.length === 0 ? (
           <div className={cn("px-6 py-16 text-center transition-opacity", stale && "opacity-50")}>
             <p className="font-display text-lg font-semibold">{emptyTitles[listed ?? "all"]}</p>
