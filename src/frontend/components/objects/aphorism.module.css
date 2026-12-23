@@ -15,6 +15,12 @@
   white-space: nowrap;
 }
 
+/* Kerning leaves a line a hair short of the measure; the space between its words takes that up. */
+.full {
+  text-align: justify;
+  text-align-last: justify;
+}
+
 .picture {
   aspect-ratio: 3 / 2;
   margin-bottom: 6cqw;
