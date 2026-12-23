@@ -3,7 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CornerDownRight, Heart, type LucideIcon, MessageCircle, UserPlus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { ListStatus } from "@/components/ui/announce";
 import { Avatar } from "@/components/ui/avatar";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ListFooter } from "@/components/ui/list-footer";
@@ -71,7 +72,7 @@ type ActivityListProps = {
 
 /**
  * Activity in sections by age, likes on one thing folded into one row.
- * Opening the page marks what it shows as read, but new items stay
+ * The first list with no filter marks everything read, but new items stay
  * highlighted for this visit.
  */
 export function ActivityList({ initialFilter, initial, now, viewerUsername }: ActivityListProps) {
@@ -87,11 +88,6 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
   // Always start from the server's first page so the read state is current.
   useEffect(() => () => queryClient.removeQueries({ queryKey: queryKeys.activity }), [queryClient]);
 
-  const newest = initial.items[0];
-  useEffect(() => {
-    if (newest?.unread) void markActivityRead(queryClient, newest.at).catch(() => {});
-  }, [newest, queryClient]);
-
   function change(value: ActivityFilter | "all") {
     const next = value === "all" ? undefined : value;
     setFilter(next);
@@ -99,6 +95,17 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
   }
 
   const stale = query.isPlaceholderData;
+
+  // Not from a filtered list: the read mark is a moment, so it would take in what the filter leaves out.
+  const everything = filter === undefined && !stale ? query.data : undefined;
+  const marked = useRef(false);
+  useEffect(() => {
+    if (!everything || marked.current) return;
+    marked.current = true;
+    const newest = everything.pages[0].items[0];
+    if (newest?.unread) void markActivityRead(queryClient, newest.at).catch(() => {});
+  }, [everything, queryClient]);
+
   const listed = useShownFor(filter, filter ?? "all", stale);
   return (
     <>
@@ -109,6 +116,13 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
         onChange={change}
         compactOnPhones
         className="mb-4"
+      />
+      <ListStatus
+        shownFor={activityPath(filter)}
+        loading={query.isPending || stale}
+        count={items.length}
+        hasMore={query.hasNextPage}
+        noun={["item", "items"]}
       />
       <Panel>
         {query.isPending ? (
