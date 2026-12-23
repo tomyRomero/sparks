@@ -30,10 +30,13 @@ export function showSessionEnded() {
   });
 }
 
+/** Whether something in here was written and not sent or saved. A field says so itself, with `data-unsent`. */
+export const hasUnsent = (within: ParentNode) => within.querySelector("[data-unsent]") !== null;
+
 /** Whether a box on the page has text in it that leaving would lose. */
 export function isWriting() {
-  const boxes = document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>("textarea, input[data-writing]");
-  return Array.from(boxes).some((box) => box.value.trim() !== "");
+  const boxes = document.querySelectorAll<HTMLTextAreaElement>("textarea");
+  return hasUnsent(document) || Array.from(boxes).some((box) => box.value.trim() !== "");
 }
 
 export function clearSessionEnded() {
