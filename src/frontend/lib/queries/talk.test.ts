@@ -5,7 +5,7 @@ import { pages, sampleComment, samplePost, sampleViewer } from "@/lib/testing/sa
 import { later, stubApi } from "@/lib/testing/stub-api";
 import { queryKeys } from "./keys";
 import { setLiked } from "./likes";
-import { addComment, addReply, applyPostChange } from "./talk";
+import { addComment, addReply, applyPostChange, editComment } from "./talk";
 
 const mine = sampleComment({ id: 41, body: "Same here.", author: sampleViewer });
 let queryClient: QueryClient;
@@ -55,6 +55,30 @@ describe("a new comment", () => {
     await addReply(queryClient, sampleComment(), "Which one?");
     expect(thread()[0].replyCount).toBe(1);
     expect(post().commentCount).toBe(2);
+  });
+});
+
+describe("an edited comment", () => {
+  const edited = { ...sampleComment(), body: "Mine keeps a list.", editedAt: "2026-09-30T12:05:00Z" };
+
+  it("changes wherever it's shown, and a wall still knows which spark it's on", async () => {
+    stubApi({ "PATCH /comments/40": edited });
+    const wall = queryKeys.profileComments("theo_lark");
+    const { id, kind, body, imageUrl, author, createdAt } = samplePost();
+    const on = { id, kind, body, imageUrl, author, createdAt };
+    queryClient.setQueryData(wall, pages({ ...sampleComment(), post: on }));
+
+    await editComment(queryClient, 40, edited.body);
+    expect(queryClient.getQueryData(wall)).toEqual(pages({ ...edited, post: on }));
+    expect(thread()).toEqual([edited]);
+    expect(post().lastComments[0].body).toBe("Mine keeps a list.");
+  });
+
+  it("reaches everyone else with the thread open", () => {
+    const change = { postId: 7, likeCount: 3, commentCount: 1, likers: [] };
+    applyPostChange(queryClient, { ...change, lastComments: [edited] });
+    expect(post().lastComments[0].body).toBe("Mine keeps a list.");
+    expect(queryClient.getQueryState(queryKeys.thread(7))!.isInvalidated).toBe(true);
   });
 });
 

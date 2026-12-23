@@ -21,7 +21,7 @@ export function FeedTalk({ post, className }: { post: Post; className?: string }
   const signalTyping = useSignalTyping(id);
   const list = useRef<HTMLUListElement>(null);
   const words = lastComments.map((comment) => comment.id).join();
-  useSnug(list, words);
+  useSnug(list, lastComments.map(({ id, body }) => `${id} ${body}`).join());
 
   // Whatever arrives comes in at the end, which beside a thing may be out of sight.
   const [first] = useState(words);

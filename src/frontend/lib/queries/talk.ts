@@ -1,7 +1,7 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Comment, CommentPreview, CursorPage, PostChange } from "@/lib/api/types";
-import { updateCachedComment, updateCachedPost } from "./cache";
+import { updateCachedComment, updateCachedPost, updateCachedPosts } from "./cache";
 import { queryKeys } from "./keys";
 import { isLikeUnderway } from "./likes";
 import { refreshTalk } from "./refresh-post";
@@ -35,7 +35,16 @@ export async function addReply(queryClient: QueryClient, to: Comment, body: stri
 /** Changes a comment's words wherever it's shown. */
 export async function editComment(queryClient: QueryClient, id: number, body: string) {
   const updated = await api<Comment>(`/comments/${id}`, { method: "PATCH", json: { body } });
-  updateCachedComment(queryClient, id, () => updated);
+  const now = { body: updated.body, editedAt: updated.editedAt };
+  updateCachedComment(queryClient, id, (comment) => ({ ...comment, ...now }));
+  updateCachedPosts(
+    queryClient,
+    (post) => post.lastComments.some((last) => last.id === id),
+    (post) => ({
+      ...post,
+      lastComments: post.lastComments.map((last) => (last.id === id ? { ...last, body: now.body } : last)),
+    }),
+  );
 }
 
 /** The spark's live update may have counted it already. */
@@ -51,7 +60,7 @@ function countIn(queryClient: QueryClient, { id, postId, body, author }: Comment
   );
 }
 
-/** Someone liked a spark, answered it, or took either back. */
+/** Someone liked a spark or said something under it, or took back or changed what they did. */
 export function applyPostChange(queryClient: QueryClient, { postId, ...now }: PostChange) {
   let talked = false;
   updateCachedPost(queryClient, postId, (post) => {
@@ -64,4 +73,4 @@ export function applyPostChange(queryClient: QueryClient, { postId, ...now }: Po
 }
 
 const sameTalk = (a: CommentPreview[], b: CommentPreview[]) =>
-  a.length === b.length && a.every(({ id }, index) => id === b[index].id);
+  a.length === b.length && a.every(({ id, body }, index) => id === b[index].id && body === b[index].body);
