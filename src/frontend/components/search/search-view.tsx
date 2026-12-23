@@ -10,6 +10,7 @@ import { KindMenu } from "@/components/posts/kind-menu";
 import { FeedSkeleton } from "@/components/posts/post-skeletons";
 import { MemberList } from "@/components/profile/member-list";
 import { MemberListSkeleton } from "@/components/profile/profile-skeletons";
+import { ListStatus } from "@/components/ui/announce";
 import { Panel } from "@/components/ui/panel";
 import { TabCount, tabStyle } from "@/components/ui/tab-nav";
 import { api } from "@/lib/api/client";
@@ -256,23 +257,45 @@ function SparkResults({ q, kinds, initial, signedIn }: SparkResultsProps) {
   const path = sparkSearchPath(q, kinds);
   const { query, items } = usePagedList(path, queryKeys.feed({ q, kinds }), initial);
   const listed = useShownFor({ q, kinds }, path, query.isPlaceholderData);
-  if (query.isPending) return <FeedSkeleton count={3} />;
   return (
-    <PostList
-      posts={items}
-      paging={query}
-      signedIn={signedIn}
-      stale={query.isPlaceholderData}
-      empty={<NoResults q={listed.q} what={listed.kinds.length ? "sparks of those kinds" : "sparks"} />}
-    />
+    <>
+      <ListStatus
+        isNew={!initial}
+        shownFor={path}
+        loading={query.isPending || query.isPlaceholderData}
+        count={items.length}
+        hasMore={query.hasNextPage}
+        noun={["spark", "sparks"]}
+      />
+      {query.isPending ? (
+        <FeedSkeleton count={3} />
+      ) : (
+        <PostList
+          posts={items}
+          paging={query}
+          signedIn={signedIn}
+          stale={query.isPlaceholderData}
+          empty={<NoResults q={listed.q} what={listed.kinds.length ? "sparks of those kinds" : "sparks"} />}
+        />
+      )}
+    </>
   );
 }
 
 function MemberResults({ q, initial }: { q: string; initial: CursorPage<UserSummary> | undefined }) {
-  const { query, items } = usePagedList(memberSearchPath(q), queryKeys.members(q), initial);
+  const path = memberSearchPath(q);
+  const { query, items } = usePagedList(path, queryKeys.members(q), initial);
   const listed = useShownFor(q, q, query.isPlaceholderData);
   return (
     <Panel>
+      <ListStatus
+        isNew={!initial}
+        shownFor={path}
+        loading={query.isPending || query.isPlaceholderData}
+        count={items.length}
+        hasMore={query.hasNextPage}
+        noun={["member", "members"]}
+      />
       {query.isPending ? (
         <MemberListSkeleton />
       ) : (

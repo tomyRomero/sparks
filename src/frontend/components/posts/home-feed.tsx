@@ -4,6 +4,7 @@ import { Clock, Flame, ImageIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WhoToFollow } from "@/components/profile/who-to-follow";
+import { ListStatus } from "@/components/ui/announce";
 import { Button } from "@/components/ui/button";
 import { chipStyle } from "@/components/ui/chip";
 import { Segmented } from "@/components/ui/segmented";
@@ -102,6 +103,13 @@ export function HomeFeed({ initialFilter, initial, signedIn }: HomeFeedProps) {
           </span>
         )}
       </div>
+      <ListStatus
+        shownFor={href}
+        loading={loading}
+        count={items.length}
+        hasMore={query.hasNextPage}
+        noun={["spark", "sparks"]}
+      />
       {query.isPending ? (
         <FeedSkeleton />
       ) : (

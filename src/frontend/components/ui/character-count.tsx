@@ -8,9 +8,8 @@ type CharacterCountProps = {
   className?: string;
 };
 
-/** Amber in the last tenth, red at the limit; announced once it turns amber. */
+/** Amber in the last tenth, red at the limit. Read out a few times on the way there. */
 export function CharacterCount({ length, max, showFrom = 0, className }: CharacterCountProps) {
-  const near = length >= max * 0.9;
   return (
     <>
       {length >= showFrom && (
@@ -18,7 +17,7 @@ export function CharacterCount({ length, max, showFrom = 0, className }: Charact
           aria-hidden
           className={cn(
             "font-mono text-xs text-muted tabular-nums",
-            near && "text-warn",
+            length >= max * 0.9 && "text-warn",
             length >= max && "text-danger",
             className,
           )}
@@ -27,8 +26,17 @@ export function CharacterCount({ length, max, showFrom = 0, className }: Charact
         </span>
       )}
       <span aria-live="polite" className="sr-only">
-        {near ? `${(max - length).toLocaleString("en-US")} characters left` : ""}
+        {charactersLeft(max - length, max)}
       </span>
     </>
   );
+}
+
+const worthSaying = [500, 100, 50, 20, 10, 5];
+
+/** The last of a few round numbers passed in the last tenth, so it changes a handful of times, not on every key. */
+function charactersLeft(left: number, max: number): string {
+  if (left <= 0) return "No characters left";
+  const passed = worthSaying.filter((mark) => mark <= max / 10 && left <= mark).at(-1);
+  return passed ? `${passed} characters or fewer left` : "";
 }
