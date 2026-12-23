@@ -93,6 +93,45 @@
   }
 }
 
+/* Beside the form it's written in, it stands a little smaller. */
+@container ground (30rem <= width < 35rem) {
+  .draft .movieScript {
+    --width: 231px;
+    --margin: 0;
+  }
+
+  .draft .bookPlot {
+    --width: 254px;
+    --margin: 0;
+  }
+
+  .draft .artwork {
+    --width: 280px;
+    --margin: 0;
+  }
+
+  .draft .joke {
+    --width: 292px;
+    --margin: 0;
+  }
+
+  .draft :is(.movieScript, .bookPlot, .artwork, .joke) {
+    display: grid;
+    height: 400px;
+    align-content: center;
+  }
+}
+
+/* Where its object will be, before there is one. */
+.waiting {
+  width: 100%;
+  border-radius: 3px;
+  background: light-dark(
+    color-mix(in oklab, var(--ground) 55%, var(--wall)),
+    color-mix(in oklab, var(--ground) 84%, #fff)
+  );
+}
+
 /* Taken down to look at, above its words. */
 .open .movieScript {
   --width: 66%;

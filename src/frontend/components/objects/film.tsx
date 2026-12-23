@@ -3,14 +3,16 @@ import { cn } from "@/lib/utils";
 import { lockUp, woodWidth } from "@/lib/wood-type";
 import styles from "./film.module.css";
 import { Picture } from "./picture";
+import { Printed } from "./printed";
 import { type ObjectProps, pick } from "./spark";
+import { WoodType } from "./wood-type";
 
 /** The hour of the evening a poster without a still is printed in. */
 const dusks = ["#12414c", "#5a1f1a", "#1d2f6b", "#3b2a5e"];
 
 /** A printed poster: the still with its title across the foot, or the title alone. */
-export function Film({ spark, sizes, eager, small = false }: ObjectProps & { small?: boolean }) {
-  const title = sparkTitle(spark.kind, spark.body);
+export function Film({ spark, sizes, eager, fields, small = false }: ObjectProps & { small?: boolean }) {
+  const title = fields?.title ? fields.title.value : sparkTitle(spark.kind, spark.body);
   const credit = <p className={styles.credit}>An idea by {spark.author.displayName}</p>;
   if (spark.imageUrl) {
     return (
@@ -22,25 +24,29 @@ export function Film({ spark, sizes, eager, small = false }: ObjectProps & { sma
           className={styles.still}
           imageClassName="object-[55%_0]"
         />
-        <p className={styles.title} style={{ "--size": `${titleSize(title)}cqw` } as React.CSSProperties}>
-          {title}
-        </p>
+        <Printed
+          text={title}
+          field={fields?.title}
+          className={styles.title}
+          style={{ "--size": `${titleSize(title)}cqw` } as React.CSSProperties}
+        />
         {credit}
       </div>
     );
   }
+  const lines = lockUp((title || fields?.title?.placeholder || "").toUpperCase(), { maxSize: 0.42, tall: true });
   return (
     <div
       className={cn(styles.poster, styles.typeset, small && styles.small)}
       style={{ "--dusk": dusks[pick(title, dusks.length)] } as React.CSSProperties}
     >
-      <p className={styles.title}>
-        {lockUp(title.toUpperCase(), { maxSize: 0.42, tall: true }).map((line, index) => (
+      <WoodType field={fields?.title} lines={lines} className={styles.title}>
+        {lines.map((line, index) => (
           <span key={index} className={styles.line} style={{ "--fill": line.size } as React.CSSProperties}>
             {line.text}{" "}
           </span>
         ))}
-      </p>
+      </WoodType>
       {credit}
     </div>
   );

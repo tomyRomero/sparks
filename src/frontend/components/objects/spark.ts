@@ -1,5 +1,6 @@
 import type { Post } from "@/lib/api/types";
 import { haikuLines, sparkTitle } from "@/lib/spark-text";
+import type { Field } from "./printed";
 
 /** What an object is made from. */
 export type Spark = Pick<Post, "kind" | "body" | "imageUrl" | "author">;
@@ -10,6 +11,17 @@ export type ObjectProps = {
   sizes: string;
   /** Load the picture straight away: it's likely the largest thing on screen. */
   eager?: boolean;
+  /** What can be written on it, while it's being made. */
+  fields?: Fields;
+};
+
+/** The words an object carries that its maker can write in place. */
+export type Fields = {
+  title?: Field;
+  text?: Field;
+  punchline?: Field;
+  /** A haiku's, one by one. */
+  lines?: Field[];
 };
 
 /** A number that stays the same for the same words, to pick one of a few looks by. */

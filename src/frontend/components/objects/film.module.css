@@ -40,6 +40,8 @@
 
 /* With no still to show, the title is the poster. */
 .typeset {
+  --measure: 82cqw;
+  --write-from: auto;
   display: grid;
   align-content: end;
   padding: 0 6cqw 17cqw;
@@ -53,7 +55,7 @@
 
 .typeset .line {
   display: block;
-  font-size: calc(var(--fill) * 82cqw);
+  font-size: calc(var(--fill) * var(--measure));
   letter-spacing: -0.035em;
   white-space: nowrap;
 }

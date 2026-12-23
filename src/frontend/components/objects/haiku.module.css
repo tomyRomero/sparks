@@ -37,7 +37,7 @@
   --orb: transparent;
 }
 
-.strip > p:nth-of-type(2) {
+.second {
   padding-left: 1em;
 }
 

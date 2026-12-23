@@ -10,20 +10,22 @@ import { Joke } from "./joke";
 import { Note } from "./note";
 import { Photo } from "./photo";
 import { Quote } from "./quote";
-import { groundOf, type ObjectProps, type Spark } from "./spark";
+import { type Fields, groundOf, type ObjectProps, type Spark } from "./spark";
 import styles from "./spark-object.module.css";
 
 /**
  * How large a spark's object stands: `small` beside its name, in the `feed`,
- * `open` with all its words, or `hung` on a wall with no ground of its own.
+ * `open` with all its words, a `draft` beside the form it's written in, or
+ * `hung` on a wall with no ground of its own.
  */
-export type ObjectSize = "small" | "feed" | "open" | "hung";
+export type ObjectSize = "small" | "feed" | "open" | "draft" | "hung";
 
 /** How wide its picture is at each size, for the browser to choose a file by. */
 const sizes: Record<ObjectSize, string> = {
   small: "160px",
   feed: "(min-width: 47.5rem) 650px, 100vw",
   open: "(min-width: 55rem) 760px, 100vw",
+  draft: "(min-width: 35rem) 520px, 100vw",
   hung: "(min-width: 47.5rem) 520px, 100vw",
 };
 
@@ -34,12 +36,14 @@ type SparkObjectProps = {
   turned?: boolean;
   /** Load the picture straight away: it's likely the largest thing on screen. */
   eager?: boolean;
+  /** What can be written on it, while it's being made. */
+  fields?: Fields;
   className?: string;
 };
 
 /** A spark as the thing it is: a film's poster, a book, a framed picture, a sticky note. */
-export function SparkObject({ spark, size, turned, eager, className }: SparkObjectProps) {
-  const thing = <Thing spark={spark} size={size} turned={turned} sizes={sizes[size]} eager={eager} />;
+export function SparkObject({ spark, size, turned, eager, fields, className }: SparkObjectProps) {
+  const thing = <Thing spark={spark} size={size} turned={turned} sizes={sizes[size]} eager={eager} fields={fields} />;
   if (size === "hung") {
     const [phone, computer] = hangs[spark.kind];
     return (
@@ -53,7 +57,7 @@ export function SparkObject({ spark, size, turned, eager, className }: SparkObje
   }
   return (
     <div
-      className={cn(styles.ground, styles[size], className)}
+      className={cn(styles.ground, styles[size], size === "draft" && styles.feed, className)}
       style={{ "--ground": groundOf(spark) } as React.CSSProperties}
     >
       <div className={cn(styles.object, styles[spark.kind])}>{thing}</div>
@@ -102,3 +106,32 @@ const hangs: Record<SparkKind, readonly [phone: string, computer: number]> = {
   fashion: ["84%", 370],
   regular: ["94%", 340],
 };
+
+/** About how tall each kind stands for its width. */
+const shapes: Record<SparkKind, string> = {
+  movieScript: "2 / 3",
+  bookPlot: "2 / 3",
+  artwork: "5 / 6",
+  photography: "3 / 2",
+  haiku: "10 / 9",
+  joke: "1",
+  quote: "100 / 52",
+  aphorism: "5 / 4",
+  fashion: "1",
+  regular: "3 / 2",
+};
+
+/** The ground a kind stands on, with a plain shape where its object will be. */
+export function WaitingObject({ kind, className }: { kind: SparkKind; className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(styles.ground, styles.feed, styles.draft, className)}
+      style={{ "--ground": groundOf({ kind, body: "" }) } as React.CSSProperties}
+    >
+      <div className={cn(styles.object, styles[kind])}>
+        <div className={cn(styles.waiting, "animate-wait")} style={{ aspectRatio: shapes[kind] }} />
+      </div>
+    </div>
+  );
+}

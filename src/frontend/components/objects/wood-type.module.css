@@ -1,0 +1,18 @@
+.wood {
+  position: relative;
+}
+
+/* Over the lines, and unseen until it's written in. */
+.wood > p + [role="textbox"] {
+  position: absolute;
+  inset: var(--write-from, 0) 0 0;
+  opacity: 0;
+}
+
+.wood:focus-within > p {
+  visibility: hidden;
+}
+
+.wood > p + [role="textbox"]:focus {
+  opacity: 1;
+}

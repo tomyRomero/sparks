@@ -3,11 +3,12 @@ import { sparkTitle } from "@/lib/spark-text";
 import { cn } from "@/lib/utils";
 import styles from "./book.module.css";
 import { Picture } from "./picture";
+import { Printed } from "./printed";
 import { jacketOf, type ObjectProps } from "./spark";
 
 /** A paperback, its jacket the spark's own picture or a drawn chart. */
-export function Book({ spark, sizes, eager, small = false }: ObjectProps & { small?: boolean }) {
-  const title = sparkTitle(spark.kind, spark.body);
+export function Book({ spark, sizes, eager, fields, small = false }: ObjectProps & { small?: boolean }) {
+  const title = fields?.title ? fields.title.value : sparkTitle(spark.kind, spark.body);
   return (
     <div className={cn(styles.room, jacketOf(spark) === "sea" && styles.sea, small && styles.small)}>
       <div className={styles.book}>
@@ -21,9 +22,12 @@ export function Book({ spark, sizes, eager, small = false }: ObjectProps & { sma
               <Image src="/jacket.svg" alt="" fill unoptimized loading={eager ? "eager" : "lazy"} />
             </span>
           )}
-          <p className={styles.title} style={{ "--size": `${titleSize(title)}cqw` } as React.CSSProperties}>
-            {title}
-          </p>
+          <Printed
+            text={title}
+            field={fields?.title}
+            className={styles.title}
+            style={{ "--size": `${titleSize(title)}cqw` } as React.CSSProperties}
+          />
           <p className={styles.author}>{spark.author.displayName}</p>
         </div>
       </div>
