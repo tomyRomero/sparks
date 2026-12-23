@@ -1,0 +1,48 @@
+name: Advisories
+
+# Apart from CI, so an advisory published today doesn't fail a build that passed yesterday.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 13 * * 1"
+
+concurrency:
+  group: advisories-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    name: npm packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: src/frontend/.nvmrc
+
+      - run: npm audit
+        working-directory: src/frontend
+
+  nuget:
+    name: NuGet packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Restore looks the packages up; the flag turns what it finds into errors.
+      - run: dotnet restore sparks.slnx -warnaserror
