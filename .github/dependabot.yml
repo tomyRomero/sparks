@@ -9,6 +9,16 @@ updates:
       # Minor and patch bumps land together in one PR; majors stay separate for review.
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint doesn't support TypeScript 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # eslint-plugin-jsx-a11y doesn't support ESLint 10.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      # Follows the Node version in .nvmrc.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: nuget
     directories: ["/src/backend/*"]
@@ -18,6 +28,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Version 8 needs a paid license for commercial use.
+      - dependency-name: FluentAssertions
+        update-types: ["version-update:semver-major"]
+      # Version 11 brings .NET 11 packages, and the API targets .NET 10.
+      - dependency-name: Serilog.AspNetCore
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
