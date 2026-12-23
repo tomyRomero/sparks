@@ -74,7 +74,7 @@ export function EditForm({
 
   function onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
     if (event.key === "Escape") cancel();
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
     if (event.metaKey || event.ctrlKey) {
       event.preventDefault();
       event.currentTarget.closest("form")?.requestSubmit();
