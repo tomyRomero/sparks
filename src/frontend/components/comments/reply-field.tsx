@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { useDiscard } from "@/components/ui/discard";
-import { SendIcon } from "@/components/ui/icons";
+import { SendButton } from "@/components/ui/send-button";
 import { useViewer } from "@/lib/auth/viewer-provider";
 import { limits } from "@/lib/limits";
 import { showError } from "@/lib/show-error";
@@ -89,14 +89,7 @@ export function ReplyField({ place, label, placeholder, onSend, onTyping, onClos
             opened && "scroll-mb-24",
           )}
         />
-        <button
-          type="submit"
-          aria-label="Send"
-          disabled={!words || sending}
-          className="grid size-touch shrink-0 place-items-center rounded-full transition duration-200 ease-[cubic-bezier(.3,1.5,.5,1)] disabled:scale-50 disabled:opacity-0"
-        >
-          <SendIcon className="size-8 rounded-full bg-blue stroke-[2.8] p-1.5 text-on-blue" />
-        </button>
+        <SendButton disabled={!words || sending} />
       </div>
       {question}
     </form>

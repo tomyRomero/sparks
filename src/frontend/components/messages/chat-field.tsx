@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { CharacterCount } from "@/components/ui/character-count";
-import { BoltIcon, SendIcon } from "@/components/ui/icons";
+import { BoltIcon } from "@/components/ui/icons";
+import { SendButton } from "@/components/ui/send-button";
 import type { Post, UserSummary } from "@/lib/api/types";
 import { limits } from "@/lib/limits";
 import { useSignalTypingTo } from "@/lib/realtime/chat";
@@ -76,14 +77,7 @@ export function ChatField({ chat, conversationId, other, username, onSend, onSha
               }}
               className="field-sizing-content max-h-35 min-w-0 flex-1 resize-none bg-transparent pt-2.25 pb-2.75 pl-4 leading-6 outline-none placeholder:truncate placeholder:text-soft"
             />
-            <button
-              type="submit"
-              aria-label="Send"
-              disabled={!words}
-              className="grid size-touch shrink-0 place-items-center rounded-full transition duration-200 ease-[cubic-bezier(.3,1.5,.5,1)] disabled:scale-50 disabled:opacity-0"
-            >
-              <SendIcon className="size-8 rounded-full bg-blue stroke-[2.8] p-1.5 text-on-blue" />
-            </button>
+            <SendButton disabled={!words} />
           </div>
         </div>
       </form>
