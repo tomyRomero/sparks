@@ -24,8 +24,6 @@ export const queryKeys = {
   people: ["people"] as const,
   followList: (username: string, list: "followers" | "following") => ["people", list, username] as const,
   suggestions: ["people", "suggestions"] as const,
-  /** Everyone the app would suggest, to know whose sparks can offer a follow. */
-  notFollowed: ["people", "suggestions", "all"] as const,
   profile: (username: string) => ["people", "profile", username] as const,
   searchCounts: (q: string) => ["search-counts", q] as const,
   /** A quick lookup for pickers (one page, not a paged list). */

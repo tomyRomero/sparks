@@ -35,7 +35,8 @@ export type Post = {
   aiPrompt: string | null;
   createdAt: string;
   editedAt: string | null;
-  author: UserSummary;
+  /** Never followed by a guest, or by themself. */
+  author: UserSummary & { followedByMe: boolean };
   likeCount: number;
   commentCount: number;
   likedByMe: boolean;

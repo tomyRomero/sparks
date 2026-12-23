@@ -14,7 +14,9 @@ export const sampleViewer: CurrentUser = {
   email: "ada@sparks.test",
 };
 
-export function samplePost(changes: Partial<Post> = {}): Post {
+type PostChanges = Partial<Omit<Post, "author">> & { author?: UserSummary & Partial<Post["author"]> };
+
+export function samplePost({ author = mira, ...changes }: PostChanges = {}): Post {
   return {
     id: 7,
     kind: "regular",
@@ -23,7 +25,7 @@ export function samplePost(changes: Partial<Post> = {}): Post {
     aiPrompt: null,
     createdAt,
     editedAt: null,
-    author: mira,
+    author: { followedByMe: false, ...author },
     likeCount: 3,
     commentCount: 2,
     likedByMe: false,

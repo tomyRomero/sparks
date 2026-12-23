@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Post } from "@/lib/api/types";
 import { pages, samplePost } from "@/lib/testing/samples";
 import { later, stubApi } from "@/lib/testing/stub-api";
+import { setFollowing } from "./follows";
 import { queryKeys } from "./keys";
 import { refreshPost, refreshTalk } from "./refresh-post";
 
@@ -41,6 +42,19 @@ it("still takes the earlier answer when the later one fails", async () => {
 
   await Promise.all([refreshPost(queryClient, 7), refreshPost(queryClient, 7)]);
   expect(likes()).toBe(4);
+});
+
+it("doesn't undo a follow made since it was asked for", async () => {
+  const answer = later();
+  stubApi({ "GET /posts/7": answer.answer, "PUT /users/mira_vale/follow": { following: true, followerCount: 1 } });
+  const refreshed = refreshPost(queryClient, 7);
+  await setFollowing(queryClient, "mira_vale", true);
+  answer.give(samplePost({ likeCount: 5 }));
+  await refreshed;
+  expect(queryClient.getQueryData<Post>(queryKeys.post(7))).toMatchObject({
+    likeCount: 5,
+    author: { followedByMe: true },
+  });
 });
 
 it("brings the first reply to a comment onto the comment's own page", async () => {

@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Comment, Post } from "@/lib/api/types";
 import { holds, updateCachedPost } from "./cache";
+import { keepFollow } from "./follows";
 import { queryKeys } from "./keys";
 import { keepLike } from "./likes";
 
@@ -29,5 +30,5 @@ export async function refreshPost(queryClient: QueryClient, id: number) {
   // Two can be answered out of order.
   if (!post || readFrom < (shownFrom.get(id) ?? 0)) return;
   shownFrom.set(id, readFrom);
-  updateCachedPost(queryClient, id, (shown) => keepLike(shown, post, readFrom));
+  updateCachedPost(queryClient, id, (shown) => keepFollow(shown, keepLike(shown, post, readFrom), readFrom));
 }

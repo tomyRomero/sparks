@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "@/lib/api/types";
 import { ViewerProvider } from "@/lib/auth/viewer-provider";
 import { queryKeys } from "@/lib/queries/keys";
-import { mira, sampleComment, sampleMember, samplePost, sampleViewer, theo } from "@/lib/testing/samples";
+import { mira, sampleComment, samplePost, sampleViewer, theo } from "@/lib/testing/samples";
 import { stubApi } from "@/lib/testing/stub-api";
 import { stubBrowser } from "@/lib/testing/stub-browser";
 import { FeedPost } from "./feed-post";
@@ -22,7 +22,7 @@ let calls: string[];
 
 beforeEach(() => {
   calls = stubApi({
-    "GET /users/me/suggestions?limit=20": [sampleMember(mira)],
+    "PUT /users/mira_vale/follow": { following: true, followerCount: 1 },
     "POST /posts/7/comments": sampleComment({ id: 41, body: "Same here.", author: sampleViewer }),
   });
   stubBrowser();
@@ -72,9 +72,35 @@ describe("a spark in the feed", () => {
     expect(liked.textContent).toBe("+8Liked by Mira, Theo and 10 others");
   });
 
-  it("offers to follow someone new, and never the viewer", async () => {
+  it("opens a joke in a new tab without turning it over", () => {
+    show(joke);
+    let opensTab = false;
+    const browser = (event: MouseEvent) => {
+      opensTab = !event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener("click", browser);
+    fireEvent.click(screen.getByRole("link", { name: /I asked for something strong/ }), { metaKey: true });
+    document.removeEventListener("click", browser);
+    expect(opensTab).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("asks for a poster's picture as wide as the poster", () => {
+    show(samplePost({ kind: "movieScript", body: "Title: Low Tide", imageUrl: "/files/tide.webp" }));
+    const picture = screen.getByRole("article").querySelector("[data-thing] img");
+    expect(picture?.getAttribute("sizes")).toBe("(min-width: 37.5rem) 278px, 60vw");
+  });
+
+  it("offers to follow anyone new, and never the viewer", async () => {
     show(samplePost());
-    expect(await screen.findByRole("button", { name: "Follow Mira Vale" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Follow Mira Vale" }));
+    // It stays, to take it back.
+    expect(await screen.findByRole("button", { name: "Following Mira Vale" })).toBeDefined();
+    await waitFor(() => expect(calls).toEqual(["PUT /users/mira_vale/follow"]));
+    cleanup();
+    show(samplePost({ author: { ...mira, followedByMe: true } }));
+    expect(screen.queryByRole("button", { name: /Follow/ })).toBeNull();
     cleanup();
     show(samplePost({ author: sampleViewer }));
     expect(screen.queryByRole("button", { name: /Follow/ })).toBeNull();

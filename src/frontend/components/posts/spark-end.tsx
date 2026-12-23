@@ -1,10 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api/client";
-import type { Member } from "@/lib/api/types";
+import { useState } from "react";
+import type { Post } from "@/lib/api/types";
 import { useViewer } from "@/lib/auth/viewer-provider";
-import { queryKeys } from "@/lib/queries/keys";
 import { FollowWord } from "./follow";
 import { SparkMenu, type SparkMenuProps } from "./spark-menu";
 
@@ -15,17 +13,13 @@ export function SparkEnd({ post, onEdit, onDeleted }: SparkMenuProps) {
   return viewer.id === post.author.id ? (
     <SparkMenu post={post} onEdit={onEdit} onDeleted={onDeleted} />
   ) : (
-    <FollowAuthor username={post.author.username} />
+    <FollowAuthor author={post.author} />
   );
 }
 
-/** Shown for whoever the app would suggest, since a spark doesn't say whether you follow its author. */
-function FollowAuthor({ username }: { username: string }) {
-  const { data: strangers } = useQuery({
-    queryKey: queryKeys.notFollowed,
-    queryFn: () => api<Member[]>("/users/me/suggestions?limit=20"),
-    staleTime: 5 * 60_000,
-  });
-  const author = strangers?.find((member) => member.username === username);
-  return author ? <FollowWord member={author} /> : null;
+/** Once it was there to press, it stays, so a follow can be taken back. */
+function FollowAuthor({ author }: { author: Post["author"] }) {
+  const [offered, setOffered] = useState(!author.followedByMe);
+  if (!author.followedByMe && !offered) setOffered(true);
+  return offered ? <FollowWord member={author} /> : null;
 }
