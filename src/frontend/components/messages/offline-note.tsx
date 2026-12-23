@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 
 /** Says so once the connection has been down for a few seconds, not on every blip. */
-export function OfflineNote({ connected }: { connected: boolean }) {
+export function OfflineNote({ online }: { online: boolean }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
-    if (connected) return;
+    if (online) return;
     const timer = window.setTimeout(() => setShown(true), 3000);
     return () => {
       window.clearTimeout(timer);
       setShown(false);
     };
-  }, [connected]);
+  }, [online]);
 
   return (
     <p role="status" className={shown ? "pb-2 text-fine text-pretty text-soft" : "sr-only"}>

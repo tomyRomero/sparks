@@ -81,7 +81,7 @@ export function Chat({ conversation: { id, with: other }, initial, viewer }: Cha
           <ChatDays messages={messages} other={other} settled={outgoing.length === 0} />
           <ChatOutbox
             outgoing={outgoing}
-            offline={!outbox.connected}
+            offline={!outbox.online}
             onSendAgain={outbox.sendAgain}
             onRemove={outbox.remove}
           />
@@ -99,7 +99,7 @@ export function Chat({ conversation: { id, with: other }, initial, viewer }: Cha
 
       <div className="relative shrink-0 px-gutter pt-2.25 pb-5 shadow-[0_-1px_0_var(--line)] md:px-0 wide:px-6 wide:pt-3.5">
         {!atEnd && unreadUpTo !== null && <NewMessages onOpen={toEnd} />}
-        <OfflineNote connected={outbox.connected} />
+        <OfflineNote online={outbox.online} />
         <ChatField
           chat={chatKey(viewer.id, id)}
           conversationId={id}

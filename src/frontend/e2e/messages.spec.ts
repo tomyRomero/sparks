@@ -34,3 +34,20 @@ test("Back to a conversation shows what was said since it was first opened", asy
   await page.goBack();
   await expect(mine).toContainText("Said just now");
 });
+
+test("a message written with no network goes once there is one", async ({ page, otherPage, context }) => {
+  await signUp(page);
+  const recipient = await signUp(otherPage);
+  await page.goto(`/u/${recipient.username}`);
+  await page.getByRole("button", { name: "Message", exact: true }).click();
+  const box = page.getByRole("textbox", { name: `Message ${recipient.displayName}` });
+  await expect(box).toBeVisible();
+
+  await context.setOffline(true);
+  await box.fill("From a tunnel");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Not sent yet.")).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole("list", { name: "You", exact: true })).toContainText("From a tunnel");
+  await expect(page.getByText("Not sent yet.")).toHaveCount(0);
+});

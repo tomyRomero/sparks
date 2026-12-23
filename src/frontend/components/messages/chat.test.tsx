@@ -362,6 +362,26 @@ describe("a message on its way", () => {
       expect(screen.getAllByText("From a tunnel")).toHaveLength(1);
     });
 
+    it("goes after a drop too short for the live connection to notice", async () => {
+      const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      let there = false;
+      const { calls } = open({
+        answers: {
+          [send]: () =>
+            there ? mine(13, { body: "From a tunnel" }) : Promise.reject(new TypeError("Failed to fetch")),
+        },
+      });
+      say("From a tunnel");
+      await screen.findByText("Not sent yet.");
+
+      there = true;
+      network.mockReturnValue(true);
+      act(() => void window.dispatchEvent(new Event("online")));
+      await waitFor(() => expect(screen.queryByText("Not sent yet.")).toBeNull());
+      expect(calls.filter((call) => call === send)).toHaveLength(2);
+      expect(screen.getAllByText("From a tunnel")).toHaveLength(1);
+    });
+
     it("goes wherever they are by then", async () => {
       const { goElsewhere, up, sends } = await sayOffline();
       goElsewhere();
