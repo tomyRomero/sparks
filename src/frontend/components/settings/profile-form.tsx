@@ -6,7 +6,7 @@ import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CharacterCount } from "@/components/ui/character-count";
-import { Field, FieldMessage, fieldDescription } from "@/components/ui/field";
+import { Field, fieldDescription } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,7 +35,6 @@ export function ProfileForm({ profile: initial }: { profile: Profile }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [profile, setProfile] = useState(initial);
-  const [pictureProblem, setPictureProblem] = useState<string | null>(null);
   const displayName = useLastingField(places.name, profile.displayName, displayNameProblem);
   const bio = useLastingField(places.bio, profile.bio ?? "", () => undefined);
 
@@ -79,23 +78,13 @@ export function ProfileForm({ profile: initial }: { profile: Profile }) {
   }, [newName, newBio]);
   return (
     <section aria-label="Profile" className={settingsSectionStyle}>
-      <PictureField
-        profile={profile}
-        onChanged={changed}
-        onProblem={setPictureProblem}
-        describedBy={pictureProblem ? "picture-message" : undefined}
-      />
+      <PictureField profile={profile} onChanged={changed} />
       <form
         action={save}
         noValidate
         onSubmit={(event) => stopIfInvalid(event, [["displayName", displayName]])}
         className={settingsColumnStyle}
       >
-        {pictureProblem && (
-          <FieldMessage id="picture-message" role="alert" tone="error">
-            {pictureProblem}
-          </FieldMessage>
-        )}
         <Field
           id="displayName"
           label="Name"
