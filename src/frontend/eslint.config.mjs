@@ -8,10 +8,5 @@ export default defineConfig([
   ...nextTs,
   // Next enables only a few accessibility rules; turn on the full recommended set.
   { rules: jsxA11y.flatConfigs.recommended.rules },
-  {
-    // Tooling config files are CommonJS.
-    files: ["*.config.js"],
-    rules: { "@typescript-eslint/no-require-imports": "off" },
-  },
   globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
 ]);
