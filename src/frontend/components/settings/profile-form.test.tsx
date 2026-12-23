@@ -63,8 +63,9 @@ it.each([
   expect(isWriting()).toBe(true);
 
   press("Save");
-  await vi.waitFor(() => expect(isWriting()).toBe(false));
-  expect(saveButton().disabled).toBe(true);
+  // Its name is "Saving…" until the answer is in.
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(true));
+  expect(isWriting()).toBe(false);
   expect(field(name).value).toBe(words);
   expect(hasUnsentWords()).toBe(false);
 });
