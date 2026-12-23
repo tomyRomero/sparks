@@ -10,7 +10,7 @@ services:
   sql:
     # SQL Server 2025, Developer edition. The image is x64-only; on Apple
     # Silicon, Docker Desktop runs it through Rosetta.
-    image: mcr.microsoft.com/mssql/server:2025-latest
+    image: mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04
     platform: linux/amd64
     environment:
       ACCEPT_EULA: "Y"

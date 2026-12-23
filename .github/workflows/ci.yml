@@ -127,7 +127,7 @@ jobs:
         run: |
           docker run -d --name sql -p 127.0.0.1:1433:1433 --memory 2g \
             -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD="$SA_PASSWORD" \
-            mcr.microsoft.com/mssql/server:2025-latest
+            mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04
           for _ in $(seq 1 90); do
             if docker exec -e SQLCMDPASSWORD="$SA_PASSWORD" sql \
               /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q "SELECT 1" > /dev/null 2>&1; then

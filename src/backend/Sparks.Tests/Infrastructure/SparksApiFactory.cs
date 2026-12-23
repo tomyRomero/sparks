@@ -29,7 +29,7 @@ public sealed class SparksApiFactory : WebApplicationFactory<Program>, IAsyncLif
     // The same engine as docker-compose.yml, with the same 2 GB cap (SQL Server's
     // minimum) so a test run can't starve other containers on the machine.
     // The host port is random, so it never clashes with a running database.
-    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest")
+    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04")
         .WithCreateParameterModifier(container =>
         {
             container.HostConfig ??= new HostConfig();
