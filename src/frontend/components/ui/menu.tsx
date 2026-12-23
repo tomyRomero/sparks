@@ -12,7 +12,7 @@ export function MenuContent({ className, children, ...props }: React.ComponentPr
         collisionPadding={16}
         data-menu
         className={cn(
-          "z-40 overflow-y-auto window outline-none max-md:max-h-[calc(100dvh-40px)] max-md:animate-rise max-md:rounded-t-window max-md:px-gutter max-md:pt-3.5 max-md:pb-7.5 max-md:shadow-[0_0_0_100vmax_var(--veil)]",
+          "z-40 overflow-y-auto menu outline-none max-md:max-h-[calc(100dvh-40px)] max-md:animate-rise max-md:rounded-t-window max-md:px-gutter max-md:pt-3.5 max-md:pb-7.5 max-md:shadow-[0_0_0_100vmax_var(--veil)]",
           "md:max-h-(--radix-dropdown-menu-content-available-height) md:w-66 md:animate-fade md:rounded-ground md:px-4.5 md:py-2.5 md:shadow-menu",
           className,
         )}

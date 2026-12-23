@@ -305,11 +305,22 @@
   }
 }
 
-/* A window or a menu over the page: lighter than the page behind it in the dark. */
+/* A window over the page: lighter than the page behind it in the dark. */
 @utility window {
   --wall: light-dark(#ffffff, #1d2128);
   --say: light-dark(#eef0f4, #2e333d);
   --line: light-dark(rgb(20 22 27 / 0.15), rgb(255 255 255 / 0.2));
+  background: var(--wall);
+  color: var(--ink);
+}
+
+/* A menu can open over a window too, so in the dark it's lighter again, and so are the colours on it. */
+@utility menu {
+  --wall: light-dark(#ffffff, #2b303a);
+  --say: light-dark(#eef0f4, #363c48);
+  --line: light-dark(rgb(20 22 27 / 0.15), rgb(255 255 255 / 0.2));
+  --blue: light-dark(#0060d4, #6aa6ff);
+  --like: light-dark(#d0125c, #ff7aae);
   background: var(--wall);
   color: var(--ink);
 }
