@@ -11,12 +11,10 @@ import { ActivityFaces } from "./activity-faces";
 
 /** Where the row's parts stand; its skeleton uses the same. */
 export const activityRowStyle =
-  "relative grid grid-cols-[46px_minmax(0,1fr)_auto] gap-x-2.75 py-3.25 wide:grid-cols-[50px_minmax(0,1fr)_auto] wide:grid-rows-[auto_1fr] wide:gap-x-3.5 wide:py-3.5";
+  "relative grid grid-cols-[46px_minmax(0,1fr)_auto] gap-x-2.75 py-3.25 wide:grid-cols-[50px_minmax(0,1fr)_auto] wide:grid-rows-[auto_1fr] wide:max-w-190 wide:gap-x-3.5 wide:py-3.5";
 const unreadDotStyle =
   "before:absolute before:top-8 before:-left-3 before:size-2 before:rounded-full before:bg-blue wide:before:top-8.75 wide:before:-left-4.5";
 
-/** What someone said is cut to about two lines; the start of the reader's own words can be longer. */
-const SAID_MAX = 64;
 const OWN_MAX = 120;
 
 /** Who did what to which spark, and the words when there are some. The whole row leads there. */
@@ -53,7 +51,7 @@ export function ActivityRow({ item, viewerUsername }: { item: ActivityItem; view
             "col-start-2 -col-end-1 mt-2 max-w-150 self-start rounded-bl-tail bg-say wide:col-end-3",
           )}
         >
-          <span className="line-clamp-2 text-pretty">{excerpt(said, SAID_MAX)}</span>
+          <span className="line-clamp-2 text-pretty">{said}</span>
         </span>
       )}
     </IntentLink>
