@@ -43,9 +43,20 @@ export async function signUp(page: Page, account = newAccount()): Promise<Accoun
   return account;
 }
 
+/** Skips a test where there's no demo to try. In CI there always is, so a broken one fails there. */
+export async function needsDemo(page: Page) {
+  const { available } = await (await page.request.get("/api/v1/auth/demo")).json();
+  test.skip(!available && !process.env.CI, "This API has no demo (Demo__SignIn).");
+}
+
 /** Shares a spark through the API, for tests about what happens to one. */
-export async function shareSpark(page: Page, body: string, kind: SparkKind = "regular"): Promise<number> {
-  const response = await page.request.post("/api/v1/posts", { data: { kind, body } });
+export async function shareSpark(
+  page: Page,
+  body: string,
+  kind: SparkKind = "regular",
+  imageKey?: string,
+): Promise<number> {
+  const response = await page.request.post("/api/v1/posts", { data: { kind, body, imageKey } });
   expect(response.ok(), await response.text()).toBe(true);
   return ((await response.json()) as { id: number }).id;
 }

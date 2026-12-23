@@ -62,7 +62,7 @@ export function OpenThing({ post, onDoubleTap, className }: OpenThingProps) {
         <span className="sr-only">View the whole picture</span>
         {hearts > 0 && (
           <span key={hearts} aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
-            <HeartIcon className="size-28 animate-big-heart fill-like text-like drop-shadow-[0_6px_24px_rgb(0_0_0/0.35)] motion-reduce:animate-fade-flash" />
+            <HeartIcon className="size-28 animate-big-heart fill-like text-like drop-shadow-[0_6px_24px_rgb(0_0_0/0.35)] motion-reduce:animate-fade-flash!" />
           </span>
         )}
       </button>

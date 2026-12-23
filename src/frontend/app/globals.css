@@ -476,7 +476,7 @@
   }
 }
 
-/* The same moment for reduced motion: it appears and fades, nothing moves. */
+/* The same moment for reduced motion: it appears and fades, nothing moves. Important, to be let past the rule below. */
 @keyframes fade-flash {
   0%,
   100% {

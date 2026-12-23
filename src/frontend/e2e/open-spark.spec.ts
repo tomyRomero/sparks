@@ -90,3 +90,16 @@ test("a reply and an edit open clear of the line pinned under them", async ({ pa
   await spark.getByRole("button", { name: "Edit" }).click();
   await expectAbove(spark.getByRole("button", { name: "Save" }), pinned);
 });
+
+test("a double tap on a picture shows its heart to someone who wants less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signUp(page);
+  const painted = await page.request.post("/api/v1/ai/images", { data: { prompt: "A lake at dawn" } });
+  const { key } = await painted.json();
+  await page.goto(`/p/${await shareSpark(page, "The lake, early.", "photography", key)}`);
+
+  const picture = page.getByRole("button", { name: "View the whole picture" });
+  await picture.dblclick();
+  await expect(page.getByRole("button", { name: /^Like/, pressed: true }).first()).toBeVisible();
+  await expect(picture.locator("svg")).toHaveCSS("animation-duration", "0.9s");
+});
