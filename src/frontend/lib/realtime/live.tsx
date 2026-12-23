@@ -3,7 +3,16 @@
 import type { HubConnection } from "@microsoft/signalr";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
 import { activityVerbs, noticeHref, withoutTitleLabel } from "@/lib/activity";
@@ -28,8 +37,7 @@ type Handler<E extends LiveEvent> = (payload: LiveEvents[E]) => void;
 type AnyHandler = (payload: never) => void;
 
 type Live = {
-  /** Whether the connection is up. While it's down, lists catch up when it returns. */
-  connected: boolean;
+  status: Status;
   on: <E extends LiveEvent>(event: E, handler: Handler<E>) => () => void;
   /** Tells the other participant the member is typing. Dropped while offline. */
   typing: (conversationId: number) => void;
@@ -40,6 +48,39 @@ const LiveContext = createContext<Live | null>(null);
 /** The live connection, or null for guests (there's no provider for them). */
 export function useLive(): Live | null {
   return useContext(LiveContext);
+}
+
+/**
+ * Whether the connection is up. While it's down, lists catch up when it returns.
+ * Not in the context: React renders any part of the page still loading again when a context above it changes.
+ */
+export function useLiveConnected(): boolean {
+  const status = useLive()?.status;
+  return useSyncExternalStore(
+    status?.watch ?? noWatch,
+    () => status?.connected() ?? true,
+    () => !status,
+  );
+}
+
+type Status = { connected: () => boolean; set: (next: boolean) => void; watch: (tell: () => void) => () => void };
+
+const noWatch = () => () => {};
+
+function newStatus(): Status {
+  let connected = false;
+  const watchers = new Set<() => void>();
+  return {
+    connected: () => connected,
+    set(next) {
+      connected = next;
+      watchers.forEach((tell) => tell());
+    },
+    watch(tell) {
+      watchers.add(tell);
+      return () => watchers.delete(tell);
+    },
+  };
 }
 
 const MAX_BACKOFF_MS = 30_000;
@@ -53,7 +94,7 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
-  const [connected, setConnected] = useState(false);
+  const [status] = useState(newStatus);
   const handlers = useRef(new Map<LiveEvent, Set<AnyHandler>>());
   const connection = useRef<HubConnection | null>(null);
 
@@ -144,13 +185,13 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
         dispatch("ActivityReceived", notice);
       });
 
-      hub.onreconnecting(() => setConnected(false));
+      hub.onreconnecting(() => status.set(false));
       hub.onreconnected(() => {
-        setConnected(true);
+        status.set(true);
         catchUp("a gap");
       });
       hub.onclose(() => {
-        setConnected(false);
+        status.set(false);
         if (!stopped) void start();
       });
       return hub;
@@ -169,7 +210,7 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
         connection.current = hub;
         await hub.start();
         attempt = 0;
-        setConnected(true);
+        status.set(true);
         catchUp(opened ? "a gap" : "opening");
         opened = true;
       } catch {
@@ -187,7 +228,7 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
       connection.current = null;
       void hub?.stop();
     };
-  }, [queryClient, viewerId]);
+  }, [queryClient, status, viewerId]);
 
   const on = useCallback(<E extends LiveEvent>(event: E, handler: Handler<E>) => {
     const listeners = handlers.current.get(event) ?? new Set<AnyHandler>();
@@ -200,11 +241,11 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
 
   const typing = useCallback(
     (conversationId: number) => {
-      if (connected) void connection.current?.send("Typing", conversationId).catch(() => {});
+      if (status.connected()) void connection.current?.send("Typing", conversationId).catch(() => {});
     },
-    [connected],
+    [status],
   );
 
-  const live = useMemo(() => ({ connected, on, typing }), [connected, on, typing]);
+  const live = useMemo(() => ({ status, on, typing }), [status, on, typing]);
   return <LiveContext value={live}>{children}</LiveContext>;
 }

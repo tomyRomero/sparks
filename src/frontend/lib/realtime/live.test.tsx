@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { type InfiniteData, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/client";
 import type { ActivityNotice, Comment, CursorPage, Post } from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";
 import { pages, sampleComment, samplePost } from "@/lib/testing/samples";
 import { stubApi } from "@/lib/testing/stub-api";
-import { LiveProvider } from "./live";
+import { LiveProvider, useLive, useLiveConnected } from "./live";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/p/7",
@@ -130,6 +130,23 @@ it("doesn't connect for someone who left while the connection was downloading", 
   await waitFor(() => expect(hub.handlers.has("ActivityReceived")).toBe(true));
   expect(start).not.toHaveBeenCalled();
   start.mockRestore();
+});
+
+// React throws away the server's HTML for any part of the page still loading when a context above it changes.
+it("tells only those who ask that it's connected", async () => {
+  stubApi({});
+  const page = vi.fn();
+  function Page() {
+    page(useLive());
+    return <Status />;
+  }
+  function Status() {
+    return useLiveConnected() ? "Connected" : "Connecting";
+  }
+
+  await open(<Page />);
+  expect(await screen.findByText("Connected")).toBeTruthy();
+  expect(page).toHaveBeenCalledOnce();
 });
 
 describe("connecting", () => {

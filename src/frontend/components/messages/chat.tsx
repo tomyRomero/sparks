@@ -15,7 +15,7 @@ import { queryKeys } from "@/lib/queries/keys";
 import { addCachedMessage, markCachedMessagesRead, messagePreview } from "@/lib/queries/messages";
 import { usePresence } from "@/lib/queries/presence";
 import { usePagedList } from "@/lib/queries/use-paged-list";
-import { useLive } from "@/lib/realtime/live";
+import { useLive, useLiveConnected } from "@/lib/realtime/live";
 import { fullDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ChatComposer } from "./chat-composer";
@@ -203,7 +203,7 @@ export function Chat({ conversation, initial, viewer }: ChatProps) {
         </Link>
       </header>
 
-      <Offline connected={live?.connected ?? true} />
+      <Offline />
 
       <div
         ref={scroller}
@@ -418,7 +418,8 @@ function useDocumentVisible() {
 }
 
 /** Says so when the live connection has been down for a few seconds, not on every blip. */
-function Offline({ connected }: { connected: boolean }) {
+function Offline() {
+  const connected = useLiveConnected();
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (connected) return;
