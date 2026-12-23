@@ -1,5 +1,5 @@
 import type { Draft, SparkKind } from "@/lib/api/types";
-import type { ComposeDraft, DraftImage } from "@/lib/compose-draft";
+import type { ComposeDraft, DraftImage, WrittenDraft } from "@/lib/compose-draft";
 import { kinds } from "@/lib/kinds";
 import { joinSpark, type SparkText, splitSpark } from "@/lib/spark-text";
 
@@ -123,11 +123,18 @@ export const bodyOf = ({ kind, words }: Composition) => joinSpark(kind, words);
 
 /** As the browser keeps it, but for when. */
 export function toDraft(composition: Composition): Omit<ComposeDraft, "savedAt"> {
-  const { withAi, kind, idea, draftedFrom, imagePrompt, image } = composition;
-  return { withAi, kind, idea, draftedFrom, body: bodyOf(composition), imagePrompt, image };
+  const { setAside } = composition;
+  return { ...toWritten(composition), setAside: setAside && toWritten(setAside) };
 }
 
-export function fromDraft(draft: ComposeDraft): Composition {
-  const { withAi, kind, idea, draftedFrom, body, imagePrompt, image } = draft;
-  return { ...blank, withAi, kind, idea, draftedFrom, words: splitSpark(kind, body), imagePrompt, image };
+export function fromDraft({ setAside, ...draft }: ComposeDraft): Composition {
+  return { ...blank, ...fromWritten(draft), setAside: setAside && fromWritten(setAside) };
+}
+
+function toWritten({ withAi, kind, idea, draftedFrom, words, imagePrompt, image }: SetAside): WrittenDraft {
+  return { withAi, kind, idea, draftedFrom, body: joinSpark(kind, words), imagePrompt, image };
+}
+
+function fromWritten({ withAi, kind, idea, draftedFrom, body, imagePrompt, image }: WrittenDraft): SetAside {
+  return { withAi, kind, idea, draftedFrom, words: splitSpark(kind, body), imagePrompt, image };
 }

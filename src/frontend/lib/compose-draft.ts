@@ -2,8 +2,8 @@ import type { SparkKind, UploadedImage } from "@/lib/api/types";
 import { isKind } from "@/lib/kinds";
 import { limits } from "@/lib/limits";
 
-/** What the composer keeps in this browser between visits, per member. */
-export type ComposeDraft = {
+/** A spark being written, as it's kept. */
+export type WrittenDraft = {
   withAi: boolean;
   kind: SparkKind;
   /** What the AI is asked to make something of. */
@@ -13,6 +13,12 @@ export type ComposeDraft = {
   body: string;
   imagePrompt: string;
   image: DraftImage | null;
+};
+
+/** What the composer keeps in this browser between visits, per member. */
+export type ComposeDraft = WrittenDraft & {
+  /** What a draft, or starting over, took the place of. */
+  setAside: WrittenDraft | null;
   savedAt: number;
 };
 
@@ -26,8 +32,13 @@ const PREFIX = "sparks:draft:";
  */
 export const DRAFT_IMAGE_KEEP_MS = 20 * 60 * 60 * 1000;
 
-export function hasContent({ idea, body, image }: Pick<ComposeDraft, "idea" | "body" | "image">): boolean {
-  return idea.trim() !== "" || body.trim() !== "" || image !== null;
+export function hasContent({
+  idea,
+  body,
+  image,
+  setAside,
+}: Pick<ComposeDraft, "idea" | "body" | "image" | "setAside">): boolean {
+  return idea.trim() !== "" || body.trim() !== "" || image !== null || setAside !== null;
 }
 
 /** A stored draft, or null when there's none or it doesn't read as one. */
@@ -39,9 +50,13 @@ export function parseDraft(raw: string | null, now: number): ComposeDraft | null
   } catch {
     return null;
   }
-  if (!isRecord(value) || !isKind(value.kind) || typeof value.body !== "string" || typeof value.savedAt !== "number") {
-    return null;
-  }
+  const written = readWritten(value, now);
+  if (!written || !isRecord(value) || typeof value.savedAt !== "number") return null;
+  return { ...written, setAside: readWritten(value.setAside, now), savedAt: value.savedAt };
+}
+
+function readWritten(value: unknown, now: number): WrittenDraft | null {
+  if (!isRecord(value) || !isKind(value.kind) || typeof value.body !== "string") return null;
 
   const { image } = value;
   const freshImage =
@@ -62,7 +77,6 @@ export function parseDraft(raw: string | null, now: number): ComposeDraft | null
     image: freshImage
       ? { key: image.key as string, url: image.url as string, uploadedAt: image.uploadedAt as number }
       : null,
-    savedAt: value.savedAt,
   };
 }
 

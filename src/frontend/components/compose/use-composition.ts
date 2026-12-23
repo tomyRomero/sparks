@@ -26,23 +26,24 @@ export function useComposition(viewerId: number) {
   /** Null once it's posted, and no longer a draft. */
   const latest = useRef<Composition | null>(composition);
 
+  const keepLatest = useCallback(() => {
+    if (latest.current) keep(viewerId, latest.current);
+  }, [viewerId]);
+
   useEffect(() => {
     if (latest.current === null) return;
     latest.current = composition;
-    const timer = window.setTimeout(() => keep(viewerId, composition), SAVE_AFTER_MS);
+    const timer = window.setTimeout(keepLatest, SAVE_AFTER_MS);
     return () => window.clearTimeout(timer);
-  }, [viewerId, composition]);
+  }, [composition, keepLatest]);
 
   useEffect(() => {
-    const keepLatest = () => {
-      if (latest.current) keep(viewerId, latest.current);
-    };
     window.addEventListener("pagehide", keepLatest);
     return () => {
       window.removeEventListener("pagehide", keepLatest);
       keepLatest();
     };
-  }, [viewerId]);
+  }, [keepLatest]);
 
   const forget = useCallback(() => {
     latest.current = null;

@@ -64,6 +64,8 @@ describe("drafting", () => {
       body: "Title: Out of Season\n\nTwelve ships arrive.",
       aiPrompt: "a lighthouse nobody visits",
     });
+    // Long enough for a pause in the typing to have saved it.
+    await new Promise((resolve) => setTimeout(resolve, 600));
     expect(loadDraft(sampleViewer.id)).toBeNull();
   });
 
@@ -174,6 +176,18 @@ describe("writing it yourself", () => {
     show();
     expect(field("Your note").textContent).toBe("The 6:40 bus was early today.");
     press("Start over");
+    expect(field("Your note").textContent).toBe("");
+    press("Bring it back");
+    expect(field("Your note").textContent).toBe("The 6:40 bus was early today.");
+  });
+
+  it("brings back words set aside before they left", () => {
+    const first = show();
+    pick("Note");
+    write("Your note", "The 6:40 bus was early today.");
+    press("Start over");
+    first.unmount();
+    show();
     expect(field("Your note").textContent).toBe("");
     press("Bring it back");
     expect(field("Your note").textContent).toBe("The 6:40 bus was early today.");

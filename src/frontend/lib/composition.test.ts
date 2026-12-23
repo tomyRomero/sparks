@@ -89,4 +89,6 @@ it("starting over can be taken back", () => {
 it("reads back from the browser as it was kept", () => {
   const state = run({ type: "think", idea: "a bus" }, drafted);
   expect(fromDraft({ ...toDraft(state), savedAt: 0 })).toEqual({ ...state, drafts: {} });
+  const over = run(write("Mine"), drafted);
+  expect(fromDraft({ ...toDraft(over), savedAt: 0 })).toEqual({ ...over, drafts: {} });
 });
