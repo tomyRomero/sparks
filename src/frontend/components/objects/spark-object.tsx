@@ -33,6 +33,18 @@ const usualSizes: Record<ObjectSize, string> = {
   close: "(min-width: 47.5rem) 330px, 50vw",
 };
 
+/** Those that stand on the feed's ground rather than fill it (spark-object.module.css). */
+const feedSizes: Partial<Record<SparkKind, string>> = {
+  movieScript: "(min-width: 37.5rem) 278px, 60vw",
+  bookPlot: "(min-width: 37.5rem) 306px, 63vw",
+  artwork: "(min-width: 37.5rem) 338px, 64vw",
+  joke: "(min-width: 37.5rem) 352px, 68vw",
+};
+
+function usualSizeOf(kind: SparkKind, size: ObjectSize): string {
+  return (size === "feed" && feedSizes[kind]) || usualSizes[size];
+}
+
 type SparkObjectProps = {
   spark: Spark;
   size: ObjectSize;
@@ -48,12 +60,12 @@ type SparkObjectProps = {
 };
 
 /** A spark as the thing it is: a film's poster, a book, a framed picture, a sticky note. */
-export function SparkObject({ size, sizes = usualSizes[size], className, ...props }: SparkObjectProps) {
+export function SparkObject({ size, sizes, className, ...props }: SparkObjectProps) {
   const { spark } = props;
   const small = size === "small" || size === "found";
   // This small, a note with a picture is its picture.
   const kind = small && spark.kind === "regular" && spark.imageUrl ? "photography" : spark.kind;
-  const thing = <Thing {...props} size={size} sizes={sizes} />;
+  const thing = <Thing {...props} size={size} sizes={sizes ?? usualSizeOf(spark.kind, size)} />;
   if (size === "hung" || size === "close")
     return <div className={cn("@container wrap-anywhere", className)}>{thing}</div>;
   return (
