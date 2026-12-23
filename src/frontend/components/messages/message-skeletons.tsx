@@ -2,6 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
+import { FindField } from "@/components/ui/find-field";
+import { EditIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Conversation, OpaquePage } from "@/lib/api/types";
 import { usePresence } from "@/lib/queries/presence";
@@ -26,9 +28,14 @@ export function InboxSkeleton() {
       <p role="status" className="sr-only">
         Loading conversations
       </p>
-      <p className={cn(inboxHeadStyle, "text-title")}>Messages</p>
+      <div className={inboxHeadStyle}>
+        <p className="flex-1 text-title">Messages</p>
+        <span className="-mr-2.5 grid size-control place-items-center wide:mr-0">
+          <EditIcon />
+        </span>
+      </div>
       <div className={inboxFindStyle}>
-        <div className="h-control rounded-full bg-[light-dark(var(--room),var(--say))]" />
+        <FindField label="Search conversations" placeholder="Search conversations" disabled />
       </div>
       <div className={cn(inboxListStyle, "animate-appear")}>
         {rows.map(([name, line], index) => (
