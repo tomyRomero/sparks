@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       >
         Skip to content
       </a>
-      <div className="min-h-dvh wide:grid wide:grid-cols-[var(--spacing-menu)_minmax(0,var(--spacing-page))] wide:justify-center wide:gap-x-13.5 wide:px-8">
+      <div className="min-h-dvh wide:grid wide:grid-cols-[var(--spacing-menu)_minmax(0,var(--spacing-page))] wide:justify-center wide:gap-x-13.5 wide:overflow-x-clip wide:px-8">
         <SideMenu viewer={viewer} />
         {children}
       </div>

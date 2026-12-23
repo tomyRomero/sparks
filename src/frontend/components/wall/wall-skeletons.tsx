@@ -1,0 +1,81 @@
+import { PersonRows } from "@/components/profile/person-row";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { closeStyle, hungStyle, peopleStyle, saidStyle } from "./wall-styles";
+
+/** What's on its way, in the paper everything on a wall is made of. */
+function Shape({ className }: { className: string }) {
+  return <Skeleton className={cn("max-w-full bg-say/75", className)} />;
+}
+
+export function WallHeadSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="grid justify-items-center gap-y-2.25 px-gutter md:grid-cols-[auto_minmax(0,1fr)] md:content-center md:justify-items-start md:gap-x-6.5 md:px-12 md:pt-5.5"
+    >
+      <Shape className="mb-1.75 size-24 rounded-full md:row-span-2 md:mb-0" />
+      <Shape className="h-8.5 w-52.5 md:self-end" />
+      <Shape className="h-4 w-67.5" />
+    </div>
+  );
+}
+
+export function HungSkeleton() {
+  return (
+    <div aria-hidden className={cn(hungStyle, "animate-appear")}>
+      <Shape className="h-93.75 w-62.5" />
+      <Shape className="size-67.5" />
+      <Shape className="h-67.5 w-95" />
+    </div>
+  );
+}
+
+export function CloseSkeleton() {
+  return (
+    <div aria-hidden className={cn(closeStyle, "animate-appear")}>
+      {["aspect-2/3", "aspect-square", "aspect-5/6", "aspect-3/2"].map((shape) => (
+        <Shape key={shape} className={shape} />
+      ))}
+    </div>
+  );
+}
+
+export function CommentsSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div aria-hidden className={cn(saidStyle, "animate-appear")}>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="grid grid-cols-[var(--mini)_minmax(0,1fr)] items-center gap-x-3">
+          <Shape className="aspect-square" />
+          <Shape className="h-4 w-40" />
+          <Shape className="col-start-2 mt-2 h-22 w-72 rounded-bubble" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const rows = [
+  ["w-35", "w-19/25"],
+  ["w-27.5", "w-3/5"],
+  ["w-42.5", "w-21/25"],
+  ["w-30", "w-11/20"],
+  ["w-37.5", "w-7/10"],
+  ["w-25", "w-2/3"],
+];
+
+export function PeopleSkeleton() {
+  return (
+    <PersonRows aria-hidden className={cn(peopleStyle, "animate-appear")}>
+      {rows.map(([name, bio]) => (
+        <li key={name} className="flex items-center gap-2.75">
+          <Shape className="size-11.5 shrink-0 rounded-full wide:size-12.5" />
+          <div className="grid flex-1 gap-2">
+            <Shape className={`h-3.5 ${name}`} />
+            <Shape className={`h-3 ${bio}`} />
+          </div>
+        </li>
+      ))}
+    </PersonRows>
+  );
+}

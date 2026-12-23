@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { FollowWord } from "@/components/posts/spark-end";
+import { FollowWord } from "@/components/posts/follow";
 import { api } from "@/lib/api/client";
 import type { Member } from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";

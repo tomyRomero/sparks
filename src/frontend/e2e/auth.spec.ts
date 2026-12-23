@@ -15,7 +15,7 @@ test("a visitor signs up, signs out and signs back in", async ({ page }) => {
   await expect(wall).toBeVisible();
 
   await wall.click();
-  await page.getByRole("link", { name: "Edit profile" }).click();
+  await page.getByRole("link", { name: "Edit wall" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByText("Signed out. See you soon.")).toBeVisible();
   await expect(wall).toBeHidden();

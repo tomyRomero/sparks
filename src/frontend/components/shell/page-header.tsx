@@ -20,7 +20,7 @@ export function PageHeader({ title, back, children }: PageHeaderProps) {
       <div className="max-wide:contents wide:mb-4 wide:grid wide:min-h-18.5 wide:w-[min(var(--spacing-page),100vw-21.5rem)] wide:grid-cols-[minmax(0,1fr)_minmax(300px,var(--spacing-side))] wide:items-center">
         <header className="sticky top-0 z-20 flex min-h-head items-center gap-1 bg-wall pr-gutter max-wide:in-data-scrolled:shadow-[0_1px_0_var(--line)] md:pr-0 wide:relative wide:pr-6">
           {back ? (
-            <BackButton fallback={back} />
+            <BackButton fallback={back} className="ml-0.5 md:-ml-3 wide:absolute wide:-left-13 wide:ml-0" />
           ) : (
             // Phones have no side menu, so the mark rides in the head.
             <Link href="/" className="mr-2 ml-gutter rounded-mark md:ml-0 wide:hidden" aria-label="Sparks home">

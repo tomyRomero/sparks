@@ -314,6 +314,17 @@
   color: var(--ink);
 }
 
+/* Somebody's wall, lit from above, with white paper for what's on it that isn't a spark. */
+@utility wall-lit {
+  --wall: light-dark(#e8eaee, #121418);
+  --say: light-dark(#ffffff, #2b303a);
+  /* Around the face of whoever's wall it is. */
+  --frame: light-dark(#ffffff, #f1f2f5);
+  background:
+    radial-gradient(120% 760px at 50% -80px, light-dark(#f4f5f7, #23262d), transparent 70%) no-repeat,
+    var(--wall);
+}
+
 /* The talk beside a thing, on a paler version of its ground. */
 @utility beside {
   --say: light-dark(#ffffff, rgb(255 255 255 / 0.13));

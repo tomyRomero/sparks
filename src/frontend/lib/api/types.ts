@@ -66,6 +66,9 @@ export type Comment = {
   likedByMe: boolean;
 };
 
+/** A comment in its writer's list, with the spark it's on. */
+export type ProfileComment = Comment & { post: SharedSpark };
+
 export type LikeState = { liked: boolean; likeCount: number };
 
 /** A page of a list ordered by id; pass nextCursor back as `cursor`. */

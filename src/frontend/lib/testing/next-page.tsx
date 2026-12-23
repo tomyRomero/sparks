@@ -37,19 +37,29 @@ const router = {
   push: (href: string) => window.history.pushState(null, "", href),
   replace: (href: string) => window.history.replaceState(null, "", href),
   back: () => window.history.back(),
+  refresh: () => {},
 };
 
 export const usePathname = () => useSyncExternalStore(subscribe, () => window.location.pathname);
 export const useSearchParams = () => new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search));
 export const useSelectedLayoutSegments = () => [page.layout];
 
-export default function TestLink({ onNavigate, prefetch, children, ...props }: React.ComponentProps<typeof Link>) {
+export default function TestLink({
+  onNavigate,
+  onClick,
+  prefetch,
+  children,
+  ...props
+}: React.ComponentProps<typeof Link>) {
   return (
     <a
       {...props}
       href={String(props.href)}
       data-prefetch={prefetch}
-      onClick={(event) => onNavigate?.({ preventDefault: () => event.preventDefault() })}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) onNavigate?.({ preventDefault: () => event.preventDefault() });
+      }}
     >
       {children}
     </a>
