@@ -72,7 +72,7 @@ export function PostDetail({ initial, viewer }: { initial: Post; viewer: Current
         </div>
         {post.aiPrompt && <AiChip />}
         <KindChip kind={post.kind} />
-        {mine && !editing && (
+        {mine && (
           <ItemMenu label="Spark options" onEdit={() => setEditing(true)} onDelete={() => setConfirmingDelete(true)} />
         )}
       </header>

@@ -95,7 +95,7 @@ export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded =
               </IntentLink>
               {comment.editedAt && <span className="label-mono">· edited</span>}
             </p>
-            {mine && !editing && (
+            {mine && (
               <ItemMenu
                 // Hangs into the margin so it doesn't push the text down.
                 className="-my-1.5 -mr-1.5"
@@ -133,7 +133,7 @@ export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded =
             {viewer && (
               <button
                 type="button"
-                onClick={() => setReplying((open) => !open)}
+                onClick={() => setReplying(true)}
                 aria-expanded={replying}
                 className="rounded-md px-2 py-1 font-mono text-[11px] text-muted transition-colors hover:bg-brand/10 hover:text-brand"
               >

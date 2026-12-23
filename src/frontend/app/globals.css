@@ -114,6 +114,11 @@
     outline-offset: 2px;
   }
 
+  /* Focused by a script to say where the reader is, not to be used. */
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
   /* Tailwind 4 leaves buttons with the default arrow. */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
