@@ -94,6 +94,7 @@ jobs:
       Storage__Provider: Local
       Ai__TextProvider: Sample
       Ai__ImageProvider: Sample
+      Demo__SignIn: true
       API_URL: http://localhost:5100
       SITE_URL: http://localhost:3100
     steps:

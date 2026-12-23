@@ -20,6 +20,7 @@ public static class AuthServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddOptions<AccountLockoutOptions>().BindConfiguration(AccountLockoutOptions.SectionName);
+        services.AddOptions<DemoOptions>().BindConfiguration(DemoOptions.SectionName);
 
         services.AddSingleton<TokenService>();
         services.AddSingleton<AuthCookies>();

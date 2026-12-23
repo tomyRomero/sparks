@@ -241,7 +241,7 @@ Then clone the repository: `git clone https://github.com/tomyRomero/sparks`
 4. Run `dotnet run --project src/backend/Sparks.Api`. The API listens on port 5100 and applies migrations on startup.
 5. In a second terminal, run `cd src/frontend && npm ci && npm run dev`. The web app is then on http://localhost:3100.
 
-To use the demo data, sign in as `nova_reyes` with the password stored as `Seed:Password` (see `dotnet user-secrets list --project src/backend/Sparks.Api`). Every demo member shares that password. Password-reset emails are printed to the API's console.
+To use the demo data, press "Try the demo" on the home page, which signs you in as `nova_reyes`. The button only shows where `Demo:SignIn` is on, as `launchSettings.json` sets it for you. To be someone else, sign in with their username and the password stored as `Seed:Password` (see `dotnet user-secrets list --project src/backend/Sparks.Api`), which every demo member shares. Password-reset emails are printed to the API's console.
 
 ### Images
 
@@ -434,4 +434,4 @@ Released under the [MIT License](LICENSE).
 
 - [Google Gemini](https://ai.google.dev/) for drafts, and [FLUX.1 schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) on [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) for pictures and the demo members' portraits.
 - [Lucide](https://lucide.dev/) for the icons, and [Radix UI](https://www.radix-ui.com/) for menus and dialogs.
-- [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans), [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque), [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono), [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) and [Agbalumo](https://fonts.google.com/specimen/Agbalumo) from Google Fonts.
+- [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans), [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque), [Newsreader](https://fonts.google.com/specimen/Newsreader), [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) and [Agbalumo](https://fonts.google.com/specimen/Agbalumo) from Google Fonts.

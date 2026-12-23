@@ -92,6 +92,29 @@ public sealed class AuthController(
         }
     }
 
+    /// <summary>Whether this copy of Sparks lets a visitor try the demo.</summary>
+    [HttpGet("demo")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Passive)]
+    [ProducesResponseType<DemoResponse>(StatusCodes.Status200OK)]
+    public async Task<DemoResponse> Demo(CancellationToken ct) => new(await auth.HasDemoAsync(ct));
+
+    /// <summary>Signs a visitor in as the main demo member. Off unless the setting <c>Demo:SignIn</c> turns it on.</summary>
+    [HttpPost("demo")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
+    [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> TryDemo(CancellationToken ct)
+    {
+        if (await auth.SignInToDemoAsync(ClientInfo.From(HttpContext), ct) is not { } signedIn)
+        {
+            return this.CodedProblem(StatusCodes.Status404NotFound, "NO_DEMO", "There's no demo to try here.");
+        }
+
+        cookies.Write(Response, signedIn);
+        return Ok(CurrentUserResponse.From(signedIn.User));
+    }
+
     [HttpPost("refresh")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Passive)]

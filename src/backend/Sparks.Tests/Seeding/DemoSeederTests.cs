@@ -1,8 +1,11 @@
+using System.Net;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sparks.Api.Activity.Models;
+using Sparks.Api.Auth.Models;
+using Sparks.Api.Auth.Services;
 using Sparks.Api.Chat.Models;
 using Sparks.Api.Common.Models;
 using Sparks.Api.Posts.Data;
@@ -16,6 +19,8 @@ namespace Sparks.Tests.Seeding;
 /// <summary>The demo data: seeded once, through the real services, ready to sign in to.</summary>
 public sealed class DemoSeederTests(SparksApiFactory factory)
 {
+    private const string DemoPath = "/api/v1/auth/demo";
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -70,6 +75,30 @@ public sealed class DemoSeederTests(SparksApiFactory factory)
             var file = await visitor.GetAsync(picture.ImageUrl, Ct);
             file.Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
         }
+    }
+
+    [Fact]
+    public async Task A_visitor_can_try_the_demo_only_where_its_turned_on_and_seeded()
+    {
+        await using var api = (await factory.WithDatabaseAsync("SparksDemo", Ct))
+            .WithWebHostBuilder(builder => builder.UseSetting($"{DemoOptions.SectionName}:{nameof(DemoOptions.SignIn)}", "true"));
+        var visitor = api.CreateClient();
+
+        // Turned on, but there's nobody to be yet.
+        (await visitor.GetJsonAsync<DemoResponse>(DemoPath, Ct)).Available.Should().BeFalse();
+        (await visitor.PostAsync(DemoPath, content: null, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        await SeedAsync(api);
+        (await visitor.GetJsonAsync<DemoResponse>(DemoPath, Ct)).Available.Should().BeTrue();
+        var signedIn = await visitor.PostAsync(DemoPath, content: null, Ct);
+        signedIn.EnsureSuccessStatusCode();
+        (await signedIn.ReadAsync<CurrentUserResponse>(Ct)).Username.Should().Be(DemoSeeder.MainUsername);
+        (await visitor.GetJsonAsync<CurrentUserResponse>("/api/v1/auth/me", Ct)).Username.Should().Be(DemoSeeder.MainUsername);
+
+        // The same database with the setting left alone.
+        await using var off = await factory.WithDatabaseAsync("SparksDemo", Ct);
+        (await off.CreateClient().GetJsonAsync<DemoResponse>(DemoPath, Ct)).Available.Should().BeFalse();
+        (await off.CreateClient().PostAsync(DemoPath, content: null, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     private static Task<ProfileResponse> ProfileAsync(HttpClient client) =>

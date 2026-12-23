@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Sparks.Api.Auth.Data;
 using Sparks.Api.Auth.Models;
 using Sparks.Api.Common.Data;
+using Sparks.Api.Seeding;
 using Sparks.Api.Users.Data;
 
 namespace Sparks.Api.Auth.Services;
@@ -17,6 +18,7 @@ public sealed class AuthService(
     IAccountLockout lockout,
     EndedSessions endedSessions,
     IOptions<JwtOptions> jwtOptions,
+    IOptions<DemoOptions> demoOptions,
     TimeProvider time,
     ILogger<AuthService> logger)
 {
@@ -112,6 +114,16 @@ public sealed class AuthService(
         lockout.Clear(lockoutKey);
         return await StartSessionAsync(account!, client, ct);
     }
+
+    /// <summary>Whether <see cref="SignInToDemoAsync"/> would work: it's turned on and the demo is seeded.</summary>
+    public async Task<bool> HasDemoAsync(CancellationToken ct) =>
+        demoOptions.Value.SignIn && await DemoMember().AnyAsync(ct);
+
+    /// <summary>Signs in as the main demo member without a password; null when there's no demo to try.</summary>
+    public async Task<SignedIn?> SignInToDemoAsync(ClientInfo client, CancellationToken ct) =>
+        demoOptions.Value.SignIn && await DemoMember().SingleOrDefaultAsync(ct) is { } member
+            ? await StartSessionAsync(member, client, ct)
+            : null;
 
     /// <summary>
     /// Rotates the refresh token. One of several concurrent refreshes wins; an
@@ -237,6 +249,10 @@ public sealed class AuthService(
     }
 
     /// <summary>Creates a session with its first refresh token, and the access token for it.</summary>
+    // By its address too, so an ordinary account that happens to have the name is never handed out.
+    private IQueryable<UserEntity> DemoMember() =>
+        db.Users.Where(user => user.Username == DemoSeeder.MainUsername && user.Email == DemoSeeder.MainEmail);
+
     private async Task<SignedIn> StartSessionAsync(UserEntity account, ClientInfo client, CancellationToken ct)
     {
         var now = time.GetUtcNow().UtcDateTime;
