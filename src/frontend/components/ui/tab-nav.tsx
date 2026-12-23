@@ -1,9 +1,8 @@
 import Link from "next/link";
+import { shortCount } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 export type Tab = { href: string; label: string; current: boolean; count?: number };
-
-const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 /** The row tabs stand in, on a hairline the current one's underline covers. Wide rows scroll under a finger. */
 export const tabRowStyle =
@@ -17,14 +16,16 @@ export function tabStyle(current: boolean) {
   );
 }
 
-/** How many a tab holds, shortened past a thousand ("1.2K"). */
+/** How many a tab holds. */
 export function TabCount({ count }: { count: number }) {
-  return <span className="text-label font-medium text-soft">{compact.format(count)}</span>;
+  return <span className="text-label font-medium text-soft">{shortCount(count)}</span>;
 }
 
-export function TabNav({ label, tabs }: { label: string; tabs: Tab[] }) {
+type TabNavProps = { label: string; tabs: Tab[]; className?: string };
+
+export function TabNav({ label, tabs, className }: TabNavProps) {
   return (
-    <nav aria-label={label} className="mb-2 wide:mb-3">
+    <nav aria-label={label} className={cn("mb-2 wide:mb-3", className)}>
       <ul className={tabRowStyle}>
         {tabs.map((tab) => (
           <li key={tab.href}>

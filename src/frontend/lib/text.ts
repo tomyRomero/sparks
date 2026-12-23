@@ -1,3 +1,8 @@
+/** What to call someone in a sentence. */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0];
+}
+
 /** The text on one line, cut at a word with an ellipsis past `max`. */
 export function excerpt(text: string, max: number): string {
   const line = text.replace(/\s+/g, " ").trim();
@@ -22,4 +27,11 @@ export function matchParts(text: string, term: string): TextPart[] {
     .split(pattern)
     .map((part, index) => ({ text: part, match: index % 2 === 1 }))
     .filter((part) => part.text !== "");
+}
+
+const counts = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
+/** A count, shortened past a thousand: "1.2K". */
+export function shortCount(count: number): string {
+  return counts.format(count);
 }

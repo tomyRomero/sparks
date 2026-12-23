@@ -2,6 +2,7 @@ import { Marked } from "@/components/search/highlight";
 import { BoltIcon } from "@/components/ui/icons";
 import type { Post, UserSummary } from "@/lib/api/types";
 import { besideText, shorten, splitSpark } from "@/lib/spark-text";
+import { firstName } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { SparkLink } from "./spark-link";
 
@@ -48,7 +49,7 @@ export function FeedWords({ post, className }: { post: Post; className?: string 
 }
 
 export function Drafted({ author, className }: { author: UserSummary; className?: string }) {
-  const name = author.displayName.split(" ")[0];
+  const name = firstName(author.displayName);
   return (
     <p className={cn("flex gap-1.5 text-small/[1.42] text-soft", className)}>
       <BoltIcon className="mt-0.75 size-3.75 text-blue" />

@@ -16,6 +16,7 @@ import { updateCachedComment } from "@/lib/queries/cache";
 import { deleteComment } from "@/lib/queries/deletes";
 import { addReply } from "@/lib/queries/talk";
 import { showError } from "@/lib/show-error";
+import { firstName } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { Answers } from "./answers";
 import { Bubble } from "./bubble";
@@ -125,7 +126,7 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
       {open === "reply" && (
         <ReplyField
           label={`Reply to ${author.displayName}`}
-          placeholder={`Reply to ${author.displayName.split(" ")[0]}`}
+          placeholder={`Reply to ${firstName(author.displayName)}`}
           onSend={reply}
           onClose={close}
           className={cn(!answer && "ml-10.5")}
