@@ -1,7 +1,7 @@
 "use client";
 
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import type { UserSummary } from "@/lib/api/types";
+import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Post, UserSummary } from "@/lib/api/types";
 import { useLive } from "./live";
 
 /** Keeps a spark's likes, comments and typing coming while `shown` is near the screen, or while mounted without it. */
@@ -34,31 +34,31 @@ export function useWatchPost(postId: number, shown?: RefObject<HTMLElement | nul
 /** A little longer than the gap between signals (TYPING_SIGNAL_MS), so the dots don't blink. */
 export const TYPING_SHOWN_MS = 5000;
 
-/** Whoever is writing under a spark right now, the latest of them. */
-export function useTypingOnPost(postId: number): UserSummary | null {
+/** Whoever is writing under a spark right now, the latest of them, until what they said takes the dots' place. */
+export function useTypingOnPost({ id: postId, lastComments }: Post): UserSummary | null {
   const on = useLive()?.on;
-  const [writer, setWriter] = useState<UserSummary | null>(null);
+  const [writing, setWriting] = useState<{ member: UserSummary; after: number } | null>(null);
+  const startWriting = useEffectEvent((member: UserSummary) =>
+    setWriting({ member, after: lastComments.at(-1)?.id ?? 0 }),
+  );
   useEffect(() => {
     if (!on) return;
     let quiet: number | undefined;
     const stopTyping = on("PostTyping", (typing) => {
       if (typing.postId !== postId) return;
-      setWriter(typing.member);
+      startWriting(typing.member);
       window.clearTimeout(quiet);
-      quiet = window.setTimeout(() => setWriter(null), TYPING_SHOWN_MS);
-    });
-    // Their words take the dots' place.
-    const stopChanges = on("PostChanged", (change) => {
-      if (change.postId !== postId) return;
-      setWriter((typing) => (change.lastComments.at(-1)?.author.id === typing?.id ? null : typing));
+      quiet = window.setTimeout(() => setWriting(null), TYPING_SHOWN_MS);
     });
     return () => {
       stopTyping();
-      stopChanges();
       window.clearTimeout(quiet);
     };
   }, [on, postId]);
-  return writer;
+
+  if (!writing) return null;
+  const { member, after } = writing;
+  return lastComments.some(({ id, author }) => id > after && author.id === member.id) ? null : member;
 }
 
 /** How often someone's typing is signalled while they type. */

@@ -18,7 +18,7 @@ export function FeedTalk({ post, className }: { post: Post; className?: string }
   const { id, commentCount, lastComments } = post;
   const viewer = useViewer();
   const queryClient = useQueryClient();
-  const typing = useTypingOnPost(id);
+  const typing = useTypingOnPost(post);
   const signalTyping = useSignalTyping(id);
   const list = useRef<HTMLUListElement>(null);
   const words = lastComments.map((comment) => comment.id).join();

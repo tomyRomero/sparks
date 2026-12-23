@@ -18,7 +18,7 @@ type ThreadProps = {
 /** Everything said under a spark, and whoever is about to say more. */
 export function Thread({ post, initial, className }: ThreadProps) {
   const viewer = useViewer();
-  const typing = useTypingOnPost(post.id);
+  const typing = useTypingOnPost(post);
   return (
     <section
       id="comments"
