@@ -114,7 +114,7 @@ type StepProps = {
 
 function Step({ icon, title, hint, done, children }: StepProps) {
   return (
-    <li className="grid min-h-18 grid-cols-[46px_minmax(0,1fr)_auto] items-center gap-x-3 wide:grid-cols-[50px_minmax(0,1fr)] wide:items-start wide:gap-x-3.5">
+    <li className="grid min-h-18 grid-cols-[46px_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 wide:grid-cols-[50px_minmax(0,1fr)] wide:items-start wide:gap-x-3.5 wide:py-0">
       <span
         aria-hidden
         className="grid size-11.5 place-items-center rounded-full bg-say wide:row-span-2 wide:size-12.5 [&_svg]:size-5.75"

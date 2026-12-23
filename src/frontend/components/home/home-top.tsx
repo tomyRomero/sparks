@@ -24,10 +24,13 @@ export function HomeTop() {
             <NavIcon item={activityItem} />
           ) : (
             <>
-              <Link href={signInHref("/")} className="flex h-control items-center px-3 font-semibold whitespace-nowrap">
+              <Link
+                href={signInHref("/")}
+                className="flex h-control items-center px-3 font-semibold whitespace-nowrap max-[350px]:px-2"
+              >
                 Sign in
               </Link>
-              <WayIn className="max-md:mr-2" />
+              <WayIn className="max-[350px]:px-3.5 max-md:mr-2" />
             </>
           )}
         </div>
