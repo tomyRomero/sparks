@@ -6,7 +6,7 @@ import { limits } from "@/lib/limits";
 export type ComposeDraft = {
   withAi: boolean;
   kind: SparkKind;
-  /** The AI idea box. */
+  /** What the AI is asked to make something of. */
   idea: string;
   /** The idea the body was drafted from, if the AI wrote it. */
   draftedFrom: string | null;
@@ -26,8 +26,8 @@ const PREFIX = "sparks:draft:";
  */
 export const DRAFT_IMAGE_KEEP_MS = 20 * 60 * 60 * 1000;
 
-export function hasContent(draft: Pick<ComposeDraft, "body" | "image">): boolean {
-  return draft.body.trim() !== "" || draft.image !== null;
+export function hasContent({ idea, body, image }: Pick<ComposeDraft, "idea" | "body" | "image">): boolean {
+  return idea.trim() !== "" || body.trim() !== "" || image !== null;
 }
 
 /** A stored draft, or null when there's none or it doesn't read as one. */
@@ -78,6 +78,17 @@ export function loadDraft(viewerId: number): ComposeDraft | null {
 export function saveDraft(viewerId: number, draft: ComposeDraft): boolean {
   try {
     window.localStorage.setItem(PREFIX + viewerId, JSON.stringify(draft));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether this browser keeps anything: storage can be blocked. */
+export function canKeepDrafts(): boolean {
+  try {
+    window.localStorage.setItem(`${PREFIX}check`, "");
+    window.localStorage.removeItem(`${PREFIX}check`);
     return true;
   } catch {
     return false;

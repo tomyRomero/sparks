@@ -40,8 +40,9 @@ describe("parseDraft", () => {
 });
 
 describe("hasContent", () => {
-  it("counts words or a picture, not whitespace", () => {
-    expect(hasContent({ body: "  \n", image: null })).toBe(false);
-    expect(hasContent({ body: "", image: draft.image })).toBe(true);
+  it("counts an idea, words or a picture, not whitespace", () => {
+    expect(hasContent({ idea: " ", body: "  \n", image: null })).toBe(false);
+    expect(hasContent({ idea: "a lighthouse", body: "", image: null })).toBe(true);
+    expect(hasContent({ idea: "", body: "", image: draft.image })).toBe(true);
   });
 });

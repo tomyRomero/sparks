@@ -33,6 +33,17 @@ export function splitSpark(kind: SparkKind, body: string): SparkText {
   return { title: null, text: body.trim(), punchline: null };
 }
 
+/** A spark's text in its kind's layout, from its parts: what splitSpark reads back. */
+export function joinSpark(kind: SparkKind, { title, text, punchline }: SparkText): string {
+  const words = text.trim();
+  if (titledKinds.has(kind) && title?.trim()) return `Title: ${oneLine(title)}\n\n${words}`.trim();
+  // A blank line is where a joke turns over, so its setup can't have one.
+  if (kind === "joke" && punchline?.trim()) return `${words.replace(/\n\s*\n/g, "\n")}\n\n${punchline.trim()}`.trim();
+  return words;
+}
+
+const oneLine = (text: string) => text.trim().replace(/\s+/g, " ");
+
 /** What the thing itself is called: its title, or the start of its words. */
 export function sparkTitle(kind: SparkKind, body: string): string {
   const { title, text } = splitSpark(kind, body);

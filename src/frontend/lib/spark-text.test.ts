@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { besideText, haikuLines, printedLines, shorten, sparkPreview, sparkTitle, splitSpark } from "./spark-text";
+import {
+  besideText,
+  haikuLines,
+  joinSpark,
+  printedLines,
+  shorten,
+  sparkPreview,
+  sparkTitle,
+  splitSpark,
+} from "./spark-text";
 
 describe("splitSpark", () => {
   it("lifts the title out of a movie script, book plot or artwork", () => {
@@ -106,5 +115,25 @@ describe("shorten", () => {
     const cut = shorten("lamp ".repeat(100))!;
     expect(cut.length).toBeLessThanOrEqual(280);
     expect(cut).toMatch(/lamp…$/);
+  });
+});
+
+describe("joinSpark", () => {
+  const parts = { title: null, text: "", punchline: null };
+
+  it("writes what splitSpark reads", () => {
+    const film = { title: "Dead Air", text: "A host talks to no one.", punchline: null };
+    expect(splitSpark("movieScript", joinSpark("movieScript", film))).toEqual(film);
+    const joke = { title: null, text: "I keep a lighthouse.", punchline: "It keeps me up." };
+    expect(splitSpark("joke", joinSpark("joke", joke))).toEqual(joke);
+  });
+
+  it("keeps a title to one line and a setup without blank lines", () => {
+    expect(joinSpark("artwork", { ...parts, title: "Last\nVisitor " })).toBe("Title: Last Visitor");
+    expect(joinSpark("joke", { ...parts, text: "One\n\ntwo", punchline: "Three" })).toBe("One\ntwo\n\nThree");
+  });
+
+  it("leaves out what a kind has no place for", () => {
+    expect(joinSpark("quote", { title: "Late", text: " She waits. ", punchline: "Still." })).toBe("She waits.");
   });
 });
