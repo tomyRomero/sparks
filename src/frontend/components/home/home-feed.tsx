@@ -39,13 +39,7 @@ export function HomeFeed({ initialFilter, initial }: HomeFeedProps) {
   const listed = useShownFor(filter, href, query.isPending || stale);
   return (
     <>
-      <ListStatus
-        shownFor={href}
-        loading={!query.data || stale}
-        count={items.length}
-        hasMore={query.hasNextPage}
-        noun={["spark", "sparks"]}
-      />
+      <ListStatus shownFor={href} query={query} noun={["spark", "sparks"]} />
       {query.isPending ? (
         <FeedSkeleton />
       ) : query.isLoadingError ? (

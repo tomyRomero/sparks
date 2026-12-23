@@ -118,13 +118,7 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
         compactOnPhones
         className="mb-4"
       />
-      <ListStatus
-        shownFor={activityPath(filter)}
-        loading={!query.data || query.isPlaceholderData}
-        count={items.length}
-        hasMore={query.hasNextPage}
-        noun={["item", "items"]}
-      />
+      <ListStatus shownFor={activityPath(filter)} query={query} noun={["item", "items"]} />
       <Panel>
         {query.isPending ? (
           <ActivitySkeleton />

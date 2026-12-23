@@ -6,10 +6,17 @@ import { CharacterCount } from "./character-count";
 
 afterEach(cleanup);
 
+/** A list's query with so many items, still loading or not. */
+const found = (count: number, { loading = false, hasMore = false } = {}) => ({
+  data: { pages: [{ items: Array.from({ length: count }) }] },
+  isPlaceholderData: loading,
+  hasNextPage: hasMore,
+});
+
 describe("ListStatus", () => {
   type Shown = { shownFor: string; loading?: boolean; count?: number; hasMore?: boolean };
   const status = ({ shownFor, loading = false, count = 0, hasMore = false }: Shown) => (
-    <ListStatus shownFor={shownFor} loading={loading} count={count} hasMore={hasMore} noun={["spark", "sparks"]} />
+    <ListStatus shownFor={shownFor} query={found(count, { loading, hasMore })} noun={["spark", "sparks"]} />
   );
 
   it("says nothing about the list the page opened with", () => {
@@ -44,9 +51,7 @@ describe("ListStatus for a list the page didn't open with", () => {
       <ListStatus
         isNew
         shownFor="/search?q=tide"
-        loading={loading}
-        count={count}
-        hasMore={false}
+        query={{ ...found(count), data: loading ? undefined : found(count).data }}
         noun={["member", "members"]}
       />
     );

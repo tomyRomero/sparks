@@ -253,14 +253,7 @@ function SparkResults({ q, kinds, initial }: SparkResultsProps) {
   const listed = useShownFor({ q, kinds }, path, query.isPlaceholderData);
   return (
     <>
-      <ListStatus
-        isNew={!initial}
-        shownFor={path}
-        loading={!query.data || query.isPlaceholderData}
-        count={items.length}
-        hasMore={query.hasNextPage}
-        noun={["spark", "sparks"]}
-      />
+      <ListStatus isNew={!initial} shownFor={path} query={query} noun={["spark", "sparks"]} />
       {query.isPending ? (
         <FeedSkeleton />
       ) : query.isLoadingError ? (
@@ -283,14 +276,7 @@ function MemberResults({ q, initial }: { q: string; initial: CursorPage<UserSumm
   const listed = useShownFor(q, q, query.isPlaceholderData);
   return (
     <Panel>
-      <ListStatus
-        isNew={!initial}
-        shownFor={path}
-        loading={!query.data || query.isPlaceholderData}
-        count={items.length}
-        hasMore={query.hasNextPage}
-        noun={["member", "members"]}
-      />
+      <ListStatus isNew={!initial} shownFor={path} query={query} noun={["member", "members"]} />
       {query.isPending ? (
         <MemberListSkeleton />
       ) : query.isLoadingError ? (
