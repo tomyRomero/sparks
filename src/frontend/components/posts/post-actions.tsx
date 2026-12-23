@@ -41,7 +41,7 @@ export function PostActions({ post, plain = false, onTalk, className }: PostActi
       )}
     >
       <LikerFaces post={post} opens={!onTalk} className="mt-(--faces)" />
-      <div className={"mt-(--deeds) -mr-2.25 ml-auto flex"}>
+      <div className="mt-(--deeds) -mr-2.25 ml-auto flex">
         <LikeToggle like={like} />
         {onTalk ? (
           <button type="button" onClick={onTalk} className={actionStyle}>
