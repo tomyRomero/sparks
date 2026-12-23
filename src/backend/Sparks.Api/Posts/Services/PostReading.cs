@@ -19,7 +19,7 @@ internal static class PostReading
     public static async Task<List<PostResponse>> ReadPostsAsync(
         this SparksDbContext db, IQueryable<PostEntity> posts, long? viewerId, CancellationToken ct)
     {
-        var read = await posts.Select(ToResponse(viewerId)).ToListAsync(ct);
+        var read = await posts.Select(ToResponse(db, viewerId)).ToListAsync(ct);
         if (read.Count == 0)
         {
             return read;
@@ -51,7 +51,8 @@ internal static class PostReading
             .ToDictionaryAsync(post => post.Id, ct);
 
     /// <summary>A post with its counts, computed in SQL.</summary>
-    private static Expression<Func<PostEntity, PostResponse>> ToResponse(long? viewerId) => post => new PostResponse(
+    private static Expression<Func<PostEntity, PostResponse>> ToResponse(
+        SparksDbContext db, long? viewerId) => post => new PostResponse(
         post.Id,
         post.Kind,
         post.Body,
@@ -59,7 +60,12 @@ internal static class PostReading
         post.AiPrompt,
         post.CreatedAt,
         post.EditedAt,
-        new UserSummary(post.Author.Id, post.Author.Username, post.Author.DisplayName, FileUrls.Of(post.Author.AvatarKey)),
+        new PostAuthor(
+            post.Author.Id,
+            post.Author.Username,
+            post.Author.DisplayName,
+            FileUrls.Of(post.Author.AvatarKey),
+            viewerId != null && db.Follows.Any(follow => follow.FollowerId == viewerId && follow.FolloweeId == post.AuthorId)),
         post.Likes.Count,
         post.Comments.Count,
         viewerId != null && post.Likes.Any(like => like.UserId == viewerId),

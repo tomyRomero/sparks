@@ -136,6 +136,24 @@ public sealed class FollowTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task A_spark_says_whether_I_follow_its_author()
+    {
+        var (me, _) = await factory.SignedInClientAsync(Ct);
+        var (author, they) = await factory.SignedInClientAsync(Ct);
+        var spark = await author.CreatePostAsync("Follow me", Ct);
+
+        (await AuthorAsync(me)).FollowedByMe.Should().BeFalse();
+        await FollowAsync(me, they.Username);
+
+        (await AuthorAsync(me)).FollowedByMe.Should().BeTrue();
+        (await AuthorAsync(author)).FollowedByMe.Should().BeFalse();
+        (await AuthorAsync(factory.CreateClient())).FollowedByMe.Should().BeFalse();
+
+        async Task<PostAuthor> AuthorAsync(HttpClient viewer) =>
+            (await viewer.GetJsonAsync<PostResponse>($"/api/v1/posts/{spark.Id}", Ct)).Author;
+    }
+
+    [Fact]
     public async Task Suggestions_are_members_with_sparks_I_dont_follow_yet()
     {
         var (me, myself) = await factory.SignedInClientAsync(Ct);

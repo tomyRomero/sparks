@@ -18,7 +18,7 @@ public sealed record PostResponse(
     string? AiPrompt,
     DateTime CreatedAt,
     DateTime? EditedAt,
-    UserSummary Author,
+    PostAuthor Author,
     int LikeCount,
     int CommentCount,
     bool LikedByMe,
@@ -28,6 +28,11 @@ public sealed record PostResponse(
     public const int LikersShown = 5;
     public const int CommentsShown = 3;
 }
+
+/// <summary>Who wrote a spark, and whether to offer following them.</summary>
+/// <param name="AvatarUrl">The profile picture's path under the API; null when there's none.</param>
+/// <param name="FollowedByMe">Whether the viewer follows them; always false for guests and on the viewer's own sparks.</param>
+public sealed record PostAuthor(long Id, string Username, string DisplayName, string? AvatarUrl, bool FollowedByMe);
 
 /// <summary>A comment shown under a spark in a list: who said it, and the start of what they said.</summary>
 /// <param name="Body">Up to <see cref="ExcerptLength"/> characters of it.</param>
