@@ -271,6 +271,41 @@
   padding: 0 7.4cqw;
 }
 
+/* What a search found: small on a phone, a card on a computer. */
+@media (width >= 73.75rem) {
+  .found {
+    aspect-ratio: 4 / 3.2;
+    border-radius: var(--radius-ground);
+    --shadow-thing:
+      0 1px 1px rgb(20 24 34 / 0.12), 0 3px 6px rgb(20 24 34 / 0.12), 0 14px 20px -10px rgb(20 24 34 / 0.45);
+  }
+
+  .found .movieScript {
+    --width: 45%;
+  }
+
+  .found .bookPlot {
+    --width: 52%;
+  }
+
+  .found .artwork {
+    --width: 53%;
+  }
+
+  .found .joke {
+    --width: 55%;
+  }
+
+  .found .regular {
+    --width: 64%;
+  }
+
+  .found .aphorism > * {
+    --measure: 70cqw;
+    padding: 0 15cqw;
+  }
+}
+
 /* On somebody's wall, with nothing behind it but the wall. */
 .hangs {
   width: var(--phone);

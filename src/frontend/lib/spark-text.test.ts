@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  foundWords,
   besideText,
   haikuLines,
   joinSpark,
@@ -69,6 +70,32 @@ describe("sparkPreview", () => {
   it("prefers the title and never gives away a punchline", () => {
     expect(sparkPreview("movieScript", "Title: The Last Signal\n\nA long logline.", 40)).toBe("The Last Signal");
     expect(sparkPreview("joke", "Setup line.\n\nThe punchline.", 40)).toBe("Setup line.");
+  });
+});
+
+describe("foundWords", () => {
+  const clock = {
+    kind: "artwork" as const,
+    body: "Title: Tide Clock\n\nA kitchen clock half-sunk in the sea at dawn.",
+    aiPrompt: "time slowing down",
+  };
+
+  it("shows the words that matched: the idea, the title, then the text", () => {
+    expect(foundWords(clock, "time")).toBe("Time slowing down");
+    expect(foundWords(clock, "clock")).toBe("Tide Clock");
+    expect(foundWords(clock, "kitchen")).toBe("A kitchen clock half-sunk in the sea at dawn.");
+  });
+
+  it("falls back to what the spark is called when its author matched", () => {
+    expect(foundWords(clock, "kenji")).toBe("Tide Clock");
+    expect(foundWords({ kind: "regular", body: "Low tide at five.", aiPrompt: null }, "kenji")).toBe(
+      "Low tide at five.",
+    );
+  });
+
+  it("never gives a joke's punchline away", () => {
+    const joke = { kind: "joke" as const, body: "Why did the tide leave?\n\nIt had a wave to catch.", aiPrompt: null };
+    expect(foundWords(joke, "wave")).toBe("Why did the tide leave?");
   });
 });
 

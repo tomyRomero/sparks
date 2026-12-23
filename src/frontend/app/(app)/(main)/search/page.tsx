@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { SearchView } from "@/components/search/search-view";
-import { PageHeader } from "@/components/shell/page-header";
 import { serverGet } from "@/lib/api/server";
 import type { CursorPage, Post, SearchCounts, UserSummary } from "@/lib/api/types";
 import { memberSearchPath, readSearch, searchHref, sparkSearchPath } from "@/lib/search";
@@ -24,9 +23,6 @@ export default async function SearchPage({ searchParams }: SearchProps) {
   // Typing changes the URL without coming back here; a link to another
   // search does, and starts the view again under its own key.
   return (
-    <>
-      <PageHeader title="Search" />
-      <SearchView key={searchHref(search)} initialSearch={search} sparks={sparks} members={members} counts={counts} />
-    </>
+    <SearchView key={searchHref(search)} initialSearch={search} sparks={sparks} members={members} counts={counts} />
   );
 }

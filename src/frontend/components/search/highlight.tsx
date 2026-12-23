@@ -17,7 +17,7 @@ export function Marked({ text }: { text: string }) {
   return matchParts(text, term).map((part, index) =>
     part.match ? (
       // The mark stays light in both themes, so its words stay dark.
-      <mark key={index} className="rounded-[3px] bg-mark [box-decoration-break:clone] text-print">
+      <mark key={index} className="rounded-[4px] bg-mark [box-decoration-break:clone] text-print">
         {part.text}
       </mark>
     ) : (

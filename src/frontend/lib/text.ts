@@ -13,6 +13,15 @@ export function excerpt(text: string, max: number): string {
   return `${(lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
+/** The same, from a little before the first place a term appears when the start would leave it out. */
+export function excerptAround(text: string, term: string, max: number): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  const [before, found] = matchParts(line, term);
+  if (!found || before.match || before.text.length + found.text.length < max) return excerpt(line, max);
+  const from = line.indexOf(" ", before.text.length - max / 3) + 1;
+  return `…${excerpt(line.slice(Math.min(from || before.text.length, before.text.length)), max - 1)}`;
+}
+
 export type TextPart = { text: string; match: boolean };
 
 /**

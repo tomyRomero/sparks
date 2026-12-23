@@ -1,22 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function MemberListSkeleton({ count = 5 }: { count?: number }) {
-  const names = ["w-32", "w-24", "w-40", "w-28", "w-36"];
-  return (
-    <div>
-      {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
-          <Skeleton className="size-11 shrink-0 rounded-full" />
-          <div className="grid flex-1 gap-2">
-            <Skeleton className={`h-4 ${names[index % names.length]}`} />
-            <Skeleton className="h-3 w-20" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function ProfileFormSkeleton() {
   return (
     <div className="grid gap-8 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-6">

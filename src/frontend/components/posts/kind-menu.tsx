@@ -2,9 +2,8 @@
 
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { KindSign } from "@/components/objects/kind-sign";
-import { chipStyle } from "@/components/ui/chip";
 import { DownIcon } from "@/components/ui/icons";
-import { MenuContent, MenuLabel } from "@/components/ui/menu";
+import { MenuContent, MenuItem, MenuLabel } from "@/components/ui/menu";
 import type { SparkKind } from "@/lib/api/types";
 import { toggleKind } from "@/lib/feed";
 import { kindInfo, kinds } from "@/lib/kinds";
@@ -13,6 +12,10 @@ type KindChoice = {
   selected: SparkKind[];
   onChange: (kinds: SparkKind[]) => void;
 };
+
+/** What opens a menu of what a list shows, at the end of the row of its tabs. */
+export const showTriggerStyle =
+  "relative ml-auto flex h-12 items-center gap-1.5 pl-3 text-base font-semibold text-soft hover:text-ink";
 
 /** The one kind chosen, or how many; null when it's all of them. */
 export function kindSummary(selected: SparkKind[]): string | null {
@@ -25,12 +28,17 @@ export function KindMenu({ selected, onChange }: KindChoice) {
   const summary = kindSummary(selected) ?? "All kinds";
   return (
     <Menu.Root>
-      <Menu.Trigger className={chipStyle(selected.length > 0)} aria-label={`Kinds: ${summary}`}>
+      <Menu.Trigger className={showTriggerStyle} aria-label={`Kinds: ${summary}`}>
         {summary}
-        <DownIcon className="-me-1" />
+        <DownIcon className="size-4.5" />
       </Menu.Trigger>
-      <MenuContent align="start" className="md:w-100 md:px-5 md:py-4">
+      <MenuContent className="md:w-100 md:px-5 md:py-4">
         <KindRows selected={selected} onChange={onChange} />
+        {selected.length > 0 && (
+          <MenuItem className="text-blue" onSelect={() => onChange([])}>
+            Show all kinds
+          </MenuItem>
+        )}
       </MenuContent>
     </Menu.Root>
   );

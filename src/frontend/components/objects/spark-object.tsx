@@ -14,16 +14,18 @@ import { type Fields, groundOf, type ObjectProps, type Spark } from "./spark";
 import styles from "./spark-object.module.css";
 
 /**
- * How large a spark's object stands: `small` beside its name, in the `feed`,
+ * How large a spark's object stands: `small` beside its name, `found` by a
+ * search (small, or a card on a computer), in the `feed`,
  * `open` with all its words, or a `draft` beside the form it's written in.
  * On a wall it has no ground of its own and is as wide as it's given: `hung`
  * at its kind's width, or `close` in a row of small ones.
  */
-export type ObjectSize = "small" | "feed" | "open" | "draft" | "hung" | "close";
+export type ObjectSize = "small" | "found" | "feed" | "open" | "draft" | "hung" | "close";
 
 /** How wide its picture is at each size, for the browser to choose a file by. */
 const usualSizes: Record<ObjectSize, string> = {
   small: "160px",
+  found: "(min-width: 73.75rem) 320px, 112px",
   feed: "(min-width: 47.5rem) 650px, 100vw",
   open: "(min-width: 55rem) 760px, 100vw",
   draft: "(min-width: 35rem) 520px, 100vw",
@@ -48,21 +50,30 @@ type SparkObjectProps = {
 /** A spark as the thing it is: a film's poster, a book, a framed picture, a sticky note. */
 export function SparkObject({ size, sizes = usualSizes[size], className, ...props }: SparkObjectProps) {
   const { spark } = props;
+  const small = size === "small" || size === "found";
+  // This small, a note with a picture is its picture.
+  const kind = small && spark.kind === "regular" && spark.imageUrl ? "photography" : spark.kind;
   const thing = <Thing {...props} size={size} sizes={sizes} />;
   if (size === "hung" || size === "close")
     return <div className={cn("@container wrap-anywhere", className)}>{thing}</div>;
   return (
     <div
-      className={cn(styles.ground, styles[size], size === "draft" && styles.feed, className)}
+      className={cn(
+        styles.ground,
+        styles[size],
+        size === "draft" && styles.feed,
+        size === "found" && styles.small,
+        className,
+      )}
       style={{ "--ground": groundOf(spark) } as React.CSSProperties}
     >
-      <div className={cn(styles.object, styles[spark.kind])}>{thing}</div>
+      <div className={cn(styles.object, styles[kind])}>{thing}</div>
     </div>
   );
 }
 
 function Thing({ size, turned, ...props }: ObjectProps & { size: ObjectSize; turned?: boolean }) {
-  const small = size === "small";
+  const small = size === "small" || size === "found";
   const hung = size === "hung" || size === "close";
   switch (props.spark.kind) {
     case "movieScript":
@@ -84,8 +95,8 @@ function Thing({ size, turned, ...props }: ObjectProps & { size: ObjectSize; tur
     case "aphorism":
       return <Aphorism {...props} hung={hung} />;
     case "regular":
-      // In a feed and on its own a note is its words, and only its picture is a thing.
-      return props.spark.imageUrl && !small && !hung ? <Photo {...props} /> : <Note {...props} small={small} />;
+      // Off the wall a note is its words, and only its picture is a thing.
+      return props.spark.imageUrl && !hung ? <Photo {...props} /> : <Note {...props} small={small} />;
   }
 }
 

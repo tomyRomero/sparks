@@ -1,5 +1,5 @@
-import type { SparkKind } from "@/lib/api/types";
-import { excerpt } from "@/lib/text";
+import type { Post, SparkKind } from "@/lib/api/types";
+import { excerpt, excerptAround, matchParts } from "@/lib/text";
 
 export type SparkText = {
   /** A first line "Title: ...", for the kinds that have one: scripts, plots and pictures. */
@@ -102,6 +102,14 @@ export function haikuLines(body: string): string[] {
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
+}
+
+/** A spark's words in one line for a search: the ones that matched, and never a joke's punchline. */
+export function foundWords({ kind, body, aiPrompt }: Pick<Post, "kind" | "body" | "aiPrompt">, term: string): string {
+  const { title, text } = splitSpark(kind, body);
+  const idea = aiPrompt && aiPrompt[0].toUpperCase() + aiPrompt.slice(1);
+  const matching = [idea, title, text].find((words) => words && matchParts(words, term).some(({ match }) => match));
+  return excerptAround(matching || title || text, term, 88);
 }
 
 /** One-line preview: the title if any, never a joke's punchline. */

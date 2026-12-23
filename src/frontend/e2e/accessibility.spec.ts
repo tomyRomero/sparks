@@ -53,6 +53,7 @@ const guestPages: Record<string, string> = {
   "sign in": "/sign-in",
   "sign up": "/sign-up",
   search: "/search?q=spark",
+  "empty search": "/search",
 };
 
 const memberPages: Record<string, (member: Member) => string> = {

@@ -5,7 +5,7 @@ import { DownIcon } from "@/components/ui/icons";
 import { MenuContent, MenuItem, MenuLabel, menuRowStyle, MenuTick } from "@/components/ui/menu";
 import type { FeedFilter, FeedSort } from "@/lib/feed";
 import { cn } from "@/lib/utils";
-import { KindRows, kindSummary } from "./kind-menu";
+import { KindRows, kindSummary, showTriggerStyle } from "./kind-menu";
 
 const orders: { sort: FeedSort; label: string; short: string }[] = [
   { sort: "top", label: "Top this week", short: "Top" },
@@ -24,10 +24,7 @@ export function ShowMenu({ filter, onChange }: ShowMenuProps) {
   const stay = (event: Event) => event.preventDefault();
   return (
     <Menu.Root>
-      <Menu.Trigger
-        aria-label={`What to show: ${showing}`}
-        className="relative ml-auto flex h-12 items-center gap-1.5 pl-3 text-base font-semibold text-soft hover:text-ink"
-      >
+      <Menu.Trigger aria-label={`What to show: ${showing}`} className={showTriggerStyle}>
         {showing}
         <DownIcon className="size-4.5" />
       </Menu.Trigger>
