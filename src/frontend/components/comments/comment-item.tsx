@@ -78,8 +78,8 @@ export function CommentItem({ comment, authorId, answer = false, arriving = fals
   const deeds = (
     <div
       className={cn(
-        "flex flex-wrap items-center pt-px pb-0.75 pl-3.75 text-tiny text-soft",
-        mine ? "justify-end pr-1.75" : "pr-3.75",
+        "flex flex-wrap items-center pt-px pb-0.75 text-tiny text-soft",
+        mine ? "justify-end pr-1.75" : "px-3.75",
       )}
     >
       <IntentLink href={`/c/${id}`} className="mr-2 hover:text-ink">

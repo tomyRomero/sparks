@@ -66,7 +66,7 @@ export function EditForm({ label, words, maxLength, onSave, onCancel, className 
             event.currentTarget.form?.requestSubmit();
           }
         }}
-        className="field-sizing-content w-full resize-none scroll-mb-32 rounded-bubble bg-wall px-4 py-2.5 text-base/[1.36] shadow-[inset_0_0_0_2.5px_var(--blue)] outline-none aria-invalid:shadow-[inset_0_0_0_2px_var(--like)]"
+        className="field-sizing-content w-full resize-none scroll-mb-36 rounded-bubble bg-wall px-4 py-2.5 text-base/[1.36] shadow-[inset_0_0_0_2.5px_var(--blue)] outline-none aria-invalid:shadow-[inset_0_0_0_2px_var(--like)]"
       />
       <div className="flex items-center gap-4.5">
         {error && (
