@@ -17,16 +17,18 @@ vi.mock("next/navigation", () => ({
 /** The live connection, with the API's end of it in the test's hands. */
 const hub = vi.hoisted(() => ({
   handlers: new Map<string, (payload: unknown) => void>(),
+  reconnecting: () => {},
   reconnected: () => {},
+  closed: () => {},
   start: async () => {},
 }));
 vi.mock("@microsoft/signalr", () => {
   const connection = {
     state: "Connected",
     on: (event: string, handler: (payload: unknown) => void) => hub.handlers.set(event, handler),
-    onreconnecting: () => {},
+    onreconnecting: (handler: () => void) => (hub.reconnecting = handler),
     onreconnected: (handler: () => void) => (hub.reconnected = handler),
-    onclose: () => {},
+    onclose: (handler: () => void) => (hub.closed = handler),
     start: () => hub.start(),
     stop: async () => {},
     send: async () => {},
@@ -110,6 +112,19 @@ describe("an open spark", () => {
     expect(calls.filter((call) => call === "GET /posts/7")).toHaveLength(1);
   });
 
+  it("doesn't fetch its comments again for a like", async () => {
+    queryClient.setQueryData(queryKeys.post(7), samplePost());
+    queryClient.setQueryData(queryKeys.thread(7), pages(sampleComment()));
+    const calls = stubApi({ "GET /posts/7": samplePost({ likeCount: 4 }) });
+
+    await open(<SparkPage />);
+    calls.length = 0;
+    await push("ActivityReceived", { ...notice, kind: "postLike", commentId: null });
+
+    await waitFor(() => expect(queryClient.getQueryData<Post>(queryKeys.post(7))?.likeCount).toBe(4));
+    expect(calls).not.toContain("GET /posts/7/comments");
+  });
+
   it("isn't fetched when nothing shows it", async () => {
     const calls = stubApi({ "GET /posts/7": samplePost() });
     await open();
@@ -150,34 +165,75 @@ it("tells only those who ask that it's connected", async () => {
 });
 
 describe("connecting", () => {
-  const { unreadActivity, activityList, presenceAround, inbox, messages } = queryKeys;
   const none = { items: [], nextCursor: null };
-  const shown = [
-    { key: unreadActivity, path: "/activity/unread-count" },
-    { key: activityList(undefined), path: "/activity" },
-    { key: presenceAround, path: "/presence/around" },
-    { key: inbox, path: "/conversations" },
-    { key: messages(4), path: "/conversations/4/messages" },
+  /** What a message could have changed since the page was rendered. */
+  const messages = [
+    { key: queryKeys.inbox, path: "/conversations" },
+    { key: queryKeys.messages(4), path: "/conversations/4/messages" },
+    { key: queryKeys.unreadMessages, path: "/conversations/unread-count" },
   ];
+  const everything = [
+    ...messages,
+    { key: queryKeys.unreadActivity, path: "/activity/unread-count" },
+    { key: queryKeys.activityList(undefined), path: "/activity" },
+    { key: queryKeys.presenceAround, path: "/presence/around" },
+    { key: queryKeys.post(7), path: "/posts/7" },
+    { key: queryKeys.thread(7), path: "/posts/7/comments" },
+    { key: queryKeys.suggestions, path: "/users/me/suggestions" },
+  ];
+  const reads = (list: { path: string }[]) => list.map(({ path }) => `GET ${path}`).toSorted();
 
   function Everything() {
-    for (const { key, path } of shown) {
+    for (const { key, path } of everything) {
       // eslint-disable-next-line react-hooks/rules-of-hooks -- the list never changes
       useQuery({ queryKey: key, queryFn: () => api(path) });
     }
-    return null;
+    return <Status />;
   }
 
-  it("asks again only for messages the first time, and for everything after a gap", async () => {
-    for (const { key } of shown) queryClient.setQueryData(key, none);
-    const calls = stubApi(Object.fromEntries(shown.map(({ path }) => [`GET ${path}`, none])));
+  function Status() {
+    return useLiveConnected() ? "Connected" : "Connecting";
+  }
 
+  let calls: string[];
+  beforeEach(() => {
+    for (const { key } of everything) queryClient.setQueryData(key, none);
+    calls = stubApi(Object.fromEntries(everything.map(({ path }) => [`GET ${path}`, none])));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("asks again only for messages the first time, and for everything after a gap", async () => {
     await open(<Everything />);
-    await waitFor(() => expect(calls).toContain("GET /conversations"));
-    expect(calls.toSorted()).toEqual(["GET /conversations", "GET /conversations/4/messages"]);
+    await waitFor(() => expect(calls.toSorted()).toEqual(reads(messages)));
 
     calls.length = 0;
+    act(() => hub.reconnecting());
+    expect(screen.getByText("Connecting")).toBeTruthy();
     await act(async () => hub.reconnected());
-    await waitFor(() => expect(calls.toSorted()).toEqual(shown.map(({ path }) => `GET ${path}`).toSorted()));
+    expect(screen.getByText("Connected")).toBeTruthy();
+    await waitFor(() => expect(calls.toSorted()).toEqual(reads(everything)));
+  });
+
+  it("asks for everything when it took more than one try", async () => {
+    vi.spyOn(hub, "start").mockRejectedValueOnce(new Error("No network"));
+    stubApi({});
+    calls = stubApi({
+      ...Object.fromEntries(everything.map(({ path }) => [`GET ${path}`, none])),
+      "POST /auth/refresh": {},
+    });
+
+    await open(<Everything />);
+    await screen.findByText("Connected", undefined, { timeout: 3000 });
+    await waitFor(() => expect(calls.filter((call) => call.startsWith("GET")).toSorted()).toEqual(reads(everything)));
+  });
+
+  it("starts again when it closes, and catches up", async () => {
+    await open(<Everything />);
+    await waitFor(() => expect(calls.toSorted()).toEqual(reads(messages)));
+
+    calls.length = 0;
+    await act(async () => hub.closed());
+    await screen.findByText("Connected");
+    await waitFor(() => expect(calls.toSorted()).toEqual(reads(everything)));
   });
 });

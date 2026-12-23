@@ -30,7 +30,7 @@ import type {
 import { queryKeys } from "@/lib/queries/keys";
 import { addCachedMessage, markCachedMessagesRead, messagePreview } from "@/lib/queries/messages";
 import { applyPresence, forgetWhosOnline } from "@/lib/queries/presence";
-import { refreshPost } from "@/lib/queries/refresh-post";
+import { refreshPost, refreshTalk } from "@/lib/queries/refresh-post";
 import { applyPostChange } from "@/lib/queries/talk";
 import { excerpt } from "@/lib/text";
 import { watchList } from "./watch-list";
@@ -133,13 +133,15 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
       handlers.current.get(event)?.forEach((handler) => (handler as Handler<E>)(payload));
 
     // Messages could have come since the page was rendered, and anything at all after a gap.
-    const missable = [queryKeys.inbox, queryKeys.allMessages];
+    const missable = [queryKeys.inbox, queryKeys.allMessages, queryKeys.unreadMessages];
     const everything = [
       ...missable,
-      queryKeys.unreadMessages,
       queryKeys.unreadActivity,
       queryKeys.activity,
       queryKeys.presence,
+      queryKeys.openPosts,
+      queryKeys.comments,
+      queryKeys.people,
     ];
     const catchUp = (after: "opening" | "a gap") => {
       for (const queryKey of after === "opening" ? missable : everything) {
@@ -193,8 +195,11 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
       hub.on("ActivityReceived", (notice: ActivityNotice) => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.unreadActivity });
         void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
-        if (notice.postId !== null) void refreshPost(queryClient, notice.postId);
-        else void queryClient.invalidateQueries({ queryKey: queryKeys.people });
+        if (notice.postId === null) void queryClient.invalidateQueries({ queryKey: queryKeys.people });
+        else {
+          void refreshPost(queryClient, notice.postId);
+          if (notice.kind !== "postLike") refreshTalk(queryClient, notice.postId);
+        }
         // The activity page shows it arriving; anywhere else gets a toast.
         // One per spark, comment or follower, so a burst of likes updates one toast.
         if (here.current.pathname !== "/activity") {
@@ -240,11 +245,11 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
         if (stopped) return;
         connection.current = hub;
         await hub.start();
-        attempt = 0;
         status.set(true);
         watched.connect(send);
-        catchUp(opened ? "a gap" : "opening");
+        catchUp(opened || attempt > 0 ? "a gap" : "opening");
         opened = true;
+        attempt = 0;
       } catch {
         if (stopped) return;
         // Over for good (signed out elsewhere, or a password reset), and SessionWatch says so.

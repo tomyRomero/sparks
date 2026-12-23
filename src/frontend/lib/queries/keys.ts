@@ -5,6 +5,8 @@ export const queryKeys = {
   unreadMessages: ["unread", "messages"] as const,
 
   posts: ["posts"] as const,
+  /** Every spark on a page of its own. */
+  openPosts: ["posts", "detail"] as const,
   post: (id: number) => ["posts", "detail", id] as const,
   /** The home feed's filter, or a search's term and kinds. */
   feed: (filter: { kinds?: readonly string[]; sort?: string; pictures?: boolean; following?: boolean; q?: string }) =>
