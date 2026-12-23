@@ -50,12 +50,14 @@ export function sparkTitle(kind: SparkKind, body: string): string {
   return title ?? excerpt(text, 60);
 }
 
-/** The kinds with a title that isn't printed on the thing. */
 const captionedKinds: ReadonlySet<SparkKind> = new Set<SparkKind>(["artwork", "fashion", "photography"]);
 
-/** The title that stands under a thing on a wall, when the thing doesn't show it itself. */
+/** Whether a kind's title stands by the thing: a film and a book carry theirs. */
+export const isCaptioned = (kind: SparkKind) => captionedKinds.has(kind);
+
+/** The title that stands by a thing, when the thing doesn't show it itself. */
 export function caption(kind: SparkKind, body: string): string | null {
-  return captionedKinds.has(kind) ? splitSpark(kind, body).title : null;
+  return isCaptioned(kind) ? splitSpark(kind, body).title : null;
 }
 
 /** The kinds whose words are printed on the thing itself. */

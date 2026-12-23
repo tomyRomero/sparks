@@ -1,7 +1,7 @@
 import { Marked } from "@/components/search/highlight";
 import { BoltIcon } from "@/components/ui/icons";
 import type { Post, UserSummary } from "@/lib/api/types";
-import { besideText, shorten, splitSpark } from "@/lib/spark-text";
+import { besideText, caption, shorten } from "@/lib/spark-text";
 import { firstName } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { SparkLink } from "./spark-link";
@@ -21,14 +21,12 @@ export function IdeaLine({ prompt, className }: { prompt: string; className?: st
 /** The words that stand beside a thing, cut to what a feed has room for. */
 export function FeedWords({ post, className }: { post: Post; className?: string }) {
   const text = besideText(post.kind, post.body);
-  const { title } = splitSpark(post.kind, post.body);
-  // A film and a book carry their titles; the rest say it here.
-  const named = title !== null && post.kind !== "movieScript" && post.kind !== "bookPlot";
-  if (!text && !named) return null;
+  const title = caption(post.kind, post.body);
+  if (!text && !title) return null;
   const cut = shorten(text);
   return (
     <p className={cn("text-pretty wrap-anywhere whitespace-pre-line", className)}>
-      {named && (
+      {title && (
         <>
           <b className="font-bold text-ink">
             <Marked text={/[.!?]$/.test(title) ? title : `${title}.`} />

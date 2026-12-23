@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CloseIcon } from "@/components/ui/icons";
 import { Writable } from "@/components/ui/writable";
 import type { CurrentUser } from "@/lib/api/types";
-import type { SparkText } from "@/lib/spark-text";
+import { isCaptioned, type SparkText } from "@/lib/spark-text";
 import { cn } from "@/lib/utils";
 import { fieldsOn, noteField, storyField, titleField } from "./draft-fields";
 import type { SparkInProgress } from "./use-composer";
@@ -97,7 +97,7 @@ function Caption({ spark: { kind, words, poured }, write }: CaptionProps) {
   const story = storyField(kind, words, write);
   if (!story) return null;
   const style = "text-body text-soft text-pretty wrap-anywhere whitespace-pre-wrap";
-  const named = kind !== "movieScript" && kind !== "bookPlot";
+  const named = isCaptioned(kind);
   if (poured !== null) {
     return (
       <p className={cn("mt-1.5", style)}>

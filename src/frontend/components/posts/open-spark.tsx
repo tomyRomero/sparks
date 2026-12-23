@@ -16,7 +16,7 @@ import { updateCachedPost } from "@/lib/queries/cache";
 import { useLike } from "@/lib/queries/likes";
 import { addComment } from "@/lib/queries/talk";
 import { useSignalTyping, useWatchPost } from "@/lib/realtime/post";
-import { besideText, splitSpark } from "@/lib/spark-text";
+import { besideText, caption } from "@/lib/spark-text";
 import { isWritten, places } from "@/lib/unsent-words";
 import { cn } from "@/lib/utils";
 import { OpenThing } from "./open-thing";
@@ -151,14 +151,12 @@ function textStyle({ kind, imageUrl }: Post) {
 /** All of a spark's words that its thing doesn't carry. */
 function Words({ post }: { post: Post }) {
   const { kind, aiPrompt, author } = post;
-  const { title } = splitSpark(kind, post.body);
+  const title = caption(kind, post.body);
   const text = besideText(kind, post.body);
-  // A poster and a jacket carry their titles.
-  const named = title !== null && kind !== "movieScript" && kind !== "bookPlot";
   return (
     <>
       {aiPrompt && <IdeaLine prompt={aiPrompt} className="mt-2.5 @feed:mt-0.5" />}
-      {named && (
+      {title && (
         <h2 className={cn("mt-3 text-headline text-balance wrap-anywhere", aiPrompt ? "@feed:mt-3.5" : "@feed:mt-1")}>
           {title}
         </h2>
@@ -168,8 +166,8 @@ function Words({ post }: { post: Post }) {
           className={cn(
             "wrap-anywhere whitespace-pre-line",
             textStyle(post),
-            aiPrompt && !named && "text-soft",
-            kind !== "regular" && (named ? "@feed:mt-2.5" : !aiPrompt && "@feed:mt-1"),
+            aiPrompt && !title && "text-soft",
+            kind !== "regular" && (title ? "@feed:mt-2.5" : !aiPrompt && "@feed:mt-1"),
           )}
         >
           {text}
