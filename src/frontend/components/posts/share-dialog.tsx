@@ -1,24 +1,25 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Link2, LoaderCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { MemberLine, MemberPicker } from "@/components/messages/member-picker";
+import type { Spark } from "@/components/objects/spark";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { CheckIcon, LinkIcon } from "@/components/ui/icons";
 import { api } from "@/lib/api/client";
-import type { Conversation, OpaquePage, Post } from "@/lib/api/types";
+import type { Conversation, OpaquePage, Post, UserSummary } from "@/lib/api/types";
 import { signInHref } from "@/lib/auth/return-path";
 import { useHere } from "@/lib/auth/use-here";
 import { useViewer } from "@/lib/auth/viewer-provider";
-import { kindInfo } from "@/lib/kinds";
 import { queryKeys } from "@/lib/queries/keys";
 import { showError, showFailure } from "@/lib/show-error";
-import { sparkPreview } from "@/lib/spark-text";
+import { cn } from "@/lib/utils";
+import { SparkLine } from "./spark-line";
 
 type ShareDialogProps = {
-  post: Pick<Post, "id" | "kind" | "body" | "author">;
+  post: Pick<Post, "id"> & Spark;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -43,7 +44,7 @@ export function ShareDialog({ post, open, onOpenChange }: ShareDialogProps) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      showFailure("Couldn't copy the link. Your browser may not allow it here.");
+      showFailure("Couldn’t copy the link. Your browser may not allow it here.");
     }
   }
 
@@ -60,85 +61,69 @@ export function ShareDialog({ post, open, onOpenChange }: ShareDialogProps) {
     }
   }
 
-  const { label, icon: Icon } = kindInfo(post.kind);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Share this spark">
-      <div className="mb-4 flex items-center gap-3 rounded-xl bg-raised p-3">
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface text-ink-soft">
-          <Icon className="size-[18px]" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{sparkPreview(post.kind, post.body, 90)}</span>
-          <span className="block label-mono">
-            {label} by {post.author.displayName}
-          </span>
-        </span>
-      </div>
-
-      <Button variant="secondary" className="mb-5 h-11 w-full rounded-xl" onClick={copyLink}>
-        {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
+    <Dialog open={open} onOpenChange={onOpenChange} title="Share" name="Share this spark">
+      <SparkLine spark={post} className="mb-4.5" />
+      <Button variant="secondary" size="lg" className="w-full" onClick={copyLink}>
+        {copied ? <CheckIcon /> : <LinkIcon />}
         {copied ? "Link copied" : "Copy link"}
       </Button>
       <p aria-live="polite" className="sr-only">
-        {copied ? "Link copied" : ""}
+        {copied && "Link copied"}
       </p>
-
       {signedIn ? (
-        <section aria-labelledby="send-to-heading">
-          <h3 id="send-to-heading" className="mb-2.5 font-display text-base font-semibold">
+        <section aria-labelledby="send-to">
+          <h3 id="send-to" className="mt-10.5 mb-3 text-link text-soft">
             Send in a message
           </h3>
           <MemberPicker
-            label="Search members to send to"
-            placeholder="Search people"
-            suggestions={{
-              heading: "Recent conversations",
-              members: recent.data?.items.map((conversation) => conversation.with),
-            }}
+            label="Find someone to send it to"
+            recent={{ members: recent.data?.items.map((conversation) => conversation.with) }}
           >
-            {(member) => {
-              const delivery = deliveries[member.username];
-              return (
-                <div className="flex items-center gap-3 rounded-xl p-2">
-                  <MemberLine member={member} />
-                  {delivery?.state === "sent" ? (
-                    <Link
-                      href={`/messages/${delivery.conversationId}`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-success hover:bg-raised"
-                    >
-                      <Check className="size-4" aria-hidden />
-                      Sent<span className="sr-only"> to {member.displayName}. Open the chat</span>
-                    </Link>
-                  ) : (
-                    <Button
-                      size="sm"
-                      className="h-9 rounded-lg"
-                      onClick={() => send(member.username)}
-                      disabled={delivery?.state === "sending"}
-                      aria-busy={delivery?.state === "sending"}
-                    >
-                      {delivery?.state === "sending" ? (
-                        <LoaderCircle className="animate-spin" aria-hidden />
-                      ) : (
-                        <Send aria-hidden />
-                      )}
-                      {delivery?.state === "failed" ? "Retry" : "Send"}
-                      <span className="sr-only"> to {member.displayName}</span>
-                    </Button>
-                  )}
-                </div>
-              );
-            }}
+            {(member) => (
+              <Recipient member={member} delivery={deliveries[member.username]} onSend={() => send(member.username)} />
+            )}
           </MemberPicker>
         </section>
       ) : (
-        <p className="text-center text-sm text-muted">
-          <Link href={signInHref(here)} className="font-semibold text-brand hover:underline">
+        <p className="mt-5 text-body text-soft">
+          <Link href={signInHref(here)} className="font-bold text-blue">
             Sign in
           </Link>{" "}
-          to send it to someone in a message.
+          to send it to someone.
         </p>
       )}
     </Dialog>
+  );
+}
+
+type RecipientProps = { member: UserSummary; delivery: Delivery | undefined; onSend: () => void };
+
+/** Someone it can go to, and how far along that is. */
+function Recipient({ member, delivery, onSend }: RecipientProps) {
+  const endStyle = "flex h-touch shrink-0 items-center gap-1.25 pl-3 text-control";
+  const to = <span className="sr-only"> to {member.displayName}</span>;
+  return (
+    <MemberLine
+      member={member}
+      note={delivery?.state === "failed" ? <span className="text-like">Not sent.</span> : undefined}
+    >
+      {delivery?.state === "sent" ? (
+        <Link href={`/messages/${delivery.conversationId}`} className={cn(endStyle, "text-soft")}>
+          <CheckIcon className="size-4.75" />
+          Sent{to}
+          <span className="sr-only">. Open the conversation</span>
+        </Link>
+      ) : delivery?.state === "sending" ? (
+        <span role="status" className={cn(endStyle, "text-soft")}>
+          Sending…
+        </span>
+      ) : (
+        <button type="button" onClick={onSend} className={cn(endStyle, "text-blue")}>
+          {delivery ? "Try again" : "Send"}
+          {to}
+        </button>
+      )}
+    </MemberLine>
   );
 }

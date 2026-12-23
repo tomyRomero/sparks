@@ -27,18 +27,19 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="New message" description="Find someone by name or username.">
-      <MemberPicker label="Search members" placeholder="Search people">
+    <Dialog open={open} onOpenChange={onOpenChange} title="New message">
+      <MemberPicker label="Find someone to write to">
         {(member) => (
           <button
             type="button"
             onClick={() => start(member.username)}
             disabled={opening !== null}
             aria-busy={opening === member.username}
-            className="flex w-full items-center gap-3 rounded-xl p-2 transition-colors hover:bg-raised disabled:opacity-60"
+            className="block w-full disabled:opacity-60"
           >
-            <MemberLine member={member} />
-            {opening === member.username && <LoaderCircle className="size-4 animate-spin text-muted" aria-hidden />}
+            <MemberLine member={member}>
+              {opening === member.username && <LoaderCircle className="size-4 animate-spin text-soft" aria-hidden />}
+            </MemberLine>
           </button>
         )}
       </MemberPicker>
