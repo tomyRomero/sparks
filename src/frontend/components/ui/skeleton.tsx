@@ -2,8 +2,9 @@ import { cn } from "@/lib/utils";
 import { PageTop } from "./page-top";
 import { ScrollToTop } from "./scroll-to-top";
 
+/** The shape of something still on its way: a line of text, a face, a picture. */
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden className={cn("block animate-shimmer rounded-md skeleton-fill", className)} />;
+  return <span aria-hidden className={cn("block animate-wait rounded-word bg-say", className)} />;
 }
 
 /**
@@ -30,7 +31,7 @@ export function PageSkeleton({
       {inPlace ? <PageTop /> : <ScrollToTop />}
       <div aria-busy="true" className={className}>
         <div aria-hidden className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden">
-          <div className="h-full w-1/3 animate-progress bg-brand shadow-[0_0_8px_var(--charge-bright)]" />
+          <div className="h-full w-1/3 animate-progress bg-blue" />
         </div>
         <p role="status" className="sr-only">
           {label}

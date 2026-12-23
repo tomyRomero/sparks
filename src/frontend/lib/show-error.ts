@@ -5,12 +5,17 @@ import { here } from "@/lib/auth/use-here";
 
 const SESSION_TOAST = "session-ended";
 
+/** Longer than good news stays: what went wrong takes reading, and may need doing again. */
+export function showFailure(message: string) {
+  toast.error(message, { duration: 8000 });
+}
+
 /** Says why something the member did failed. An ended session is one message, however many things it stops. */
 export function showError(error: unknown) {
   if (error instanceof ApiError && error.status === 401) {
     showSessionEnded();
   } else {
-    toast.error(errorMessage(error));
+    showFailure(errorMessage(error));
   }
 }
 
@@ -27,7 +32,8 @@ export function showSessionEnded() {
 
 /** Whether a box on the page has text in it that leaving would lose. */
 export function isWriting() {
-  return Array.from(document.querySelectorAll("textarea")).some((box) => box.value.trim() !== "");
+  const boxes = document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>("textarea, input[data-writing]");
+  return Array.from(boxes).some((box) => box.value.trim() !== "");
 }
 
 export function clearSessionEnded() {

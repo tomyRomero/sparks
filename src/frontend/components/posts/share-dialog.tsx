@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Link2, LoaderCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
 import { MemberLine, MemberPicker } from "@/components/messages/member-picker";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -14,7 +13,7 @@ import { signInHref } from "@/lib/auth/return-path";
 import { useHere } from "@/lib/auth/use-here";
 import { kindInfo } from "@/lib/kinds";
 import { queryKeys } from "@/lib/queries/keys";
-import { showError } from "@/lib/show-error";
+import { showError, showFailure } from "@/lib/show-error";
 import { sparkPreview } from "@/lib/spark-text";
 
 type ShareDialogProps = {
@@ -43,7 +42,7 @@ export function ShareDialog({ post, open, onOpenChange, signedIn }: ShareDialogP
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Couldn't copy the link. Your browser may not allow it here.");
+      showFailure("Couldn't copy the link. Your browser may not allow it here.");
     }
   }
 

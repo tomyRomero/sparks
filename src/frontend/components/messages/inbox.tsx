@@ -81,7 +81,7 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-24 md:pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-24 wide:pb-4">
         <ListStatus
           shownFor={q}
           loading={!query.data || query.isPlaceholderData}
@@ -90,7 +90,7 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
           noun={["conversation", "conversations"]}
         />
         {query.isLoadingError ? (
-          <LoadError as="h2" title="Your conversations didn't load" retry={query.refetch} className="py-10" />
+          <LoadError as="h2" title="Your conversations didn't load." retry={query.refetch} className="py-10" />
         ) : none && !listedFor ? (
           <div className="px-6 py-16 text-center">
             <p className="font-display text-lg font-semibold">No messages yet</p>
@@ -165,7 +165,6 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
             hasNextPage={query.hasNextPage}
             isFetchingNextPage={query.isFetchingNextPage}
             failed={query.isFetchNextPageError}
-            error={query.error}
             fetchNextPage={query.fetchNextPage}
             loadingLabel="Loading earlier conversations"
           />

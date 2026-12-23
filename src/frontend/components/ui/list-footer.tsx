@@ -1,29 +1,30 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { errorMessage } from "@/lib/api/problem";
+import { cn } from "@/lib/utils";
 import { Button } from "./button";
-import { Spinner } from "./spinner";
+import { Skeleton } from "./skeleton";
 
 type ListFooterProps = {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
-  /** The last page failed to load; `error` says why. */
+  /** The last page failed to load. */
   failed: boolean;
-  error: unknown;
   fetchNextPage: () => unknown;
   /** What's loading, for screen readers: "Loading more sparks". */
   loadingLabel: string;
+  /** Its shape while it loads; two rows of a list unless said otherwise. */
+  loading?: React.ReactNode;
 };
 
-/** Loads the next page near the end, with a button fallback and a retry. */
+/** Loads the next page near the end, with a button for whoever can't scroll and another try when it fails. */
 export function ListFooter({
   hasNextPage,
   isFetchingNextPage,
   failed,
-  error,
   fetchNextPage,
   loadingLabel,
+  loading = <MoreRows />,
 }: ListFooterProps) {
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -40,23 +41,44 @@ export function ListFooter({
   }, [hasNextPage, isFetchingNextPage, failed, fetchNextPage]);
 
   return (
-    <div ref={sentinel} className="flex justify-center px-6 py-8">
+    <div ref={sentinel}>
       {failed ? (
-        <div className="grid justify-items-center gap-3 text-sm text-muted">
-          <p>{errorMessage(error)}</p>
-          <Button variant="secondary" size="sm" onClick={() => void fetchNextPage()}>
+        <div role="alert" className="flex flex-wrap items-center gap-x-4 px-gutter py-2 text-body text-soft md:px-0">
+          <p>Couldn&apos;t load more.</p>
+          <Button variant="ghost" className="px-0 text-blue" onClick={() => void fetchNextPage()}>
             Try again
           </Button>
         </div>
       ) : isFetchingNextPage ? (
-        <Spinner label={loadingLabel} />
+        <>
+          <p role="status" className="sr-only">
+            {loadingLabel}
+          </p>
+          {loading}
+        </>
       ) : hasNextPage ? (
-        <Button variant="secondary" size="sm" onClick={() => void fetchNextPage()}>
+        // Scrolling here loads the rest; the button is for whoever doesn't scroll.
+        <Button variant="ghost" className="mx-gutter px-0 md:mx-0" onClick={() => void fetchNextPage()}>
           Load more
         </Button>
-      ) : (
-        <p className="label-mono">You&apos;re all caught up</p>
-      )}
+      ) : null}
+    </div>
+  );
+}
+
+/** Two rows of what's coming. */
+function MoreRows() {
+  return (
+    <div aria-hidden className="grid gap-6.5 px-gutter py-3 md:px-0">
+      {["w-1/2", "w-2/3"].map((width) => (
+        <div key={width} className="flex items-center gap-2.75">
+          <Skeleton className="size-11.5 rounded-full" />
+          <span className="grid flex-1 gap-2">
+            <Skeleton className="h-3.5 w-1/3" />
+            <Skeleton className={cn("h-3", width)} />
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

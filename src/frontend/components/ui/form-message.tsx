@@ -1,17 +1,14 @@
-import { CircleAlert, CircleCheck } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { CheckIcon, WarningIcon } from "./icons";
 
 export function FormMessage({ tone, children }: { tone: "error" | "success"; children: React.ReactNode }) {
-  const Icon = tone === "error" ? CircleAlert : CircleCheck;
+  const failed = tone === "error";
   return (
-    <p
-      role={tone === "error" ? "alert" : "status"}
-      className={cn(
-        "flex items-start gap-2 rounded-md px-3 py-2.5 text-sm",
-        tone === "error" ? "bg-danger-soft text-danger" : "bg-brand-soft text-brand",
+    <p role={failed ? "alert" : "status"} className="flex items-start gap-2.5 text-[16px]/[1.46] text-pretty">
+      {failed ? (
+        <WarningIcon className="mt-px size-[22px] text-like" />
+      ) : (
+        <CheckIcon className="mt-px size-[22px] text-here" />
       )}
-    >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>{children}</span>
     </p>
   );

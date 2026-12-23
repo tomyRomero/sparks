@@ -61,12 +61,12 @@ const SPARKS = 8;
 function LikeBurst() {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0 motion-reduce:hidden">
-      <span className="absolute -inset-1.5 animate-like-ring rounded-full border-2 border-like" />
+      <span className="animate-like-ring absolute -inset-1.5 rounded-full border-2 border-like" />
       {Array.from({ length: SPARKS }, (_, index) => (
         <span
           key={index}
           className={cn(
-            "absolute top-1/2 left-1/2 size-[3px] animate-like-spark rounded-full",
+            "animate-like-spark absolute top-1/2 left-1/2 size-[3px] rounded-full",
             index % 2 ? "bg-charge-bright" : "bg-like",
           )}
           style={{ "--angle": `${(360 / SPARKS) * index}deg` } as React.CSSProperties}

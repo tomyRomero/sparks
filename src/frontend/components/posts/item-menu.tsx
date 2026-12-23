@@ -1,9 +1,9 @@
 "use client";
 
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useRef } from "react";
-import { menuContentStyle, menuDangerItemStyle, menuItemStyle } from "@/components/ui/menu";
+import { BinIcon, EditIcon, MoreIcon } from "@/components/ui/icons";
+import { MenuContent, MenuItem } from "@/components/ui/menu";
 import { cn } from "@/lib/utils";
 
 type ItemMenuProps = {
@@ -26,35 +26,30 @@ export function ItemMenu({ label, onEdit, onDelete, className }: ItemMenuProps) 
         ref={trigger}
         aria-label={label}
         className={cn(
-          "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink data-[state=open]:bg-raised",
+          "grid size-touch shrink-0 place-items-center rounded-full text-soft hover:text-ink data-[state=open]:text-ink",
           className,
         )}
       >
-        <Ellipsis className="size-4" aria-hidden />
+        <MoreIcon />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content
-          align="end"
-          sideOffset={4}
-          className={menuContentStyle}
-          // Focus is back on the button first, so what was chosen can give it back there too.
-          onCloseAutoFocus={(event) => {
-            const act = chosen.current;
-            if (!act) return;
-            chosen.current = null;
-            event.preventDefault();
-            trigger.current?.focus();
-            act();
-          }}
-        >
-          <Menu.Item className={menuItemStyle} onSelect={() => (chosen.current = onEdit)}>
-            <Pencil className="size-4" aria-hidden /> Edit
-          </Menu.Item>
-          <Menu.Item className={menuDangerItemStyle} onSelect={() => (chosen.current = onDelete)}>
-            <Trash2 className="size-4" aria-hidden /> Delete
-          </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
+      <MenuContent
+        // Focus is back on the button first, so what was chosen can give it back there too.
+        onCloseAutoFocus={(event) => {
+          const act = chosen.current;
+          if (!act) return;
+          chosen.current = null;
+          event.preventDefault();
+          trigger.current?.focus();
+          act();
+        }}
+      >
+        <MenuItem onSelect={() => (chosen.current = onEdit)}>
+          <EditIcon /> Edit
+        </MenuItem>
+        <MenuItem danger onSelect={() => (chosen.current = onDelete)}>
+          <BinIcon /> Delete
+        </MenuItem>
+      </MenuContent>
     </Menu.Root>
   );
 }

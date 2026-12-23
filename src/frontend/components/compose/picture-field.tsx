@@ -171,7 +171,7 @@ export function PictureField({ picture, image, onRemove, paint, disabled = false
             />
             <Button
               type="button"
-              variant="charge"
+              variant="secondary"
               onClick={() => picture.paint(paint.prompt)}
               disabled={!paint.prompt.trim()}
             >

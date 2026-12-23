@@ -1,5 +1,5 @@
-import { CircleAlert, CircleCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CheckIcon, WarningIcon } from "./icons";
 
 type FieldProps = {
   id: string;
@@ -13,32 +13,34 @@ type FieldProps = {
   children: React.ReactNode;
 };
 
+const messageStyle = "flex items-start gap-1.75 text-[15px]/[1.4] text-pretty";
+
 /**
  * Label, control, and one message: error, else success, else hint. The input
  * should take aria-invalid and aria-describedby from `fieldDescription`.
  */
 export function Field({ id, label, error, success, hint, aside, className, children }: FieldProps) {
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid gap-2", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium text-ink-soft">
+        <label htmlFor={id} className="text-[15px]/[1.3] font-semibold">
           {label}
         </label>
         {aside}
       </div>
       {children}
       {error ? (
-        <p id={`${id}-message`} className="flex items-start gap-1.5 text-sm text-danger">
-          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <p id={`${id}-message`} className={cn(messageStyle, "text-like")}>
+          <WarningIcon className="mt-px size-[19px]" />
           {error}
         </p>
       ) : success ? (
-        <p id={`${id}-message`} className="flex items-start gap-1.5 text-sm text-success">
-          <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <p id={`${id}-message`} className={messageStyle}>
+          <CheckIcon className="mt-px size-[19px] text-here" />
           {success}
         </p>
       ) : hint ? (
-        <p id={`${id}-message`} className="text-sm text-muted">
+        <p id={`${id}-message`} className={cn(messageStyle, "text-soft")}>
           {hint}
         </p>
       ) : null}

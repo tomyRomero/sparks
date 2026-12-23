@@ -13,7 +13,7 @@ import { MemberListSkeleton } from "@/components/profile/profile-skeletons";
 import { ListStatus } from "@/components/ui/announce";
 import { LoadError } from "@/components/ui/load-error";
 import { Panel } from "@/components/ui/panel";
-import { TabCount, tabStyle } from "@/components/ui/tab-nav";
+import { TabCount, tabRowStyle, tabStyle } from "@/components/ui/tab-nav";
 import { api } from "@/lib/api/client";
 import type { CursorPage, Post, SearchCounts, SparkKind, UserSummary } from "@/lib/api/types";
 import { kinds } from "@/lib/kinds";
@@ -221,7 +221,7 @@ function SearchTabs({ search, counts, onChange }: SearchTabsProps) {
   ] as const;
   return (
     <nav aria-label="Search results">
-      <ul className="inline-flex rounded-xl bg-raised p-1">
+      <ul className={tabRowStyle}>
         {tabs.map(({ value, label, count }) => {
           const current = value === search.tab;
           return (
@@ -237,7 +237,7 @@ function SearchTabs({ search, counts, onChange }: SearchTabsProps) {
                 className={tabStyle(current)}
               >
                 {label}
-                {count !== undefined && <TabCount count={count} current={current} />}
+                {count !== undefined && <TabCount count={count} />}
               </a>
             </li>
           );
@@ -271,7 +271,7 @@ function SparkResults({ q, kinds, initial, signedIn }: SparkResultsProps) {
       {query.isPending ? (
         <FeedSkeleton count={3} />
       ) : query.isLoadingError ? (
-        <LoadError as="h2" title="The search didn't load" retry={query.refetch} className="py-16" />
+        <LoadError as="h2" title="The search didn't load." retry={query.refetch} className="py-16" />
       ) : (
         <PostList
           posts={items}
@@ -302,7 +302,7 @@ function MemberResults({ q, initial }: { q: string; initial: CursorPage<UserSumm
       {query.isPending ? (
         <MemberListSkeleton />
       ) : query.isLoadingError ? (
-        <LoadError as="h2" title="The search didn't load" retry={query.refetch} className="py-16" />
+        <LoadError as="h2" title="The search didn't load." retry={query.refetch} className="py-16" />
       ) : (
         <MemberList
           members={items}

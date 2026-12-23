@@ -225,15 +225,15 @@ function ComposerForm({ viewer, saved }: { viewer: CurrentUser; saved: ComposeDr
   const segment =
     "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium text-ink-soft transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand/40";
   return (
-    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_440px]">
-      <Segmented label="Show" value={view} options={views} onChange={setView} className="mb-4 xl:hidden" />
+    <div className="wide:grid wide:grid-cols-[minmax(0,1fr)_400px] wide:items-start wide:gap-8">
+      <Segmented label="Show" value={view} options={views} onChange={setView} className="mb-4 wide:hidden" />
 
       <form
         onSubmit={share}
         ref={form}
         className={cn(
           "relative grid gap-7 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-6",
-          view === "preview" && "max-xl:hidden",
+          view === "preview" && "max-wide:hidden",
         )}
       >
         {restoredAt && (
@@ -310,7 +310,7 @@ function ComposerForm({ viewer, saved }: { viewer: CurrentUser; saved: ComposeDr
                 aria-invalid={draftError ? true : undefined}
                 aria-describedby={draftError ? `${id}-idea-error` : undefined}
               />
-              <Button type="button" variant="charge" onClick={draftWithAi} disabled={busy || !idea.trim()}>
+              <Button type="button" variant="secondary" onClick={draftWithAi} disabled={busy || !idea.trim()}>
                 <Zap className="fill-current" aria-hidden />
                 {drafting ? "Drafting…" : draftedFrom ? "Draft again" : "Draft it"}
               </Button>
@@ -404,7 +404,7 @@ function ComposerForm({ viewer, saved }: { viewer: CurrentUser; saved: ComposeDr
         )}
       </form>
 
-      <aside aria-label="Preview" className={cn("xl:sticky xl:top-[88px]", view === "write" && "max-xl:hidden")}>
+      <aside aria-label="Preview" className={cn("wide:sticky wide:top-[88px]", view === "write" && "max-wide:hidden")}>
         <ComposerPreview viewer={viewer} kind={kind} body={body} image={image} aiPrompt={draftedFrom} />
       </aside>
     </div>

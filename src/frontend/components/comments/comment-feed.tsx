@@ -59,7 +59,6 @@ export function CommentFeed({ initial, path, queryKey, empty }: CommentFeedProps
         hasNextPage={query.hasNextPage}
         isFetchingNextPage={query.isFetchingNextPage}
         failed={query.isFetchNextPageError}
-        error={query.error}
         fetchNextPage={query.fetchNextPage}
         loadingLabel="Loading more comments"
       />

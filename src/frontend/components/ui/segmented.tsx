@@ -48,7 +48,7 @@ export function Segmented<V extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("inline-flex shrink-0 items-center rounded-full border border-line bg-surface p-[3px]", className)}
+      className={cn("inline-flex shrink-0 items-center rounded-full bg-say p-1", className)}
     >
       {options.map((option, index) => {
         const checked = index === chosen;
@@ -73,11 +73,11 @@ export function Segmented<V extends string>({
               move(step);
             }}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
-              checked ? "bg-ink text-canvas" : "text-ink-soft hover:text-ink",
+              "inline-flex h-9.5 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors",
+              checked ? "bg-ink text-wall" : "text-soft hover:text-ink",
             )}
           >
-            {Icon && <Icon className="size-3.5" aria-hidden />}
+            {Icon && <Icon className="size-4" aria-hidden />}
             {iconOnly ? (
               <span className="max-sm:sr-only">{option.label}</span>
             ) : option.short ? (

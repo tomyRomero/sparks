@@ -3,7 +3,9 @@
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useState } from "react";
 import { useReturnFocus } from "@/lib/use-return-focus";
+import { cn } from "@/lib/utils";
 import { Button } from "./button";
+import { veilStyle, windowStyle, windowTitleStyle } from "./window";
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -41,24 +43,26 @@ export function ConfirmDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]" />
+        <AlertDialog.Overlay className={veilStyle} />
         <AlertDialog.Content
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             returnFocus();
           }}
-          className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line bg-surface p-6 shadow-xl"
+          className={cn(windowStyle, "px-gutter pt-6 pb-8 md:p-7")}
         >
-          <AlertDialog.Title className="font-display text-lg font-semibold tracking-tight">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-2 text-sm text-muted">{description}</AlertDialog.Description>
-          <div className="mt-6 flex justify-end gap-2">
+          <AlertDialog.Title className={windowTitleStyle}>{title}</AlertDialog.Title>
+          <AlertDialog.Description className="mt-2 text-[16px]/[1.46] text-pretty text-soft">
+            {description}
+          </AlertDialog.Description>
+          <div className="mt-6 flex gap-2.5">
             <AlertDialog.Cancel asChild>
-              <Button variant="secondary" disabled={pending}>
+              <Button variant="secondary" size="lg" className="flex-1 px-3" disabled={pending}>
                 {cancelLabel}
               </Button>
             </AlertDialog.Cancel>
             {/* Not AlertDialog.Action, which would close before the work is done. */}
-            <Button variant="danger" onClick={confirm} disabled={pending}>
+            <Button variant="danger" size="lg" className="flex-1 px-3" onClick={confirm} disabled={pending}>
               {pending ? "Working…" : confirmLabel}
             </Button>
           </div>

@@ -8,7 +8,7 @@ type CharacterCountProps = {
   className?: string;
 };
 
-/** Amber in the last tenth, red at the limit. Read out a few times on the way there. */
+/** Stronger in the last tenth, red at the limit. Read out a few times on the way there. */
 export function CharacterCount({ length, max, showFrom = 0, className }: CharacterCountProps) {
   return (
     <>
@@ -16,9 +16,9 @@ export function CharacterCount({ length, max, showFrom = 0, className }: Charact
         <span
           aria-hidden
           className={cn(
-            "font-mono text-xs text-muted tabular-nums",
-            length >= max * 0.9 && "text-warn",
-            length >= max && "text-danger",
+            "text-[14px]/[1.4] text-soft tabular-nums",
+            length >= max * 0.9 && "text-ink",
+            length >= max && "text-like",
             className,
           )}
         >

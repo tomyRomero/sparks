@@ -4,7 +4,7 @@ import { LoaderCircle, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 
-/** Sign-out on the settings page, the one place it's reachable on a phone. */
+/** Signing out lives here, on the settings page. */
 export function SignOutSection() {
   const { signingOut, signOut } = useSignOut();
   return (

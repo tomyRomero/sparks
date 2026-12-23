@@ -70,7 +70,6 @@ export function PictureGrid({ initial, path, queryKey, empty }: PictureGridProps
         hasNextPage={query.hasNextPage}
         isFetchingNextPage={query.isFetchingNextPage}
         failed={query.isFetchNextPageError}
-        error={query.error}
         fetchNextPage={query.fetchNextPage}
         loadingLabel="Loading more pictures"
       />

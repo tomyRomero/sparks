@@ -45,7 +45,6 @@ export function MemberList<M extends ListedMember>({
           hasNextPage={paging.hasNextPage}
           isFetchingNextPage={paging.isFetchingNextPage}
           failed={paging.isFetchNextPageError}
-          error={paging.error}
           fetchNextPage={paging.fetchNextPage}
           loadingLabel="Loading more members"
         />

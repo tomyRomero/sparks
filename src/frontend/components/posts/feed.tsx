@@ -52,7 +52,6 @@ export function PostList({ posts, paging, signedIn, empty, stale = false }: Post
           hasNextPage={paging.hasNextPage}
           isFetchingNextPage={paging.isFetchingNextPage}
           failed={paging.isFetchNextPageError}
-          error={paging.error}
           fetchNextPage={paging.fetchNextPage}
           loadingLabel="Loading more sparks"
         />

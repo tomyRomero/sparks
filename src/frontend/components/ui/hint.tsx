@@ -23,7 +23,7 @@ export function Hint({ label, side = "right", children, disabled = false }: Hint
         <Tooltip.Content
           side={side}
           sideOffset={8}
-          className="z-50 rounded-md bg-ink px-2.5 py-1.5 text-xs font-medium text-canvas shadow-lg"
+          className="z-50 rounded-word bg-ink px-2.5 py-1.5 text-tiny font-semibold text-wall"
         >
           {label}
         </Tooltip.Content>

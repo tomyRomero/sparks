@@ -8,6 +8,7 @@ import { api } from "@/lib/api/client";
 import { expectSessionEnd } from "@/lib/auth/session-end";
 import { forgetAllDrafts } from "@/lib/compose-draft";
 import { forgetAllSearches } from "@/lib/recent-searches";
+import { showFailure } from "@/lib/show-error";
 
 /** `signingOut` stays true until the next page renders, so the control never looks idle. */
 export function useSignOut() {
@@ -22,7 +23,7 @@ export function useSignOut() {
       await api("/auth/logout", { method: "POST" });
     } catch {
       setSigningOut(false);
-      toast.error("Couldn't sign out. Try again.");
+      showFailure("Couldn't sign out. Try again.");
       return;
     }
     expectSessionEnd();

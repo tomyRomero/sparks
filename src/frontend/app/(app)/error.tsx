@@ -6,7 +6,7 @@ import { type ErrorPageProps, LoadError } from "@/components/ui/load-error";
 export default function SectionError({ retry }: ErrorPageProps) {
   return (
     <main id="main" className="flex-1">
-      <LoadError title="This page didn't load" retry={retry} />
+      <LoadError title="This page didn't load." retry={retry} />
     </main>
   );
 }
