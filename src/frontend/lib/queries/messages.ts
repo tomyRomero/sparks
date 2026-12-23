@@ -3,6 +3,7 @@ import type { CursorPage, Message, MessagesReadEvent } from "@/lib/api/types";
 import { kindInfo } from "@/lib/kinds";
 import { sparkTitle } from "@/lib/spark-text";
 import { excerpt } from "@/lib/text";
+import { holdReads } from "./cache";
 import { queryKeys } from "./keys";
 
 type Said = Pick<Message, "body" | "sharedPost">;
@@ -28,10 +29,22 @@ function sharing({ sharedPost }: Said): string {
 /** A conversation's messages as cached: pages newest first, each page newest first. */
 type MessagePages = InfiniteData<CursorPage<Message>>;
 
+/** Changes a conversation's loaded messages. Pages on their way would land without the change, so they're asked for again. */
+function changeMessages(
+  queryClient: QueryClient,
+  conversationId: number,
+  change: (data: MessagePages) => MessagePages,
+) {
+  const queryKey = queryKeys.messages(conversationId);
+  const readAgain = holdReads(queryClient, queryKey);
+  queryClient.setQueryData<MessagePages>(queryKey, (data) => data && change(data));
+  readAgain();
+}
+
 /** Skips a message that's already cached; it can arrive from both the send and the hub. */
 export function addCachedMessage(queryClient: QueryClient, message: Message) {
-  queryClient.setQueryData<MessagePages>(queryKeys.messages(message.conversationId), (data) => {
-    if (!data || data.pages.some((page) => page.items.some((item) => item.id === message.id))) return data;
+  changeMessages(queryClient, message.conversationId, (data) => {
+    if (data.pages.some((page) => page.items.some((item) => item.id === message.id))) return data;
     const [newest, ...older] = data.pages;
     return { ...data, pages: [{ ...newest, items: [message, ...newest.items] }, ...older] };
   });
@@ -39,25 +52,15 @@ export function addCachedMessage(queryClient: QueryClient, message: Message) {
 
 /** Marks cached messages read: those sent to `readerId`, up to and including `upToMessageId`. */
 export function markCachedMessagesRead(queryClient: QueryClient, read: MessagesReadEvent) {
-  queryClient.setQueryData<MessagePages>(queryKeys.messages(read.conversationId), (data) =>
-    data
-      ? {
-          ...data,
-          pages: data.pages.map((page) => ({
-            ...page,
-            items: page.items.map((message) =>
-              message.id <= read.upToMessageId && message.senderId !== read.readerId && message.readAt === null
-                ? { ...message, readAt: read.readAt }
-                : message,
-            ),
-          })),
-        }
-      : data,
-  );
-}
-
-/** Every message of a conversation that's loaded. */
-export function cachedMessages(queryClient: QueryClient, conversationId: number): Message[] {
-  const data = queryClient.getQueryData<MessagePages>(queryKeys.messages(conversationId));
-  return data?.pages.flatMap((page) => page.items) ?? [];
+  changeMessages(queryClient, read.conversationId, (data) => ({
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      items: page.items.map((message) =>
+        message.id <= read.upToMessageId && message.senderId !== read.readerId && message.readAt === null
+          ? { ...message, readAt: read.readAt }
+          : message,
+      ),
+    })),
+  }));
 }

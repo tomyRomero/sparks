@@ -1,4 +1,5 @@
 import { ComposeWindowProvider } from "@/components/compose/compose-window";
+import { SendUnreached } from "@/components/messages/send-unreached";
 import { SparkWindowProvider } from "@/components/posts/spark-window";
 import { BottomBar } from "@/components/shell/bottom-bar";
 import { ScrollEdge } from "@/components/shell/scroll-edge";
@@ -47,6 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <LiveProvider key={viewer.id} viewerId={viewer.id}>
       {page}
       <SessionWatch />
+      <SendUnreached viewerId={viewer.id} />
     </LiveProvider>
   ) : (
     page

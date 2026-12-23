@@ -59,6 +59,14 @@ export function changeUnsentChat(key: string, change: (chat: UnsentChat) => Part
   watchers.forEach((tell) => tell());
 }
 
+/** The conversations where a member's words are waiting for the connection. */
+export function unreachedIn(viewerId: number): number[] {
+  const theirs = `${PREFIX}${viewerId}:`;
+  return Array.from(chats)
+    .filter(([key, { outbox }]) => key.startsWith(theirs) && outbox.some(({ state }) => state === "unreached"))
+    .map(([key]) => Number(key.slice(theirs.length)));
+}
+
 /** Every member's unsent messages in this browser, for signing out. */
 export function forgetUnsentChats() {
   chats.clear();
@@ -85,16 +93,21 @@ function stored(key: string): UnsentChat {
 /** What's left of an outbox: each message is taken out by the first one like it that arrived after it was written. */
 export function stillOutgoing(outbox: Outgoing[], messages: Message[], viewerId: number): Outgoing[] {
   if (outbox.length === 0) return outbox;
-  const arrived = messages.filter((message) => message.senderId === viewerId).toSorted((a, b) => a.id - b.id);
-  const left = outbox.filter((item) => {
-    const copy = arrived.findIndex(
-      (message) =>
-        message.id > item.after &&
-        message.body === item.body &&
-        (message.sharedPost?.id ?? null) === (item.sharedPost?.id ?? null),
-    );
-    if (copy !== -1) arrived.splice(copy, 1);
-    return copy === -1;
-  });
-  return left.length === outbox.length ? outbox : left;
+  return messages
+    .filter((message) => message.senderId === viewerId)
+    .toSorted((a, b) => a.id - b.id)
+    .reduce((left, message) => {
+      const sent = left.find((item) => message.id > item.after && isCopy(message, item));
+      return sent ? withoutSent(left, sent.key, message) : left;
+    }, outbox);
 }
+
+/** Takes out a message that arrived. Any others like it are still to come, so what arrived isn't one of them. */
+export function withoutSent(outbox: Outgoing[], key: string, message: Message): Outgoing[] {
+  return outbox
+    .filter((item) => item.key !== key)
+    .map((item) => (isCopy(message, item) ? { ...item, after: Math.max(item.after, message.id) } : item));
+}
+
+const isCopy = (message: Message, item: Outgoing) =>
+  message.body === item.body && (message.sharedPost?.id ?? null) === (item.sharedPost?.id ?? null);

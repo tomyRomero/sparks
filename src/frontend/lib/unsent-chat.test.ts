@@ -78,6 +78,15 @@ describe("what's still on its way", () => {
 
   it("takes one out for each that arrived, when two are alike", () => {
     const [first, second] = [outgoing("1", { body: "Ha" }), outgoing("2", { body: "Ha" })];
-    expect(stillOutgoing([first, second], [message(11, "Ha")], me)).toEqual([second]);
+    const left = stillOutgoing([first, second], [message(11, "Ha")], me);
+    expect(left).toEqual([{ ...second, after: 11 }]);
+    expect(stillOutgoing(left, [message(11, "Ha")], me)).toBe(left);
+    expect(stillOutgoing(left, [message(11, "Ha"), message(12, "Ha")], me)).toEqual([]);
+  });
+
+  it("still finds an earlier one that arrived unseen", () => {
+    const [lost, next] = [outgoing("Lost", { state: "unreached" }), outgoing("Next")];
+    const left = stillOutgoing([lost, next], [message(12, "Next")], me);
+    expect(stillOutgoing(left, [message(11, "Lost"), message(12, "Next")], me)).toEqual([]);
   });
 });

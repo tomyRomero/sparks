@@ -5,14 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Conversation, Message } from "@/lib/api/types";
 import { onSessionEnd } from "@/lib/auth/session-end";
 import { ViewerProvider } from "@/lib/auth/viewer-provider";
+import { queryKeys } from "@/lib/queries/keys";
 import { addCachedMessage } from "@/lib/queries/messages";
 import { isWriting } from "@/lib/show-error";
 import { fakeLive } from "@/lib/testing/fake-live";
 import { sampleViewer, theo } from "@/lib/testing/samples";
 import { later, stubApi } from "@/lib/testing/stub-api";
 import { stubBrowser } from "@/lib/testing/stub-browser";
-import { forgetUnsentChats } from "@/lib/unsent-chat";
+import { chatKey, forgetUnsentChats, unsentChat } from "@/lib/unsent-chat";
 import { Chat } from "./chat";
+import { SendUnreached } from "./send-unreached";
 
 const live = vi.hoisted(() => ({ current: null as unknown as ReturnType<typeof fakeLive> }));
 vi.mock("@/lib/realtime/live", () => ({
@@ -63,6 +65,7 @@ const theirs = (id: number, changes?: Partial<Message>) => message(id, theo.id, 
 const mine = (id: number, changes?: Partial<Message>) => message(id, sampleViewer.id, changes);
 
 const send = "POST /conversations/4/messages";
+const latest = "GET /conversations/4/messages";
 const read = "POST /conversations/4/read";
 const earlier = "GET /conversations/4/messages?cursor=10";
 
@@ -70,38 +73,54 @@ type Open = { messages?: Message[]; more?: boolean; answers?: Parameters<typeof 
 
 /** A conversation, newest message first, as its page opens it. */
 function open({ messages = [mine(12), theirs(11), mine(10)], more = false, answers = {} }: Open = {}) {
+  const nextCursor = more ? 10 : null;
+  const said = [...messages];
   const calls = stubApi({
     "GET /presence?ids=2": [{ userId: theo.id, online: true, lastSeenAt: null }],
     [read]: () => new Response(null, { status: 204 }),
+    [latest]: () => ({ items: said, nextCursor }),
     ...answers,
+    [send]: async () => {
+      const answer = answers[send];
+      const sent = typeof answer === "function" ? await answer() : answer;
+      if (!(sent instanceof Response) && !said.some(({ id }) => id === (sent as Message).id))
+        said.unshift(sent as Message);
+      return sent;
+    },
   });
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: false } } });
-  const page = render(
+  const at = (there: boolean) => (
     <QueryClientProvider client={queryClient}>
       <ViewerProvider viewer={sampleViewer} demo={false}>
-        <Chat
-          conversation={conversation}
-          initial={{ items: messages, nextCursor: more ? 10 : null }}
-          viewer={sampleViewer}
-        />
+        <SendUnreached viewerId={sampleViewer.id} />
+        {there && <Chat conversation={conversation} initial={{ items: messages, nextCursor }} viewer={sampleViewer} />}
       </ViewerProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const page = render(at(true));
   const words = page.container.querySelector<HTMLElement>(".overflow-y-auto")!;
   return {
     calls,
     words,
     leave: page.unmount,
+    /** The live connection is back, and lists catch up. */
+    reconnect() {
+      act(() => live.current.connect(true));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allMessages });
+    },
+    /** They're on another page of the site. */
+    goElsewhere: () => page.rerender(at(false)),
     scrollTo(top: number) {
       words.scrollTop = top;
       fireEvent.scroll(words);
     },
     /** What the live connection does when someone says something. */
-    arrive(said: Message) {
+    arrive(message: Message) {
       act(() => {
         layout.words += 100;
-        addCachedMessage(queryClient, said);
-        live.current.say("MessageReceived", said);
+        said.unshift(message);
+        addCachedMessage(queryClient, message);
+        live.current.say("MessageReceived", message);
       });
     },
   };
@@ -150,6 +169,26 @@ describe("where the reader is", () => {
     before.give({ items: [theirs(9), theirs(8)], nextCursor: null });
     await screen.findByText("Message 9");
     expect(words.scrollTop).toBe(5000 - (2000 - 640));
+  });
+});
+
+describe("a conversation opened again", () => {
+  it("has what was said since its page was made", async () => {
+    open({ answers: { [latest]: { items: [theirs(13), mine(12)], nextCursor: null } } });
+    expect(await screen.findByText("Message 13")).toBeTruthy();
+  });
+
+  it("keeps what is said, and what is read, while earlier messages load", async () => {
+    const before = later();
+    const { arrive } = open({
+      messages: [mine(12, { readAt: null })],
+      more: true,
+      answers: { [earlier]: before.answer },
+    });
+    arrive(theirs(13));
+    before.give({ items: [theirs(9)], nextCursor: null });
+    await screen.findByText("Message 9");
+    expect(screen.getByText("Message 13")).toBeTruthy();
   });
 });
 
@@ -268,20 +307,78 @@ describe("a message on its way", () => {
     expect(screen.getAllByText("Half an hour of thought")).toHaveLength(1);
   });
 
-  it("waits for the connection, and goes when it's back", async () => {
-    let up = false;
-    const answers = {
-      [send]: () => (up ? mine(13, { body: "From a tunnel" }) : Promise.reject(new TypeError("Failed to fetch"))),
-    };
-    const { calls } = open({ answers });
-    act(() => live.current.connect(false));
-    say("From a tunnel");
-    expect(await screen.findByText("Not sent yet.")).toBeTruthy();
+  it("isn't mistaken for the same words sent just before it", async () => {
+    const [first, second] = [later(), later()];
+    let sent = 0;
+    const { arrive } = open({ answers: { [send]: () => (sent++ === 0 ? first.answer() : second.answer()) } });
+    say("Ha");
+    say("Ha");
+    arrive(mine(13, { body: "Ha", readAt: null }));
+    await settled();
+    expect(screen.getAllByText("Ha")).toHaveLength(2);
+    first.give(mine(13, { body: "Ha", readAt: null }));
+    second.give(mine(14, { body: "Ha", readAt: null }));
+    await waitFor(() => expect(screen.queryByText("Sending…")).toBeNull());
+    expect(sent).toBe(2);
+    expect(screen.getAllByText("Ha")).toHaveLength(2);
+  });
 
-    up = true;
-    act(() => live.current.connect(true));
-    await waitFor(() => expect(calls.filter((call) => call === send)).toHaveLength(2));
-    await waitFor(() => expect(screen.queryByText("Not sent yet.")).toBeNull());
+  describe("without a connection", () => {
+    /** Someone writes from a tunnel; `up` brings the API back. */
+    async function sayOffline(answers: Open["answers"] = {}) {
+      let there = false;
+      const outOfReach = () => Promise.reject(new TypeError("Failed to fetch"));
+      const page = open({
+        answers: { [send]: () => (there ? mine(13, { body: "From a tunnel" }) : outOfReach()), ...answers },
+      });
+      act(() => live.current.connect(false));
+      say("From a tunnel");
+      expect(await screen.findByText("Not sent yet.")).toBeTruthy();
+      return {
+        ...page,
+        sends: () => page.calls.filter((call) => call === send).length,
+        up() {
+          there = true;
+          page.reconnect();
+        },
+      };
+    }
+
+    it("goes when it's back", async () => {
+      const { up, sends } = await sayOffline();
+      up();
+      await waitFor(() => expect(screen.queryByText("Not sent yet.")).toBeNull());
+      expect(sends()).toBe(2);
+      expect(screen.getAllByText("From a tunnel")).toHaveLength(1);
+    });
+
+    it("goes wherever they are by then", async () => {
+      const { goElsewhere, up, sends } = await sayOffline();
+      goElsewhere();
+      up();
+      await waitFor(() => expect(sends()).toBe(2));
+      await waitFor(() => expect(unsentChat(chatKey(sampleViewer.id, 4)).outbox).toEqual([]));
+    });
+
+    it("doesn't go twice when only the answer was lost", async () => {
+      const arrived = { items: [mine(13, { body: "From a tunnel" })], nextCursor: null };
+      let known = false;
+      const { up, sends } = await sayOffline({ [latest]: () => (known ? arrived : { items: [], nextCursor: null }) });
+      known = true;
+      up();
+      await waitFor(() => expect(screen.queryByText("Not sent yet.")).toBeNull());
+      await settled();
+      expect(sends()).toBe(1);
+      expect(screen.getAllByText("From a tunnel")).toHaveLength(1);
+    });
+
+    it("stays when nobody can say whether it arrived", async () => {
+      const { up, sends } = await sayOffline({ [latest]: () => new Response("{}", { status: 503 }) });
+      up();
+      await settled();
+      expect(sends()).toBe(1);
+      expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    });
   });
 });
 

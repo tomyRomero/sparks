@@ -36,8 +36,7 @@ export function Chat({ conversation: { id, with: other }, initial, viewer }: Cha
   const messages = newestFirst.toReversed();
   const presence = usePresence([other.id])?.get(other.id);
   const typing = useTheirTyping(id, other.id);
-  const chat = chatKey(viewer.id, id);
-  const outbox = useOutbox({ chat, conversationId: id, viewerId: viewer.id, messages });
+  const outbox = useOutbox({ conversationId: id, viewerId: viewer.id, messages });
   const { outgoing } = outbox;
 
   // Nothing loaded here is kept for the next visit, which asks for what's there by then.
@@ -102,7 +101,7 @@ export function Chat({ conversation: { id, with: other }, initial, viewer }: Cha
         {!atEnd && unreadUpTo !== null && <NewMessages onOpen={toEnd} />}
         <OfflineNote connected={outbox.connected} />
         <ChatField
-          chat={chat}
+          chat={chatKey(viewer.id, id)}
           conversationId={id}
           other={other}
           username={viewer.username}
