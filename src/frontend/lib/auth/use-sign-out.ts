@@ -9,6 +9,7 @@ import { expectSessionEnd } from "@/lib/auth/session-end";
 import { forgetAllDrafts } from "@/lib/compose-draft";
 import { forgetAllSearches } from "@/lib/recent-searches";
 import { showFailure } from "@/lib/show-error";
+import { forgetUnsentChats } from "@/lib/unsent-chat";
 
 /** `signingOut` stays true until the next page renders, so the control never looks idle. */
 export function useSignOut() {
@@ -31,6 +32,7 @@ export function useSignOut() {
     queryClient.clear();
     forgetAllSearches();
     forgetAllDrafts();
+    forgetUnsentChats();
     toast.success("Signed out. See you soon.");
     router.replace("/");
     router.refresh();

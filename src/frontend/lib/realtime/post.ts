@@ -32,7 +32,7 @@ export function useWatchPost(postId: number, shown?: RefObject<HTMLElement | nul
 }
 
 /** A little longer than the gap between signals (TYPING_SIGNAL_MS), so the dots don't blink. */
-const TYPING_SHOWN_MS = 5000;
+export const TYPING_SHOWN_MS = 5000;
 
 /** Whoever is writing under a spark right now, the latest of them. */
 export function useTypingOnPost(postId: number): UserSummary | null {

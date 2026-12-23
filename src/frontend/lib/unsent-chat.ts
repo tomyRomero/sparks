@@ -1,0 +1,100 @@
+import { useSyncExternalStore } from "react";
+import type { Message, SharedSpark } from "@/lib/api/types";
+
+/** A message on its way. */
+export type Outgoing = {
+  key: string;
+  body: string;
+  sharedPost: SharedSpark | null;
+  /** The newest message there was when it was written; the API's copy of it comes later. */
+  after: number;
+  /** `unreached`: the API never answered, so it goes again by itself once the connection is back. */
+  state: "waiting" | "sending" | "failed" | "unreached";
+};
+
+/** What a member wrote in a conversation that hasn't got across: the message in the box, and those on their way. */
+export type UnsentChat = { text: string; outbox: Outgoing[] };
+
+const PREFIX = "sparks:chat:";
+const nothing: UnsentChat = { text: "", outbox: [] };
+
+export const chatKey = (viewerId: number, conversationId: number) => `${PREFIX}${viewerId}:${conversationId}`;
+
+const chats = new Map<string, UnsentChat>();
+const watchers = new Set<() => void>();
+
+function watch(tell: () => void) {
+  watchers.add(tell);
+  return () => watchers.delete(tell);
+}
+
+/** Kept in this browser until it's sent, whether the writer leaves, reloads or has to sign in again. */
+export function useUnsentChat(key: string): UnsentChat {
+  return useSyncExternalStore(
+    watch,
+    () => unsentChat(key),
+    () => nothing,
+  );
+}
+
+export function unsentChat(key: string): UnsentChat {
+  let chat = chats.get(key);
+  if (!chat) {
+    chat = stored(key);
+    chats.set(key, chat);
+  }
+  return chat;
+}
+
+export function changeUnsentChat(key: string, change: (chat: UnsentChat) => Partial<UnsentChat>) {
+  const before = unsentChat(key);
+  const chat = { ...before, ...change(before) };
+  chats.set(key, chat);
+  try {
+    if (chat.text === "" && chat.outbox.length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(chat));
+  } catch {
+    // Storage is full or blocked, so it lasts as long as the page does.
+  }
+  watchers.forEach((tell) => tell());
+}
+
+/** Every member's unsent messages in this browser, for signing out. */
+export function forgetUnsentChats() {
+  chats.clear();
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith(PREFIX)) window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Nothing was kept, then.
+  }
+}
+
+function stored(key: string): UnsentChat {
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(key) ?? "null") as Partial<UnsentChat> | null;
+    const text = typeof kept?.text === "string" ? kept.text : "";
+    // Whatever was sending them went with the page it was on.
+    return { text, outbox: (kept?.outbox ?? []).map((item) => ({ ...item, state: "failed" })) };
+  } catch {
+    return nothing;
+  }
+}
+
+/** What's left of an outbox: each message is taken out by the first one like it that arrived after it was written. */
+export function stillOutgoing(outbox: Outgoing[], messages: Message[], viewerId: number): Outgoing[] {
+  if (outbox.length === 0) return outbox;
+  const arrived = messages.filter((message) => message.senderId === viewerId).toSorted((a, b) => a.id - b.id);
+  const left = outbox.filter((item) => {
+    const copy = arrived.findIndex(
+      (message) =>
+        message.id > item.after &&
+        message.body === item.body &&
+        (message.sharedPost?.id ?? null) === (item.sharedPost?.id ?? null),
+    );
+    if (copy !== -1) arrived.splice(copy, 1);
+    return copy === -1;
+  });
+  return left.length === outbox.length ? outbox : left;
+}
