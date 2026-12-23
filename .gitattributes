@@ -1,0 +1,2 @@
+# Git on Windows would check out CRLF, which breaks the setup script and the format checks.
+* text=auto eol=lf
