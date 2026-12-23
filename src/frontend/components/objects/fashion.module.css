@@ -21,6 +21,10 @@
   flex-direction: column;
   gap: 3cqw;
   padding: 3.5cqw 0;
+  /* An edge that follows the teeth, for a dark cloth in the dark. */
+  --thread: light-dark(transparent, rgb(255 255 255 / 0.18));
+  filter: drop-shadow(1px 0 var(--thread)) drop-shadow(-1px 0 var(--thread)) drop-shadow(0 1px var(--thread))
+    drop-shadow(0 -1px var(--thread));
 }
 
 /* A sample cut with pinking shears, top and bottom. */

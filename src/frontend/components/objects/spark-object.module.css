@@ -215,7 +215,12 @@
   }
 
   .open .haiku > * {
-    padding: 58cqw 6cqw 20cqw 6.6cqw;
+    height: 100%;
+    box-shadow: var(--shadow-thing);
+  }
+
+  .open .fashion > :has(img) {
+    padding-left: 3.5cqw;
   }
 }
 
