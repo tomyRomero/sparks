@@ -4,8 +4,8 @@ import { isActive, isYours } from "./nav-items";
 it.each([
   ["/u/theo_lark", true],
   ["/settings/profile", true],
-  ["/u/nova_reyes", false],
-  ["/u/theo_lark/followers", false],
+  ["/u/theo_lark/comments", true],
+  ["/u/theo_larkin", false],
 ])("says whether %s is your own place", (pathname, yours) => {
   expect(isYours("/u/theo_lark", pathname)).toBe(yours);
 });
