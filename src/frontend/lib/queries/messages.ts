@@ -3,7 +3,7 @@ import type { CursorPage, Message, MessagesReadEvent } from "@/lib/api/types";
 import { kindInfo } from "@/lib/kinds";
 import { sparkTitle } from "@/lib/spark-text";
 import { excerpt } from "@/lib/text";
-import { holdReads } from "./cache";
+import { changeCached, holdReads } from "./cache";
 import { queryKeys } from "./keys";
 
 type Said = Pick<Message, "body" | "sharedPost">;
@@ -37,7 +37,7 @@ function changeMessages(
 ) {
   const queryKey = queryKeys.messages(conversationId);
   const readAgain = holdReads(queryClient, queryKey);
-  queryClient.setQueryData<MessagePages>(queryKey, (data) => data && change(data));
+  changeCached(queryClient, queryKey, change);
   readAgain();
 }
 

@@ -1,7 +1,7 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Comment, CommentPreview, CursorPage, PostChange } from "@/lib/api/types";
-import { updateCachedComment, updateCachedPost, updateCachedPosts } from "./cache";
+import { changeCached, updateCachedComment, updateCachedPost, updateCachedPosts } from "./cache";
 import { queryKeys } from "./keys";
 import { isLikeUnderway } from "./likes";
 import { refreshTalk } from "./refresh-post";
@@ -15,9 +15,9 @@ export async function addComment(queryClient: QueryClient, postId: number, body:
   countIn(queryClient, created);
   // The thread reads oldest first, so on a long one the new comment belongs
   // pages beyond what's loaded. It shows at the end of those for now.
-  queryClient.setQueryData<InfiniteData<CursorPage<Comment>>>(queryKeys.thread(postId), (thread) => {
-    const last = thread?.pages.at(-1);
-    if (!thread || !last || thread.pages.some(({ items }) => items.some(({ id }) => id === created.id))) return thread;
+  changeCached<InfiniteData<CursorPage<Comment>>>(queryClient, queryKeys.thread(postId), (thread) => {
+    const last = thread.pages.at(-1);
+    if (!last || thread.pages.some(({ items }) => items.some(({ id }) => id === created.id))) return thread;
     return { ...thread, pages: [...thread.pages.slice(0, -1), { ...last, items: [...last.items, created] }] };
   });
   return created;

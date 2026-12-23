@@ -18,8 +18,7 @@ function isPage<T>(data: Cached<T>): data is Page<T> {
 }
 
 /** Changes the items of a list, whichever way it's cached, and leaves an item on its own page to `one`. */
-function change<T>(data: Cached<T> | undefined, list: (items: T[]) => T[], one: (item: T) => T) {
-  if (data === undefined) return data;
+function change<T>(data: Cached<T>, list: (items: T[]) => T[], one: (item: T) => T): Cached<T> {
   if (Array.isArray(data)) return list(data);
   if (isPages(data)) return { ...data, pages: data.pages.map((page) => ({ ...page, items: list(page.items) })) };
   if (isPage(data)) return { ...data, items: list(data.items) };
@@ -27,6 +26,24 @@ function change<T>(data: Cached<T> | undefined, list: (items: T[]) => T[], one: 
 }
 
 type Matches<T> = (item: T) => boolean;
+
+/** Changes a cache entry without making it any newer: one that's due to load afresh still is. */
+export function changeCached<T>(queryClient: QueryClient, queryKey: readonly unknown[], change: (data: T) => T) {
+  const state = queryClient.getQueryState<T>(queryKey);
+  if (state?.data === undefined) return;
+  queryClient.setQueryData(queryKey, change(state.data), { updatedAt: state.dataUpdatedAt });
+  if (state.isInvalidated) void queryClient.invalidateQueries({ queryKey, exact: true, refetchType: "none" });
+}
+
+function changeWhere<T>(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[],
+  matches: Matches<T>,
+  update: (data: Cached<T>) => Cached<T>,
+) {
+  const holding = queryClient.getQueryCache().findAll({ queryKey, predicate: (query) => holds(query, matches) });
+  for (const query of holding) changeCached(queryClient, query.queryKey, update);
+}
 
 /** Every key holding a kind of thing starts the same way, so one update reaches everything that shows it. */
 function updateEverywhere<T>(
@@ -36,22 +53,24 @@ function updateEverywhere<T>(
   update: (item: T) => T,
 ) {
   const one = (item: T) => (matches(item) ? update(item) : item);
-  queryClient.setQueriesData<Cached<T>>({ queryKey }, (data) => change(data, (items) => items.map(one), one));
+  changeWhere<T>(queryClient, queryKey, matches, (data) => change(data, (items) => items.map(one), one));
 }
 
 function dropEverywhere<T>(queryClient: QueryClient, queryKey: readonly unknown[], matches: Matches<T>) {
   const keep = (items: T[]) => items.filter((item) => !matches(item));
-  queryClient.setQueriesData<Cached<T>>({ queryKey }, (data) => change(data, keep, (item) => item));
+  changeWhere<T>(queryClient, queryKey, matches, (data) => change(data, keep, (item) => item));
 }
 
 /** Whether a cache entry has something in it, for picking which to fetch again. */
 export function holds<T>(query: Query, matches: Matches<T>): boolean {
+  const data = query.state.data as Cached<T> | undefined;
+  if (data === undefined) return false;
   let found = false;
   const look = (item: T) => {
     found ||= matches(item);
     return item;
   };
-  change(query.state.data as Cached<T> | undefined, (items) => items.map(look), look);
+  change(data, (items) => items.map(look), look);
   return found;
 }
 
@@ -84,35 +103,45 @@ export function dropCachedComments(queryClient: QueryClient, matches: Matches<Co
   dropEverywhere<Comment>(queryClient, queryKeys.comments, matches);
 }
 
-/** Puts a member's new spark at the top of home if it's on screen. Lists that aren't are dropped, to load afresh with it. */
+/**
+ * Puts a member's new spark at the top of home and of their own wall, if
+ * they're on screen. Lists that aren't are dropped, to load afresh with it.
+ */
 export function addCachedPost(queryClient: QueryClient, post: Post) {
+  const { username } = post.author;
+  const pictures = Number(post.imageUrl !== null);
   queryClient.removeQueries({ queryKey: queryKeys.posts, type: "inactive" });
-  updateCachedPerson(queryClient, post.author.username, (person) =>
-    "postCount" in person ? { ...person, postCount: person.postCount + 1 } : person,
+  updateCachedPerson(queryClient, username, (person) =>
+    "postCount" in person
+      ? { ...person, postCount: person.postCount + 1, pictureCount: person.pictureCount + pictures }
+      : person,
   );
-  queryClient.setQueryData<InfiniteData<Page<Post>>>(queryKeys.feed(unfiltered), (data) => {
-    if (!data) return data;
-    const [first, ...rest] = data.pages;
-    return { ...data, pages: [{ ...first, items: [post, ...first.items] }, ...rest] };
-  });
+  const lists = [queryKeys.feed(unfiltered), queryKeys.profilePosts(username, "posts")];
+  if (pictures) lists.push(queryKeys.profilePosts(username, "pictures"));
+  for (const list of lists) {
+    changeCached<InfiniteData<Page<Post>>>(queryClient, list, (data) => {
+      const [first, ...rest] = data.pages;
+      return { ...data, pages: [{ ...first, items: [post, ...first.items] }, ...rest] };
+    });
+  }
 }
 
 /**
  * Stops reads that are on their way, since they may have been answered
  * before a change that's about to be made. Returns how to start them again,
- * with any that began meanwhile, once it is. A first load goes on: there's
- * nothing else to show.
+ * with any that began meanwhile, once it is. A first load goes on until
+ * then: there's nothing else to show.
  */
 export function holdReads(queryClient: QueryClient, queryKey: readonly unknown[]): () => void {
-  const reading = () =>
-    queryClient.getQueryCache().findAll({
-      queryKey,
-      predicate: ({ state }) => state.fetchStatus === "fetching" && state.data !== undefined,
-    });
+  const stop = (query: Query) => void query.cancel({ revert: true, silent: true });
+  const reading = () => queryClient.getQueryCache().findAll({ queryKey, fetchStatus: "fetching" });
+  const isFirst = ({ state }: Query) => state.data === undefined;
   const held = reading();
-  for (const query of held) void query.cancel({ revert: true, silent: true });
+  held.filter((query) => !isFirst(query)).forEach(stop);
   return () => {
     for (const query of new Set([...held, ...reading()])) {
+      // Asking again only joins a first load, so it has to be stopped.
+      if (isFirst(query)) stop(query);
       void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType: "all" });
     }
   };
