@@ -1,5 +1,4 @@
 export const THEME_COOKIE = "sparks_theme";
-export const SIDEBAR_COOKIE = "sparks_sidebar";
 
 export const themes = ["system", "light", "dark"] as const;
 export type Theme = (typeof themes)[number];
@@ -8,8 +7,8 @@ export function toTheme(value: string | undefined): Theme {
   return themes.find((theme) => theme === value) ?? "system";
 }
 
-/** The browser bar's colour: the page's own, --canvas in globals.css. */
-const barColors = { light: "#f2f5fb", dark: "#070c16" };
+/** The browser bar's colour: the page's own, --wall in globals.css. */
+const barColors = { light: "#ffffff", dark: "#0f1115" };
 
 /** The bar's colour when the system is on `scheme`, which only a member on "system" goes by. */
 export function barColor(theme: Theme, scheme: "light" | "dark"): string {

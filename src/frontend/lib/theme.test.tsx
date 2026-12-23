@@ -19,8 +19,8 @@ function Choices() {
 
 it("colours the browser's bar by the chosen theme", () => {
   document.head.innerHTML = `
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f5fb">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070c16">`;
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1115">`;
   const bar = () =>
     Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'), (meta) => meta.content);
   render(
@@ -30,9 +30,9 @@ it("colours the browser's bar by the chosen theme", () => {
   );
 
   fireEvent.click(screen.getByText("dark"));
-  expect(bar()).toEqual(["#070c16", "#070c16"]);
+  expect(bar()).toEqual(["#0f1115", "#0f1115"]);
   fireEvent.click(screen.getByText("light"));
-  expect(bar()).toEqual(["#f2f5fb", "#f2f5fb"]);
+  expect(bar()).toEqual(["#ffffff", "#ffffff"]);
   fireEvent.click(screen.getByText("system"));
-  expect(bar()).toEqual(["#f2f5fb", "#070c16"]);
+  expect(bar()).toEqual(["#ffffff", "#0f1115"]);
 });
