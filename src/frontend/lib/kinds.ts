@@ -15,8 +15,10 @@ import type { SparkKind } from "@/lib/api/types";
 
 export type KindInfo = {
   kind: SparkKind;
-  /** Sentence case, as the mono labels show it. */
+  /** What a spark of this kind is called beside its age: "Film, 2 days ago". */
   label: string;
+  /** What it's called when several are chosen or none are found: "No films this week." */
+  plural: string;
   icon: LucideIcon;
   /** What the composer asks for with AI help. */
   prompt: string;
@@ -32,18 +34,9 @@ export type KindInfo = {
 
 export const kinds: KindInfo[] = [
   {
-    kind: "regular",
-    label: "Spark",
-    icon: PenLine,
-    prompt: "",
-    visual: false,
-    blurb: "Words as you write them, with a picture if you like.",
-    cardLines: "line-clamp-6",
-    sample: "What's on your mind? Your words show up here as you write them.",
-  },
-  {
     kind: "movieScript",
-    label: "Movie script",
+    label: "Film",
+    plural: "films",
     icon: Clapperboard,
     prompt: "An outline for a film",
     visual: true,
@@ -53,7 +46,8 @@ export const kinds: KindInfo[] = [
   },
   {
     kind: "bookPlot",
-    label: "Book plot",
+    label: "Book",
+    plural: "books",
     icon: BookOpen,
     prompt: "An outline for a novel",
     visual: true,
@@ -64,6 +58,7 @@ export const kinds: KindInfo[] = [
   {
     kind: "artwork",
     label: "Artwork",
+    plural: "artworks",
     icon: Palette,
     prompt: "An idea for a piece of art",
     visual: true,
@@ -74,6 +69,7 @@ export const kinds: KindInfo[] = [
   {
     kind: "fashion",
     label: "Fashion",
+    plural: "fashion",
     icon: Shirt,
     prompt: "An idea for a look",
     visual: true,
@@ -83,7 +79,8 @@ export const kinds: KindInfo[] = [
   },
   {
     kind: "photography",
-    label: "Photography",
+    label: "Photo",
+    plural: "photos",
     icon: Camera,
     prompt: "An idea for a photo",
     visual: true,
@@ -94,6 +91,7 @@ export const kinds: KindInfo[] = [
   {
     kind: "haiku",
     label: "Haiku",
+    plural: "haiku",
     icon: Feather,
     prompt: "A theme for a haiku",
     visual: false,
@@ -104,6 +102,7 @@ export const kinds: KindInfo[] = [
   {
     kind: "quote",
     label: "Quote",
+    plural: "quotes",
     icon: Quote,
     prompt: "A theme for a quote",
     visual: false,
@@ -114,6 +113,7 @@ export const kinds: KindInfo[] = [
   {
     kind: "joke",
     label: "Joke",
+    plural: "jokes",
     icon: Laugh,
     prompt: "A topic for a joke",
     visual: false,
@@ -124,6 +124,7 @@ export const kinds: KindInfo[] = [
   {
     kind: "aphorism",
     label: "Aphorism",
+    plural: "aphorisms",
     icon: Lightbulb,
     prompt: "A theme for an aphorism",
     visual: false,
@@ -131,12 +132,23 @@ export const kinds: KindInfo[] = [
     cardLines: "line-clamp-5",
     sample: "One line. Make it count.",
   },
+  {
+    kind: "regular",
+    label: "Note",
+    plural: "notes",
+    icon: PenLine,
+    prompt: "",
+    visual: false,
+    blurb: "Words as you write them, with a picture if you like.",
+    cardLines: "line-clamp-6",
+    sample: "What's on your mind? Your words show up here as you write them.",
+  },
 ];
 
 const byKind = new Map(kinds.map((info) => [info.kind, info]));
 
 export function kindInfo(kind: SparkKind): KindInfo {
-  return byKind.get(kind) ?? kinds[0];
+  return byKind.get(kind) ?? byKind.get("regular")!;
 }
 
 export function isKind(value: unknown): value is SparkKind {

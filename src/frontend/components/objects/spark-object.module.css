@@ -1,0 +1,239 @@
+/* What an object stands on, and how much of it the object takes. */
+.ground {
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  background: var(--ground);
+  container: ground / inline-size;
+  place-items: center;
+}
+
+.object {
+  width: var(--width, 100%);
+  margin: var(--margin, 0);
+  border-radius: inherit;
+  container-type: inline-size;
+}
+
+/* In the feed. */
+.feed {
+  border-radius: var(--radius-ground);
+}
+
+.feed .movieScript {
+  --width: 60%;
+  --margin: 7% 0;
+}
+
+.feed .bookPlot {
+  --width: 63%;
+  --margin: 5% 0;
+}
+
+.feed .artwork {
+  --width: 64%;
+  --margin: 8% 0 9%;
+}
+
+.feed .joke {
+  --width: 68%;
+  --margin: 8% 0;
+}
+
+.feed .haiku > * {
+  padding-bottom: calc(13cqw + 6px);
+}
+
+.feed .aphorism > * {
+  padding: 5.5cqw 7.4cqw calc(5.5cqw + 20px);
+}
+
+/* Room for the faces of whoever liked it, which stand on the lower edge. */
+@container ground (width >= 35rem) {
+  .feed .movieScript {
+    --width: 278px;
+    --margin: 0;
+  }
+
+  .feed .bookPlot {
+    --width: 306px;
+    --margin: 0;
+  }
+
+  .feed .artwork {
+    --width: 338px;
+    --margin: 0;
+  }
+
+  .feed .joke {
+    --width: 352px;
+    --margin: 0;
+  }
+
+  .feed :is(.movieScript, .bookPlot, .artwork, .joke) {
+    display: grid;
+    height: 480px;
+    align-content: center;
+  }
+
+  .feed .haiku > * {
+    padding-top: 36cqw;
+  }
+
+  .feed .aphorism > * {
+    padding: 6cqw 6.4cqw calc(4.5cqw + 18px);
+  }
+
+  .feed .quote > * {
+    padding: 12cqw 11cqw;
+    font-size: min(var(--size), 7.6cqw);
+  }
+}
+
+/* Taken down to look at: a phone's width, then the tall side of a window. */
+.open .movieScript {
+  --width: 66%;
+  --margin: 7% 0;
+}
+
+.open .bookPlot {
+  --width: 72%;
+  --margin: 5% 0;
+}
+
+.open :is(.artwork, .joke) {
+  --width: 78%;
+  --margin: 8% 0;
+}
+
+.open .aphorism > * {
+  padding: 8cqw 7.4cqw;
+}
+
+.standing {
+  height: 100%;
+}
+
+.standing :is(.movieScript, .bookPlot, .artwork, .joke) {
+  --margin: 0;
+}
+
+.standing .movieScript {
+  --width: min(var(--tall) * 0.54, 84%);
+}
+
+.standing .bookPlot {
+  --width: min(var(--tall) * 0.61, 90%);
+}
+
+.standing .artwork {
+  --width: min(var(--tall) * 0.65, 88%);
+}
+
+.standing .joke {
+  --width: min(var(--tall) * 0.64, 88%);
+}
+
+.standing:has(.photography, .regular) {
+  background: #0b0d10;
+}
+
+.standing:has(.aphorism) {
+  background: #0060d4;
+}
+
+.standing:has(.quote) {
+  background: #fff;
+}
+
+.standing:has(.haiku) {
+  background: #fbfbf8;
+}
+
+/* The whole photo on the dark, not the piece of it a feed has room for. */
+.standing :is(.photography, .regular, .haiku),
+.standing :is(.photography, .regular, .haiku) > * {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.standing :is(.photography, .regular) img {
+  object-fit: contain;
+}
+
+.standing .haiku > * {
+  padding: 58cqw 6cqw 20cqw 6.6cqw;
+}
+
+/* Small, beside its name: a square of its ground. */
+.small {
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: calc(10% + 6px);
+  --shadow-thing: 0 1px 1px rgb(20 24 34 / 0.2), 0 3px 5px -1px rgb(20 24 34 / 0.35);
+}
+
+.small .movieScript {
+  --width: 52%;
+}
+
+.small .bookPlot {
+  --width: 64%;
+}
+
+.small .artwork {
+  --width: 63%;
+}
+
+.small .joke {
+  --width: 66%;
+}
+
+.small .regular {
+  --width: 76%;
+}
+
+.small :is(.photography, .fashion, .haiku, .quote, .aphorism),
+.small :is(.photography, .fashion, .haiku, .quote, .aphorism) > * {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* Too small for both: the words are the spark. */
+.small :is(.quote, .aphorism) :has(> img) {
+  display: none;
+}
+
+.small .haiku > * {
+  justify-content: flex-start;
+  padding: 44cqw 7cqw 0;
+  font-size: 5.1cqw;
+  line-height: 2;
+}
+
+.small .quote > * {
+  display: grid;
+  align-content: center;
+  padding: 0 13cqw;
+  font-size: min(var(--size), 9cqw);
+  line-height: 1.2;
+}
+
+.small .aphorism > * {
+  display: grid;
+  align-content: center;
+  padding: 0 7.4cqw;
+}
+
+/* On somebody's wall, with nothing behind it but the wall. */
+.hung {
+  --width: var(--phone);
+  container-type: inline-size;
+  width: var(--phone);
+}
+
+@media (width >= 47.5rem) {
+  .hung {
+    width: var(--computer);
+  }
+}

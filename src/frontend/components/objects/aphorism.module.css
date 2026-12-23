@@ -1,0 +1,25 @@
+/* Wood type: every line locked to the full measure. */
+.block {
+  padding: 8cqw 7.4cqw 7cqw;
+  background: #0060d4;
+  color: #fff;
+  font: 800 1rem/0.9 var(--font-block);
+  font-variation-settings: "opsz" 96;
+}
+
+.line {
+  display: block;
+  padding-bottom: 0.045em;
+  font-size: calc(var(--fill) * 85.2cqw);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.picture {
+  aspect-ratio: 3 / 2;
+  margin-bottom: 6cqw;
+}
+
+.hung {
+  box-shadow: var(--shadow-thing);
+}

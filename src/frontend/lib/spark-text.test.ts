@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { haikuLines, sparkPreview, splitSpark } from "./spark-text";
+import { besideText, haikuLines, printedLines, shorten, sparkPreview, sparkTitle, splitSpark } from "./spark-text";
 
 describe("splitSpark", () => {
   it("lifts the title out of a movie script, book plot or artwork", () => {
@@ -55,5 +55,51 @@ describe("sparkPreview", () => {
   it("prefers the title and never gives away a punchline", () => {
     expect(sparkPreview("movieScript", "Title: The Last Signal\n\nA long logline.", 40)).toBe("The Last Signal");
     expect(sparkPreview("joke", "Setup line.\n\nThe punchline.", 40)).toBe("Setup line.");
+  });
+});
+
+describe("sparkTitle", () => {
+  it("is the title, or the start of the words", () => {
+    expect(sparkTitle("bookPlot", "Title: Salt and Static\n\nA radio play.")).toBe("Salt and Static");
+    expect(sparkTitle("quote", "Every map is a promise. ".repeat(8))).toMatch(/^Every map is .{20,45}…$/);
+  });
+});
+
+describe("besideText", () => {
+  const long = "The lamp turns whether or not a ship is out there. ".repeat(8).trim();
+
+  it("leaves out words the thing carries itself", () => {
+    expect(besideText("quote", "A question is half an answer.")).toBe("");
+    expect(besideText("joke", "Setup.\n\nPunchline.")).toBe("");
+    expect(besideText("haiku", "One\ntwo\nthree")).toBe("");
+  });
+
+  it("gives a script or a plot its words without the title", () => {
+    expect(besideText("movieScript", "Title: Tide\n\nA keeper wakes.")).toBe("A keeper wakes.");
+    expect(besideText("photography", "Closed for winter.")).toBe("Closed for winter.");
+  });
+
+  it("gives them whole when the thing had to cut them short", () => {
+    expect(besideText("aphorism", long)).toBe(long);
+    expect(besideText("joke", `Setup.\n\n${long}`)).toBe(`Setup.\n\n${long}`);
+    expect(besideText("haiku", "a\nb\nc\nd\ne")).toBe("a\nb\nc\nd\ne");
+    expect(printedLines("a\nb\nc\nd\ne")).toHaveLength(4);
+  });
+});
+
+describe("shorten", () => {
+  it("leaves a text that fits alone", () => {
+    expect(shorten("Short enough.")).toBeNull();
+  });
+
+  it("stops after a sentence", () => {
+    const text = `${"The lamp turns every nine seconds. ".repeat(9)}Nobody comes.`;
+    expect(shorten(text)).toBe("The lamp turns every nine seconds. ".repeat(6).trim());
+  });
+
+  it("stops at a word when there's no sentence to stop at", () => {
+    const cut = shorten("lamp ".repeat(100))!;
+    expect(cut.length).toBeLessThanOrEqual(280);
+    expect(cut).toMatch(/lamp…$/);
   });
 });

@@ -1,0 +1,79 @@
+/* A sticky note, and its corner asks to be turned. */
+.note {
+  --corner: 18cqw;
+  filter: drop-shadow(0 1px 1px rgb(20 24 34 / 0.16)) drop-shadow(0 13px 12px rgb(20 24 34 / 0.2));
+  perspective: 1100px;
+}
+
+.leaf {
+  position: relative;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.side {
+  position: absolute;
+  inset: 0;
+  padding: 9cqw;
+  overflow: hidden;
+  background: #ffc93c;
+  color: #231a00;
+  font: 700 var(--size) / 1.08 var(--font-block);
+  letter-spacing: -0.02em;
+  backface-visibility: hidden;
+  /* Hidden half way round, so neither a screen reader nor find-in-page meets the side turned away. */
+  transition: visibility 0s 0.066s;
+}
+
+.folded .front {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--corner)), calc(100% - var(--corner)) 100%, 0 100%);
+}
+
+.folded .front::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--corner);
+  height: var(--corner);
+  background: linear-gradient(135deg, #dc9c17, #ffdf86 50%);
+  box-shadow: -1px -1px 4px rgb(110 70 0 / 0.3);
+  content: "";
+}
+
+.back {
+  visibility: hidden;
+  background: light-dark(#231a00, #3a2b00);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--corner) 100%, 0 calc(100% - var(--corner)));
+  color: #ffd668;
+  transform: rotateY(180deg);
+}
+
+.turned .leaf {
+  transform: rotateY(180deg);
+}
+
+.turned .front {
+  visibility: hidden;
+}
+
+.turned .back {
+  visibility: visible;
+}
+
+.picture {
+  height: 44cqw;
+  margin: -9cqw -9cqw 6cqw;
+}
+
+.hint {
+  position: absolute;
+  bottom: 7.5cqw;
+  left: 9cqw;
+  font: 600 max(13px, 5.4cqw) / 1.2 var(--font-sans);
+  letter-spacing: 0;
+}
+
+.small .hint {
+  display: none;
+}

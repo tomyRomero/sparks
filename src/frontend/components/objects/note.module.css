@@ -1,0 +1,35 @@
+/* An index card, its words on the lines. */
+.card {
+  --row: calc(max(15px, 6.8cqw) * 1.42);
+  padding: calc(var(--row) * 1.06) 6.6cqw 7cqw;
+  overflow: hidden;
+  background:
+    linear-gradient(#e2557a, #e2557a) 0 calc(var(--row) * 0.92) / 100% 1px no-repeat,
+    repeating-linear-gradient(#fff 0 calc(var(--row) - 1px), #cfdcf0 calc(var(--row) - 1px) var(--row)) 0
+      calc(var(--row) * 0.94 + 1px);
+  background-color: #fff;
+  box-shadow: var(--shadow-thing);
+  color: #1b1f28;
+  font: 450 max(15px, 6.8cqw) / 1.42 var(--font-sans);
+}
+
+.small {
+  --row: calc(8.6cqw * 1.42);
+  max-height: 86cqw;
+  padding: calc(var(--row) * 1.06) 7cqw 5cqw;
+  font-size: 8.6cqw;
+}
+
+.pictured {
+  padding: 0 0 6cqw;
+  background: #fff;
+}
+
+.picture {
+  aspect-ratio: 3 / 2;
+  margin-bottom: 5cqw;
+}
+
+.pictured p {
+  padding: 0 6.6cqw;
+}

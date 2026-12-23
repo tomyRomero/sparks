@@ -27,6 +27,51 @@ export function splitSpark(kind: SparkKind, body: string): SparkText {
   return { title: null, text: body.trim(), punchline: null };
 }
 
+/** What the thing itself is called: its title, or the start of its words. */
+export function sparkTitle(kind: SparkKind, body: string): string {
+  const { title, text } = splitSpark(kind, body);
+  return title ?? excerpt(text, 60);
+}
+
+/** The kinds whose words are printed on the thing itself. */
+const printedKinds: ReadonlySet<SparkKind> = new Set<SparkKind>(["haiku", "quote", "joke", "aphorism"]);
+/** The most a thing has room for. */
+const PRINT_LENGTH = 260;
+const HAIKU_LINES = 4;
+
+/** A haiku's lines as they fit on its strip. */
+export function printedLines(body: string): string[] {
+  return haikuLines(body)
+    .slice(0, HAIKU_LINES)
+    .map((line) => excerpt(line, 90));
+}
+
+/** Words as they fit on a sign, a sticky note or a block. */
+export function printed(text: string): string {
+  return text.length <= PRINT_LENGTH ? text : excerpt(text, PRINT_LENGTH);
+}
+
+/** The words that stand beside the thing: none when it carries them all itself. */
+export function besideText(kind: SparkKind, body: string): string {
+  const { text, punchline } = splitSpark(kind, body);
+  if (!printedKinds.has(kind)) return text;
+  if (kind === "haiku") return printedLines(body).join() === haikuLines(body).join() ? "" : text;
+  if (printed(text) === text && printed(punchline ?? "") === (punchline ?? "")) return "";
+  return punchline ? `${text}\n\n${punchline}` : text;
+}
+
+/** A long text cut after a sentence near the end of what a feed has room for; null when it all fits. */
+export function shorten(text: string, most = 280): string | null {
+  if (text.length <= most) return null;
+  let kept = "";
+  for (const sentence of text.match(/[^.!?]+(?:[.!?]+["'”’)]*\s*|$)/g) ?? []) {
+    if (kept && kept.length + sentence.length > most * 0.86) break;
+    kept += sentence;
+  }
+  // One endless sentence has no good place to stop.
+  return kept.length > 0 && kept.length <= most ? kept.trimEnd() : excerpt(text, most);
+}
+
 export function haikuLines(body: string): string[] {
   return body
     .split("\n")
