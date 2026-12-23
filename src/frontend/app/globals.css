@@ -238,40 +238,6 @@
   --animate-fade: fade 0.2s ease-out;
   --animate-big-heart: big-heart 0.9s ease-out forwards;
   --animate-fade-flash: fade-flash 0.9s ease-out forwards;
-
-  /* Names the screens not redrawn yet still use. They go with the last of them. */
-  --color-canvas: var(--wall);
-  --color-surface: var(--wall);
-  --color-raised: var(--say);
-  --color-line-strong: var(--soft);
-  --color-ink-soft: var(--soft);
-  --color-muted: var(--soft);
-  --color-brand: var(--blue);
-  --color-brand-hover: var(--blue);
-  --color-brand-ink: var(--on-blue);
-  --color-brand-soft: var(--say);
-  --color-charge: var(--blue);
-  --color-charge-bright: var(--blue);
-  --color-charge-soft: var(--say);
-  --color-danger: var(--like);
-  --color-danger-soft: var(--say);
-  --color-success: light-dark(#0b7a53, #3ecf7a);
-  --color-warn: light-dark(#8a5a00, #f5c451);
-  --color-online: var(--here);
-  --color-focus: var(--blue);
-  --color-screen: light-dark(#04090c, #04070e);
-  --color-screen-ink: #f1f2f5;
-  --color-screen-muted: #a5abb7;
-  --shadow-card: none;
-  --font-display: var(--font-sans);
-  --font-mono: var(--font-sans);
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --animate-shimmer: wait 1.1s ease-in-out infinite alternate;
-  --animate-progress: progress 1.2s ease-in-out infinite;
-  --animate-typing: dot 1.2s infinite;
-  --animate-menu-in: fade 0.14s ease-out;
 }
 
 @layer base {
@@ -522,16 +488,6 @@
   }
 }
 
-/* The bar that runs along the top of the window while a page loads. */
-@keyframes progress {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(300%);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -543,18 +499,4 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Used by the screens not redrawn yet, like the names above. */
-@utility label-mono {
-  @apply text-tiny text-soft;
-}
-
-@utility charge-shimmer {
-  background: var(--say);
-  animation: var(--animate-wait);
-}
-
-@utility skeleton-fill {
-  background: var(--say);
 }
