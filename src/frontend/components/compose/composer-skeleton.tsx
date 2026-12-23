@@ -1,26 +1,33 @@
-import { FeedPostSkeleton } from "@/components/posts/post-skeletons";
+import { KindSign } from "@/components/objects/kind-sign";
 import { Skeleton } from "@/components/ui/skeleton";
+import { kinds } from "@/lib/kinds";
+import { composerFrame, composerHeading } from "./composer-frame";
 
-/** The composer while it loads, and while the browser looks for a saved draft. */
+/** The composer's shape until the browser has said whether a draft was saved. */
 export function ComposerSkeleton() {
   return (
-    <div className="wide:grid wide:grid-cols-[minmax(0,1fr)_400px] wide:items-start wide:gap-8">
-      <Skeleton className="mb-4 h-9 w-48 rounded-full wide:hidden" />
-      <div className="grid gap-7 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-6">
-        <Skeleton className="h-10 w-64 rounded-full" />
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {Array.from({ length: 10 }, (_, index) => (
-            <Skeleton key={index} className="h-[88px] rounded-[14px]" />
+    <div className={composerFrame.form}>
+      <header className={composerFrame.head}>
+        <h1 className={`${composerHeading} max-@feed:col-start-2`}>New spark</h1>
+      </header>
+      <div aria-hidden>
+        <div className="flex items-center gap-3 px-gutter pt-2.5 @feed:px-6.5 @feed:pt-1.5">
+          <Skeleton className="size-11.5 rounded-full" />
+          <Skeleton className="h-5 w-48" />
+        </div>
+        <div className="flex slide px-2.5 pt-4 pb-2 text-soft @feed:grid @feed:grid-cols-5 @feed:gap-y-1 @feed:px-5 @feed:pt-5.5 @feed:pb-0">
+          {kinds.map(({ kind, label }) => (
+            <span
+              key={kind}
+              className="grid w-17 shrink-0 justify-items-center gap-2 py-2 text-[13.5px]/[1.46] font-medium @feed:w-auto"
+            >
+              <KindSign kind={kind} />
+              {label}
+            </span>
           ))}
         </div>
-        <Skeleton className="h-44 w-full" />
-        <Skeleton className="h-28 w-full rounded-[14px]" />
-        <Skeleton className="ml-auto h-12 w-36" />
       </div>
-      <div className="hidden gap-3 wide:grid">
-        <Skeleton className="h-3 w-40" />
-        <FeedPostSkeleton />
-      </div>
+      <div aria-hidden className={composerFrame.panel} />
     </div>
   );
 }

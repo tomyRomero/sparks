@@ -1,3 +1,4 @@
+import { ComposeWindowProvider } from "@/components/compose/compose-window";
 import { SparkWindowProvider } from "@/components/posts/spark-window";
 import { BottomBar } from "@/components/shell/bottom-bar";
 import { ScrollEdge } from "@/components/shell/scroll-edge";
@@ -16,22 +17,27 @@ import { LiveProvider } from "@/lib/realtime/live";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
   const demo = viewer === null && (await hasDemo());
+  const frame = (
+    <>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-full bg-blue px-5 py-3 text-control text-on-blue focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+      <div className="min-h-dvh wide:grid wide:grid-cols-[var(--spacing-menu)_minmax(0,var(--spacing-page))] wide:justify-center wide:gap-x-13.5 wide:px-8">
+        <SideMenu viewer={viewer} />
+        {children}
+      </div>
+      {viewer && <BottomBar viewer={viewer} />}
+      <ScrollEdge />
+      <SearchShortcut />
+    </>
+  );
   const page = (
     <ViewerProvider viewer={viewer} demo={demo}>
       <SparkWindowProvider>
-        <a
-          href="#main"
-          className="sr-only z-50 rounded-full bg-blue px-5 py-3 text-control text-on-blue focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-        >
-          Skip to content
-        </a>
-        <div className="min-h-dvh wide:grid wide:grid-cols-[var(--spacing-menu)_minmax(0,var(--spacing-page))] wide:justify-center wide:gap-x-13.5 wide:px-8">
-          <SideMenu viewer={viewer} />
-          {children}
-        </div>
-        {viewer && <BottomBar viewer={viewer} />}
-        <ScrollEdge />
-        <SearchShortcut />
+        {viewer ? <ComposeWindowProvider viewer={viewer}>{frame}</ComposeWindowProvider> : frame}
       </SparkWindowProvider>
     </ViewerProvider>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ComposeLink } from "@/components/compose/compose-link";
 import { PostList } from "@/components/posts/feed";
 import { FeedSkeleton } from "@/components/posts/post-skeletons";
 import { WhoToFollow } from "@/components/profile/who-to-follow";
@@ -104,7 +104,7 @@ function NothingHere({ filter, signedIn, onChange }: NothingHereProps) {
       action={
         signedIn && (
           <Button asChild>
-            <Link href="/create">New spark</Link>
+            <ComposeLink>New spark</ComposeLink>
           </Button>
         )
       }

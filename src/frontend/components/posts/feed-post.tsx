@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { FeedTalk } from "@/components/comments/feed-talk";
+import { useArrival } from "@/components/compose/use-compose";
 import { groundOf } from "@/components/objects/spark";
 import type { Post } from "@/lib/api/types";
 import { useViewer } from "@/lib/auth/viewer-provider";
@@ -43,6 +44,7 @@ export function FeedPost({ post, eager }: FeedPostProps) {
   const viewer = useViewer();
   const article = useRef<HTMLElement>(null);
   useWatchPost(post.id, article);
+  useArrival(post.id, article);
   const plain = isPlain(post);
   const across = !plain && "@feed:col-span-full";
   const { aiPrompt, author } = post;

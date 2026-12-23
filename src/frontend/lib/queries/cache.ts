@@ -1,5 +1,6 @@
 import type { InfiniteData, Query, QueryClient } from "@tanstack/react-query";
 import type { Comment, Member, Post, Profile } from "@/lib/api/types";
+import { unfiltered } from "@/lib/feed";
 import { queryKeys } from "./keys";
 
 /** One page of a list, by id or with an opaque cursor. */
@@ -83,9 +84,17 @@ export function dropCachedComments(queryClient: QueryClient, matches: Matches<Co
   dropEverywhere<Comment>(queryClient, queryKeys.comments, matches);
 }
 
-/** Drops spark lists nothing shows after a change they can't patch (a new spark), so they load afresh. */
-export function forgetPostLists(queryClient: QueryClient) {
+/** Puts a member's new spark at the top of home if it's on screen. Lists that aren't are dropped, to load afresh with it. */
+export function addCachedPost(queryClient: QueryClient, post: Post) {
   queryClient.removeQueries({ queryKey: queryKeys.posts, type: "inactive" });
+  updateCachedPerson(queryClient, post.author.username, (person) =>
+    "postCount" in person ? { ...person, postCount: person.postCount + 1 } : person,
+  );
+  queryClient.setQueryData<InfiniteData<Page<Post>>>(queryKeys.feed(unfiltered), (data) => {
+    if (!data) return data;
+    const [first, ...rest] = data.pages;
+    return { ...data, pages: [{ ...first, items: [post, ...first.items] }, ...rest] };
+  });
 }
 
 /**

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ComposeLink } from "@/components/compose/compose-link";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export function SideMenu({ viewer }: { viewer: CurrentUser | null }) {
       </ul>
       {viewer && (
         <Button asChild className="mt-4.5 ml-2.5 h-13.5 px-7.5 text-nav font-bold">
-          <Link href="/create">New spark</Link>
+          <ComposeLink>New spark</ComposeLink>
         </Button>
       )}
       {viewer && wall && (

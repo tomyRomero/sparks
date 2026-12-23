@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ComposeLink } from "@/components/compose/compose-link";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { PlusIcon } from "@/components/ui/icons";
@@ -14,8 +15,8 @@ import { NavIcon } from "./nav-link";
 export function BottomBar({ viewer }: { viewer: CurrentUser }) {
   const { pathname } = usePageAddress();
   const wall = `/u/${viewer.username}`;
-  // A conversation keeps the foot of the screen for writing.
-  if (/^\/messages\/[^/]+/.test(pathname)) return null;
+  // A conversation and a new spark keep the foot of the screen for writing.
+  if (/^\/(create$|messages\/[^/]+)/.test(pathname)) return null;
   return (
     <nav
       aria-label="Main"
@@ -25,9 +26,9 @@ export function BottomBar({ viewer }: { viewer: CurrentUser }) {
       <NavIcon item={homeItem} />
       <NavIcon item={searchItem} />
       <Button asChild className="w-14.5 px-0 [&_svg]:size-6">
-        <Link href="/create" aria-label="New spark">
+        <ComposeLink aria-label="New spark">
           <PlusIcon className="stroke-[2.6]" />
-        </Link>
+        </ComposeLink>
       </Button>
       <NavIcon item={messagesItem} />
       <Link

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ComposeLink } from "@/components/compose/compose-link";
 import { Avatar } from "@/components/ui/avatar";
 import { PlusIcon } from "@/components/ui/icons";
 import { IntentLink } from "@/components/ui/intent-link";
@@ -42,7 +42,7 @@ export function WhosAround({ viewer, className }: WhosAroundProps) {
       )}
     >
       {viewer && (
-        <Link href="/create" aria-label="You: new spark" className={cn(cellStyle, "wide:hidden")}>
+        <ComposeLink aria-label="You: new spark" className={cn(cellStyle, "wide:hidden")}>
           <Avatar
             name={viewer.displayName}
             src={viewer.avatarUrl}
@@ -53,7 +53,7 @@ export function WhosAround({ viewer, className }: WhosAroundProps) {
             }
           />
           You
-        </Link>
+        </ComposeLink>
       )}
       {waiting
         ? [0, 1, 2, 3].map((index) => (

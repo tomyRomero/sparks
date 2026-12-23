@@ -14,6 +14,8 @@ type ConfirmDialogProps = {
   description: string;
   confirmLabel: string;
   cancelLabel?: string;
+  /** Nothing is lost by it. */
+  harmless?: boolean;
   /** Does the thing. The dialog stays open and busy until it settles, then closes. */
   onConfirm: () => Promise<void> | void;
 };
@@ -25,6 +27,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel = "Cancel",
+  harmless = false,
   onConfirm,
 }: ConfirmDialogProps) {
   const returnFocus = useReturnFocus(open);
@@ -62,7 +65,13 @@ export function ConfirmDialog({
               </Button>
             </AlertDialog.Cancel>
             {/* Not AlertDialog.Action, which would close before the work is done. */}
-            <Button variant="danger" size="lg" className="flex-1 px-3" onClick={confirm} disabled={pending}>
+            <Button
+              variant={harmless ? "primary" : "danger"}
+              size="lg"
+              className="flex-1 px-3"
+              onClick={confirm}
+              disabled={pending}
+            >
               {pending ? "Working…" : confirmLabel}
             </Button>
           </div>

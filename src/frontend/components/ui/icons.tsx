@@ -68,6 +68,22 @@ export const PersonIcon = line(
     <path d="M4.8 20c.7-4 3.5-6 7.2-6s6.5 2 7.2 6" />
   </>,
 );
+export const PersonAddIcon = line(
+  <>
+    <circle cx="9" cy="8.5" r="3.5" />
+    <path d="M2.8 19.5c.6-3.6 3-5.5 6.2-5.5s5.6 1.9 6.2 5.5M18 8v6M15 11h6" />
+  </>,
+);
+export const PictureIcon = line(
+  <>
+    <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+    <path d="m4 16 4.5-4.5 4 4 2.5-2.5 5 5" />
+    <circle cx="15.5" cy="9.5" r="1.2" />
+  </>,
+);
+export const BrushIcon = line(
+  <path d="M20 4c-5 2-8.5 5.5-10.5 9.5l2 2C15.5 13.5 18.5 9.5 20 4zM9 14.5c-2.5 0-3.5 1.5-3.5 3.2 0 1.3-.8 2-2 2.3 3.5 1 7.5 0 7.5-3.5" />,
+);
 export const MoreIcon = line(
   <g fill="currentColor" stroke="none">
     <circle cx="5.5" cy="12" r="1.9" />
