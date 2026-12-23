@@ -1,8 +1,7 @@
-import { expect, shareSpark, signUp, test } from "./support";
+import { expect, needsDemo, shareSpark, signUp, test } from "./support";
 
 test("a visitor tries the demo with one press", async ({ page }) => {
-  const { available } = await (await page.request.get("/api/v1/auth/demo")).json();
-  test.skip(!available, "This API has no demo (Demo__SignIn).");
+  await needsDemo(page);
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Share an idea before it’s finished." })).toBeVisible();
@@ -12,8 +11,7 @@ test("a visitor tries the demo with one press", async ({ page }) => {
 });
 
 test("pressing for the demo counts before the page has woken up", async ({ page }) => {
-  const { available } = await (await page.request.get("/api/v1/auth/demo")).json();
-  test.skip(!available, "This API has no demo (Demo__SignIn).");
+  await needsDemo(page);
 
   let wake = () => {};
   const awake = new Promise<void>((resolve) => (wake = resolve));
