@@ -12,6 +12,7 @@ import type { ActivityNotice, Conversation, Message, MessagesReadEvent, Presence
 import { queryKeys } from "@/lib/queries/keys";
 import { addCachedMessage, markCachedMessagesRead, messagePreview } from "@/lib/queries/messages";
 import { applyPresence } from "@/lib/queries/presence";
+import { refreshPost } from "@/lib/queries/refresh-post";
 import { excerpt } from "@/lib/text";
 
 /** The events the API pushes (IRealtimeClient.cs), by name. */
@@ -120,6 +121,8 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
     hub.on("ActivityReceived", (notice: ActivityNotice) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.unreadActivity });
       void queryClient.invalidateQueries({ queryKey: queryKeys.activity });
+      if (notice.postId !== null) void refreshPost(queryClient, notice.postId);
+      else void queryClient.invalidateQueries({ queryKey: queryKeys.people });
       // The activity page shows it arriving; anywhere else gets a toast.
       // One per spark, comment or follower, so a burst of likes updates one toast.
       if (here.current.pathname !== "/activity") {

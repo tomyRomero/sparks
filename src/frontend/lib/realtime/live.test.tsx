@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import { type InfiniteData, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api/client";
+import type { ActivityNotice, Comment, CursorPage, Post } from "@/lib/api/types";
+import { queryKeys } from "@/lib/queries/keys";
+import { pages, sampleComment, samplePost } from "@/lib/testing/samples";
+import { stubApi } from "@/lib/testing/stub-api";
+import { LiveProvider } from "./live";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/p/7",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+/** The live connection, with the API's end of it in the test's hands. */
+const hub = vi.hoisted(() => ({
+  handlers: new Map<string, (payload: unknown) => void>(),
+  reconnected: () => {},
+  start: async () => {},
+}));
+vi.mock("@microsoft/signalr", () => {
+  const connection = {
+    state: "Connected",
+    on: (event: string, handler: (payload: unknown) => void) => hub.handlers.set(event, handler),
+    onreconnecting: () => {},
+    onreconnected: (handler: () => void) => (hub.reconnected = handler),
+    onclose: () => {},
+    start: () => hub.start(),
+    stop: async () => {},
+    send: async () => {},
+  };
+  const builder = {
+    withUrl: () => builder,
+    withAutomaticReconnect: () => builder,
+    configureLogging: () => builder,
+    build: () => connection,
+  };
+  return {
+    HubConnectionBuilder: class {
+      constructor() {
+        return builder;
+      }
+    },
+    HubConnectionState: { Connected: "Connected" },
+    LogLevel: { None: 6 },
+  };
+});
+
+let queryClient: QueryClient;
+
+beforeEach(() => {
+  queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  hub.handlers.clear();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+async function open(children?: React.ReactNode) {
+  render(
+    <QueryClientProvider client={queryClient}>
+      <LiveProvider viewerId={1}>{children}</LiveProvider>
+    </QueryClientProvider>,
+  );
+  await waitFor(() => expect(hub.handlers.has("ActivityReceived")).toBe(true));
+}
+
+const push = (event: string, payload: object) => act(async () => hub.handlers.get(event)!(payload));
+
+const notice: ActivityNotice = {
+  kind: "comment",
+  actor: { id: 2, username: "theo_lark", displayName: "Theo Lark", avatarUrl: null },
+  postId: 7,
+  commentId: 41,
+  excerpt: "Mine only keeps receipts.",
+};
+
+describe("an open spark", () => {
+  /** Reads the spark and its thread, as its page does. */
+  function SparkPage() {
+    useQuery({ queryKey: queryKeys.post(7), queryFn: () => api<Post>("/posts/7") });
+    useQuery({
+      queryKey: queryKeys.thread(7),
+      queryFn: async () => pages(...(await api<CursorPage<Comment>>("/posts/7/comments")).items),
+    });
+    return null;
+  }
+
+  it("follows what happens to it, there and in every list", async () => {
+    queryClient.setQueryData(queryKeys.post(7), samplePost());
+    queryClient.setQueryData(queryKeys.thread(7), pages(sampleComment()));
+    queryClient.setQueryData(queryKeys.feed({}), pages(samplePost()));
+    const calls = stubApi({
+      "GET /posts/7": samplePost({ commentCount: 3 }),
+      "GET /posts/7/comments": { items: [sampleComment(), sampleComment({ id: 41 })], nextCursor: null },
+    });
+
+    await open(<SparkPage />);
+    await push("ActivityReceived", notice);
+
+    await waitFor(() => expect(queryClient.getQueryData<Post>(queryKeys.post(7))?.commentCount).toBe(3));
+    const feed = queryClient.getQueryData<InfiniteData<CursorPage<Post>>>(queryKeys.feed({}));
+    expect(feed?.pages[0].items[0].commentCount).toBe(3);
+    const thread = queryClient.getQueryData<InfiniteData<CursorPage<Comment>>>(queryKeys.thread(7));
+    expect(thread?.pages[0].items.map(({ id }) => id)).toEqual([40, 41]);
+    expect(calls.filter((call) => call === "GET /posts/7")).toHaveLength(1);
+  });
+
+  it("isn't fetched when nothing shows it", async () => {
+    const calls = stubApi({ "GET /posts/7": samplePost() });
+    await open();
+    await push("ActivityReceived", notice);
+    expect(calls).not.toContain("GET /posts/7");
+  });
+});
