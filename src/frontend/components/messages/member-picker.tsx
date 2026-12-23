@@ -51,7 +51,7 @@ export function MemberPicker({ label, recent, children: row }: MemberPickerProps
         ) : waiting ? (
           <RowsSkeleton />
         ) : (
-          typed && <p className="py-3 text-body text-soft">Nobody called “{term}”.</p>
+          typed && <p className="py-3 text-body text-soft">No one matches “{term}”.</p>
         )}
       </div>
     </div>

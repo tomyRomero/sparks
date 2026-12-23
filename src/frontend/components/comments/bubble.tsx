@@ -20,7 +20,8 @@ type BubbleProps = {
 export const talkFace = "size-(--talk-face) wide:size-(--talk-face)";
 const FACE = 38;
 
-const bubbleStyle = "w-fit rounded-bubble px-3.75 pt-2.25 pb-2.5 text-bubble wrap-anywhere";
+/** The shape and type of what someone says; a corner and a colour make it theirs. */
+export const bubbleStyle = "w-fit rounded-bubble px-3.75 pt-2.25 pb-2.5 text-bubble wrap-anywhere";
 
 /** Something someone said. Put it in a list that calls useSnug. */
 export function Bubble({ from, mine = false, isAuthor = false, arriving = false, under, children }: BubbleProps) {

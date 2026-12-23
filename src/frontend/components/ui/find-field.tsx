@@ -20,7 +20,7 @@ export function FindField({ label, className, ...props }: FindFieldProps) {
         type="search"
         aria-label={label}
         autoComplete="off"
-        className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-lead outline-none placeholder:text-soft"
+        className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-lead outline-none placeholder:text-soft [&::-webkit-search-cancel-button]:hidden"
         {...props}
       />
     </div>
