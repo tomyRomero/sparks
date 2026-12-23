@@ -1,3 +1,9 @@
+/** Whose wall it is: a column on a phone, and on a computer face, words and buttons in a row. */
+export const wallHeadStyle =
+  "grid justify-items-center px-gutter text-center md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:justify-items-start md:gap-x-6.5 md:px-12 md:pt-5.5 md:text-left";
+
+export const wallWordsStyle = "grid justify-items-center md:justify-items-start";
+
 /** Things as large as they hang: one under another on a phone, side by side on a computer. */
 export const hungStyle =
   "grid grid-cols-1 justify-items-center gap-12 px-gutter pt-9.5 md:flex md:flex-wrap md:items-start md:gap-x-[clamp(28px,3.3vw,48px)] md:gap-y-13.5 md:px-[clamp(28px,3.3vw,48px)] md:pt-11";

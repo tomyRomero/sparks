@@ -12,6 +12,7 @@ import { shortCount } from "@/lib/text";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 import { MessageButton } from "./message-button";
+import { wallHeadStyle, wallWordsStyle } from "./wall-styles";
 
 type WallHeadProps = {
   profile: Profile;
@@ -26,12 +27,9 @@ export function WallHead({ profile: initial, viewer, presence: first }: WallHead
   const live = usePresence([profile.id], viewer === "member")?.get(profile.id);
   const presence = (useHydrated() && live) || first;
   return (
-    <section
-      aria-label="Profile"
-      className="grid justify-items-center px-gutter text-center md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:justify-items-start md:gap-x-6.5 md:px-12 md:pt-5.5 md:text-left"
-    >
+    <section aria-label="Profile" className={wallHeadStyle}>
       <Face profile={profile} online={presence?.online ?? false} />
-      <div className="grid justify-items-center md:justify-items-start">
+      <div className={wallWordsStyle}>
         <h1 className="mt-4 text-[36px]/[1.05] font-heavy tracking-[-0.032em] text-balance wrap-anywhere md:mt-0 md:text-[46px]/[1.05]">
           {profile.displayName}
         </h1>
