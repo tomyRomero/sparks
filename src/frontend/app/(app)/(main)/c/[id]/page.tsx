@@ -13,7 +13,7 @@ const getComment = cache((id: string) => (isId(id) ? serverGetOrNull<Comment>(`/
 
 export async function generateMetadata({ params }: PageProps<"/c/[id]">): Promise<Metadata> {
   const comment = await getComment((await params).id);
-  if (!comment) return { title: "Comment not found" };
+  if (!comment) return { title: "Nothing here" };
   return { title: `${comment.author.displayName}: “${excerpt(comment.body, 60)}”` };
 }
 

@@ -12,7 +12,7 @@ const getPost = cache((id: string) => (isId(id) ? serverGetOrNull<Post>(`/api/v1
 
 export async function generateMetadata({ params }: PageProps<"/p/[id]">): Promise<Metadata> {
   const post = await getPost((await params).id);
-  if (!post) return { title: "Spark not found" };
+  if (!post) return { title: "Nothing here" };
   return {
     title: `${post.author.displayName}: “${sparkPreview(post.kind, post.body, 60)}”`,
     description: sparkPreview(post.kind, post.body, 160),

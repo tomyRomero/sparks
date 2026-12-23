@@ -13,7 +13,7 @@ import { excerpt } from "@/lib/text";
 
 export async function generateMetadata({ params }: LayoutProps<"/u/[username]">): Promise<Metadata> {
   const profile = await getProfile((await params).username);
-  if (!profile) return { title: "Member not found" };
+  if (!profile) return { title: "Nothing here" };
   return {
     title: `${profile.displayName} (@${profile.username})`,
     description: profile.bio ? excerpt(profile.bio, 160) : `${profile.displayName}'s sparks on Sparks.`,

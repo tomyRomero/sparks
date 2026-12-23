@@ -13,6 +13,7 @@ type LoadErrorProps = {
   retry: () => unknown;
   /** The heading's level; the page's own unless something above it already has that. */
   as?: "h1" | "h2";
+  /** For what's in it: where on the page it starts. */
   className?: string;
 };
 
@@ -20,16 +21,17 @@ type LoadErrorProps = {
 export function LoadError({ title, retry, as = "h1", className }: LoadErrorProps) {
   const [trying, startTrying] = useTransition();
   return (
-    <div role="alert" className={className}>
+    <div role="alert">
       <Empty
         as={as}
         line={title}
-        hint="Sparks may be restarting. Try again in a moment."
+        hint="Check your connection and try again."
         action={
           <Button onClick={() => startTrying(async () => void (await retry()))} disabled={trying} aria-busy={trying}>
             {trying ? "Trying again…" : "Try again"}
           </Button>
         }
+        className={className}
       />
     </div>
   );

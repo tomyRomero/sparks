@@ -9,7 +9,7 @@ import { firstName } from "@/lib/text";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]/following">): Promise<Metadata> {
   const profile = await getProfile((await params).username);
-  return { title: profile ? `People ${profile.displayName} follows (@${profile.username})` : "Member not found" };
+  return { title: profile ? `People ${profile.displayName} follows (@${profile.username})` : "Nothing here" };
 }
 
 export default async function FollowingPage({ params }: PageProps<"/u/[username]/following">) {
