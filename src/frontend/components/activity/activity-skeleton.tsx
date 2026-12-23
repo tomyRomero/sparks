@@ -13,7 +13,7 @@ const rows = [
 export function ActivitySkeleton() {
   return (
     <div aria-hidden className="animate-appear px-gutter md:px-0">
-      <Skeleton className="mt-5 mb-2.5 h-3 w-26 wide:mt-6 wide:mb-3" />
+      <Skeleton className="mt-7.5 mb-2 h-3 w-26 wide:mt-9.25" />
       {rows.map(({ who, when, said }) => (
         <div key={who} className={activityRowStyle}>
           <Skeleton className="size-11.5 rounded-full wide:size-12.5" />
