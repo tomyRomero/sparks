@@ -6,7 +6,7 @@ import { api } from "@/lib/api/client";
 import type { FollowState, Profile } from "@/lib/api/types";
 import { signInHref } from "@/lib/auth/return-path";
 import { here } from "@/lib/auth/use-here";
-import { updateCachedPerson } from "./cache";
+import { holdReads, updateCachedPerson } from "./cache";
 import { queryKeys } from "./keys";
 import { toggle } from "./toggle";
 
@@ -20,6 +20,7 @@ async function setFollowing(queryClient: QueryClient, username: string, on: bool
   await toggle<FollowState>({
     key: `${username} follow`,
     on,
+    holdReads: () => holdReads(queryClient, queryKeys.people),
     send: (following) => api<FollowState>(`/users/${username}/follow`, { method: following ? "PUT" : "DELETE" }),
     show: (following, answer) =>
       updateCachedPerson(queryClient, username, (person) => ({

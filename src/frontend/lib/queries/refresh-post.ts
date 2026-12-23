@@ -3,6 +3,7 @@ import { api } from "@/lib/api/client";
 import type { Comment, Post } from "@/lib/api/types";
 import { holds, updateCachedPost } from "./cache";
 import { queryKeys } from "./keys";
+import { keepLike } from "./likes";
 
 /** Fetches the comments on a spark again wherever they're shown. */
 export function refreshTalk(queryClient: QueryClient, postId: number) {
@@ -20,6 +21,7 @@ export async function refreshPost(queryClient: QueryClient, id: number) {
   const isShown = (post: Post) => post.id === id;
   const cached = queryClient.getQueryCache().findAll({ queryKey: queryKeys.posts });
   if (!cached.some((query) => holds<Post>(query, isShown))) return;
+  const readFrom = performance.now();
   const post = await api<Post>(`/posts/${id}`).catch(() => null);
-  if (post) updateCachedPost(queryClient, id, () => post);
+  if (post) updateCachedPost(queryClient, id, (shown) => keepLike(shown, post, readFrom));
 }

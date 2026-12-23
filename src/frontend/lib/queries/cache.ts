@@ -87,3 +87,24 @@ export function dropCachedComments(queryClient: QueryClient, matches: Matches<Co
 export function forgetPostLists(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: queryKeys.posts, type: "inactive" });
 }
+
+/**
+ * Stops reads that are on their way, since they may have been answered
+ * before a change that's about to be made. Returns how to start them again,
+ * with any that began meanwhile, once it is. A first load goes on: there's
+ * nothing else to show.
+ */
+export function holdReads(queryClient: QueryClient, queryKey: readonly unknown[]): () => void {
+  const reading = () =>
+    queryClient.getQueryCache().findAll({
+      queryKey,
+      predicate: ({ state }) => state.fetchStatus === "fetching" && state.data !== undefined,
+    });
+  const held = reading();
+  for (const query of held) void query.cancel({ revert: true, silent: true });
+  return () => {
+    for (const query of new Set([...held, ...reading()])) {
+      void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType: "all" });
+    }
+  };
+}

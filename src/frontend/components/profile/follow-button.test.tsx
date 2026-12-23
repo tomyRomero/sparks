@@ -83,3 +83,21 @@ it("a follow that fails is taken back everywhere", async () => {
   await waitFor(() => expect(following()).toEqual([false, false, false]));
   expect(count()?.textContent).toBe("10");
 });
+
+it("a follow isn't undone by a read of a list that began before it", async () => {
+  const early = later();
+  const read = vi.fn(async () => ({ items: [sampleMember({ followedByMe: true })], nextCursor: null }) as object);
+  read.mockImplementationOnce(early.answer);
+  stubApi({
+    "GET /users/mira_vale/followers": read,
+    "PUT /users/theo_lark/follow": { following: true, followerCount: 11 },
+  });
+  const { button, following } = show();
+  void queryClient.refetchQueries({ queryKey: followers });
+
+  fireEvent.click(button("list"));
+  early.give({ items: [sampleMember()], nextCursor: null });
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(following()).toEqual([true, true, true]);
+});
