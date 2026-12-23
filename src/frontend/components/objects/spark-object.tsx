@@ -15,17 +15,15 @@ import styles from "./spark-object.module.css";
 
 /**
  * How large a spark's object stands: `small` beside its name, in the `feed`,
- * `open` above its words, `standing` as tall as the window beside them, or
- * `hung` on a wall with no ground of its own.
+ * `open` with all its words, or `hung` on a wall with no ground of its own.
  */
-export type ObjectSize = "small" | "feed" | "open" | "standing" | "hung";
+export type ObjectSize = "small" | "feed" | "open" | "hung";
 
 /** How wide its picture is at each size, for the browser to choose a file by. */
 const sizes: Record<ObjectSize, string> = {
   small: "160px",
   feed: "(min-width: 47.5rem) 650px, 100vw",
-  open: "100vw",
-  standing: "(min-width: 60rem) 760px, 100vw",
+  open: "(min-width: 55rem) 760px, 100vw",
   hung: "(min-width: 47.5rem) 520px, 100vw",
 };
 
@@ -55,7 +53,7 @@ export function SparkObject({ spark, size, turned, eager, className }: SparkObje
   }
   return (
     <div
-      className={cn(styles.ground, styles[size], size === "standing" && styles.open, className)}
+      className={cn(styles.ground, styles[size], className)}
       style={{ "--ground": groundOf(spark) } as React.CSSProperties}
     >
       <div className={cn(styles.object, styles[spark.kind])}>{thing}</div>

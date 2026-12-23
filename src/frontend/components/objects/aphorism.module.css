@@ -10,7 +10,8 @@
 .line {
   display: block;
   padding-bottom: 0.045em;
-  font-size: calc(var(--fill) * 85.2cqw);
+  /* The measure is the block less its padding at the sides. */
+  font-size: calc(var(--fill) * var(--measure, 85.2cqw));
   letter-spacing: -0.035em;
   white-space: nowrap;
 }

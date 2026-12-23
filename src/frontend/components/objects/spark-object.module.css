@@ -44,7 +44,8 @@
   padding-bottom: calc(13cqw + 6px);
 }
 
-.feed .aphorism > * {
+.feed .aphorism > *,
+.open .aphorism > * {
   padding: 5.5cqw 7.4cqw calc(5.5cqw + 20px);
 }
 
@@ -80,7 +81,9 @@
     padding-top: 36cqw;
   }
 
-  .feed .aphorism > * {
+  .feed .aphorism > *,
+  .open .aphorism > * {
+    --measure: 87.2cqw;
     padding: 6cqw 6.4cqw calc(4.5cqw + 18px);
   }
 
@@ -90,7 +93,7 @@
   }
 }
 
-/* Taken down to look at: a phone's width, then the tall side of a window. */
+/* Taken down to look at, above its words. */
 .open .movieScript {
   --width: 66%;
   --margin: 7% 0;
@@ -101,68 +104,72 @@
   --margin: 5% 0;
 }
 
-.open :is(.artwork, .joke) {
+.open .artwork {
+  --width: 78%;
+  --margin: 8% 0 9%;
+}
+
+.open .joke {
   --width: 78%;
   --margin: 8% 0;
 }
 
-.open .aphorism > * {
-  padding: 8cqw 7.4cqw;
-}
+/* Beside its words, as tall as they are (OpenSpark says how tall that is). */
+@container spark (width >= 50rem) {
+  .open {
+    height: 100%;
+  }
 
-.standing {
-  height: 100%;
-}
+  .open :is(.movieScript, .bookPlot, .artwork, .joke) {
+    --margin: 0;
+  }
 
-.standing :is(.movieScript, .bookPlot, .artwork, .joke) {
-  --margin: 0;
-}
+  .open .movieScript {
+    --width: min(var(--tall) * 0.54, 84%);
+  }
 
-.standing .movieScript {
-  --width: min(var(--tall) * 0.54, 84%);
-}
+  .open .bookPlot {
+    --width: min(var(--tall) * 0.61, 90%);
+  }
 
-.standing .bookPlot {
-  --width: min(var(--tall) * 0.61, 90%);
-}
+  .open .artwork {
+    --width: min(var(--tall) * 0.65, 88%);
+  }
 
-.standing .artwork {
-  --width: min(var(--tall) * 0.65, 88%);
-}
+  .open .joke {
+    --width: min(var(--tall) * 0.64, 88%);
+  }
 
-.standing .joke {
-  --width: min(var(--tall) * 0.64, 88%);
-}
+  .open:has(.photography, .regular) {
+    background: #0b0d10;
+  }
 
-.standing:has(.photography, .regular) {
-  background: #0b0d10;
-}
+  .open:has(.aphorism) {
+    background: #0060d4;
+  }
 
-.standing:has(.aphorism) {
-  background: #0060d4;
-}
+  .open:has(.quote) {
+    background: #fff;
+  }
 
-.standing:has(.quote) {
-  background: #fff;
-}
+  .open:has(.haiku) {
+    background: #fbfbf8;
+  }
 
-.standing:has(.haiku) {
-  background: #fbfbf8;
-}
+  /* The whole photo on the dark, not the piece of it a feed has room for. */
+  .open :is(.photography, .regular, .haiku),
+  .open :is(.photography, .regular, .haiku) > * {
+    height: 100%;
+    aspect-ratio: auto;
+  }
 
-/* The whole photo on the dark, not the piece of it a feed has room for. */
-.standing :is(.photography, .regular, .haiku),
-.standing :is(.photography, .regular, .haiku) > * {
-  height: 100%;
-  aspect-ratio: auto;
-}
+  .open :is(.photography, .regular) img {
+    object-fit: contain;
+  }
 
-.standing :is(.photography, .regular) img {
-  object-fit: contain;
-}
-
-.standing .haiku > * {
-  padding: 58cqw 6cqw 20cqw 6.6cqw;
+  .open .haiku > * {
+    padding: 58cqw 6cqw 20cqw 6.6cqw;
+  }
 }
 
 /* Small, beside its name: a square of its ground. */

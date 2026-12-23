@@ -13,7 +13,7 @@ const spark = (kind: SparkKind, body: string, imageUrl: string | null = null): S
 afterEach(cleanup);
 
 describe("SparkObject", () => {
-  const sizes: ObjectSize[] = ["small", "feed", "open", "standing", "hung"];
+  const sizes: ObjectSize[] = ["small", "feed", "open", "hung"];
 
   it.each(kinds)("makes a $label at every size, with a picture and without", ({ kind }) => {
     for (const size of sizes) {

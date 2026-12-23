@@ -34,5 +34,5 @@ export function Book({ spark, sizes, eager, small = false }: ObjectProps & { sma
 /** As large as its longest word allows, and smaller again when there are many. */
 function titleSize(title: string): number {
   const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
-  return Math.min(title.length < 40 ? 15 : title.length < 70 ? 11 : 8, 152 / longest);
+  return Math.min(title.length < 40 ? 15 : title.length < 70 ? 11 : 8, 155 / longest);
 }
