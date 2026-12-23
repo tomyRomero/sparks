@@ -1,54 +1,41 @@
 "use client";
 
-import { MessageCircle, Send } from "lucide-react";
 import { useState } from "react";
-import { IntentLink } from "@/components/ui/intent-link";
+import { CommentIcon, ShareIcon } from "@/components/ui/icons";
 import type { Post } from "@/lib/api/types";
-import type { LikeControl } from "@/lib/queries/likes";
+import { useLike } from "@/lib/queries/likes";
 import { cn } from "@/lib/utils";
-import { LikeButton, LikeToggle } from "./like-button";
+import { actionStyle, LikeToggle } from "./like-button";
+import { LikerFaces } from "./liker-faces";
 import { ShareDialog } from "./share-dialog";
-
-const actionStyle =
-  "inline-flex h-[34px] items-center gap-[7px] rounded-[9px] px-2.5 font-mono text-[12.5px] text-muted transition-colors";
+import { SparkLink } from "./spark-link";
 
 type PostActionsProps = {
   post: Post;
-  signedIn: boolean;
-  /** Where the comment count goes: the spark's page from a list, its thread on the page itself. */
-  commentsHref: string;
-  /** The like state, when something else on the page can like too (a double tap on the picture). */
-  like?: LikeControl;
+  /** There's no thing for the faces to stand on, only words above them. */
+  plain?: boolean;
+  className?: string;
 };
 
-export function PostActions({ post, signedIn, commentsHref, like }: PostActionsProps) {
+/** The row under a spark: who liked it, then what you can do about it. */
+export function PostActions({ post, plain = false, className }: PostActionsProps) {
+  const like = useLike({ kind: "post", id: post.id }, { liked: post.likedByMe, likeCount: post.likeCount });
   const [sharing, setSharing] = useState(false);
   return (
-    <div className="-ml-2.5 flex items-center gap-1">
-      {like ? (
+    <div data-likes className={cn("flex items-start", !plain && "pl-3.5", className)}>
+      <LikerFaces post={post} className={plain ? "mt-2.25" : "-mt-5.25 wide:-mt-5.75"} />
+      <div className={cn("-mr-2.25 ml-auto flex", plain ? "mt-2" : "mt-1")}>
         <LikeToggle like={like} />
-      ) : (
-        <LikeButton
-          target={{ kind: "post", id: post.id }}
-          liked={post.likedByMe}
-          count={post.likeCount}
-          signedIn={signedIn}
-        />
-      )}
-      <IntentLink href={commentsHref} className={cn(actionStyle, "hover:bg-brand/10 hover:text-brand")}>
-        <MessageCircle className="size-[18px]" aria-hidden />
-        {post.commentCount}
-        <span className="sr-only">{post.commentCount === 1 ? " comment" : " comments"}</span>
-      </IntentLink>
-      <button
-        type="button"
-        onClick={() => setSharing(true)}
-        className={cn(actionStyle, "hover:bg-raised hover:text-ink")}
-      >
-        <Send className="size-[18px]" aria-hidden />
-        Share
-      </button>
-      {sharing && <ShareDialog post={post} open={sharing} onOpenChange={setSharing} signedIn={signedIn} />}
+        <SparkLink post={post} toTalk className={actionStyle}>
+          <CommentIcon />
+          {post.commentCount}
+          <span className="sr-only">{post.commentCount === 1 ? " comment" : " comments"}</span>
+        </SparkLink>
+        <button type="button" aria-label="Share" onClick={() => setSharing(true)} className={actionStyle}>
+          <ShareIcon />
+        </button>
+      </div>
+      {sharing && <ShareDialog post={post} open={sharing} onOpenChange={setSharing} />}
     </div>
   );
 }

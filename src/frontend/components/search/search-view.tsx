@@ -43,7 +43,6 @@ type SearchViewProps = {
   sparks: CursorPage<Post> | undefined;
   members: CursorPage<UserSummary> | undefined;
   counts: SearchCounts | undefined;
-  signedIn: boolean;
 };
 
 /**
@@ -51,7 +50,7 @@ type SearchViewProps = {
  * a reload or a shared link shows the same results; before scripts load the
  * box is a plain GET form.
  */
-export function SearchView({ initialSearch, sparks, members, counts: initialCounts, signedIn }: SearchViewProps) {
+export function SearchView({ initialSearch, sparks, members, counts: initialCounts }: SearchViewProps) {
   const params = useSearchParams();
   // From the URL rather than the props: going Back can land on a URL this
   // page rewrote, with the props of the one it started from.
@@ -188,12 +187,7 @@ export function SearchView({ initialSearch, sparks, members, counts: initialCoun
               }}
             >
               {search.tab === "sparks" ? (
-                <SparkResults
-                  q={search.q}
-                  kinds={search.kinds}
-                  initial={fromServer ? sparks : undefined}
-                  signedIn={signedIn}
-                />
+                <SparkResults q={search.q} kinds={search.kinds} initial={fromServer ? sparks : undefined} />
               ) : (
                 <MemberResults q={search.q} initial={fromServer ? members : undefined} />
               )}
@@ -251,10 +245,9 @@ type SparkResultsProps = {
   q: string;
   kinds: SparkKind[];
   initial: CursorPage<Post> | undefined;
-  signedIn: boolean;
 };
 
-function SparkResults({ q, kinds, initial, signedIn }: SparkResultsProps) {
+function SparkResults({ q, kinds, initial }: SparkResultsProps) {
   const path = sparkSearchPath(q, kinds);
   const { query, items } = usePagedList(path, queryKeys.feed({ q, kinds }), initial);
   const listed = useShownFor({ q, kinds }, path, query.isPlaceholderData);
@@ -269,14 +262,13 @@ function SparkResults({ q, kinds, initial, signedIn }: SparkResultsProps) {
         noun={["spark", "sparks"]}
       />
       {query.isPending ? (
-        <FeedSkeleton count={3} />
+        <FeedSkeleton />
       ) : query.isLoadingError ? (
         <LoadError as="h2" title="The search didn't load." retry={query.refetch} className="py-16" />
       ) : (
         <PostList
           posts={items}
           paging={query}
-          signedIn={signedIn}
           stale={query.isPlaceholderData}
           empty={<NoResults q={listed.q} what={listed.kinds.length ? "sparks of those kinds" : "sparks"} />}
         />

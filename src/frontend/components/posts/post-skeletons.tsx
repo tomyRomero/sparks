@@ -1,57 +1,38 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Text lines of different lengths, so a skeleton list doesn't look stamped out. */
-const bodies = [
-  ["w-full", "w-11/12", "w-2/3"],
-  ["w-full", "w-3/5"],
-  ["w-full", "w-full", "w-4/5"],
-  ["w-5/6", "w-1/2"],
-];
+/** The space between the sparks of a list. */
+export const feedStyle = "grid gap-12 wide:gap-18.5";
 
-export function PostCardSkeleton({ variant = 0, picture = false }: { variant?: number; picture?: boolean }) {
-  const lines = bodies[variant % bodies.length];
+/** A list's shape while it loads. Nothing shows for the first third of a second: most loads are over by then. */
+export function FeedSkeleton() {
   return (
-    <div className="flex flex-col gap-3.5 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-5">
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-11 shrink-0 rounded-full" />
-        <div className="flex flex-1 items-center gap-2">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-3 w-24" />
+    <div className={`${feedStyle} animate-appear`}>
+      <FeedPostSkeleton />
+      <FeedPostSkeleton />
+    </div>
+  );
+}
+
+/** One spark of a feed: whose it is, what they said, the thing, and the talk beside it. */
+export function FeedPostSkeleton() {
+  return (
+    <div aria-hidden className="@container/feed px-gutter md:px-0">
+      <div className="flex items-center gap-2.75">
+        <Skeleton className="size-11.5 rounded-full wide:size-12.5" />
+        <div className="grid gap-2">
+          <Skeleton className="h-3.5 w-32" />
+          <Skeleton className="h-3 w-22" />
         </div>
-        <Skeleton className="h-[26px] w-20 rounded-full" />
       </div>
-      <div className="grid gap-2.5">
-        {lines.map((width, index) => (
-          <Skeleton key={index} className={`h-4 ${width}`} />
-        ))}
+      <Skeleton className="mt-3.5 h-4.5 w-18/25" />
+      <div className="mt-3 flex">
+        <Skeleton className="h-100 flex-1 rounded-ground @feed:rounded-r-none" />
+        <div className="hidden w-side rounded-r-ground bg-room px-4 pt-4.5 @feed:block">
+          <Skeleton className="h-11 w-56 rounded-bubble bg-said" />
+          <Skeleton className="mt-35 h-11 w-42 rounded-bubble bg-said" />
+        </div>
       </div>
-      {picture && <Skeleton className="aspect-[3/2] w-full rounded-[14px]" />}
-      <div className="flex gap-4">
-        <Skeleton className="h-5 w-10" />
-        <Skeleton className="h-5 w-10" />
-        <Skeleton className="h-5 w-14" />
-      </div>
-    </div>
-  );
-}
-
-export function FeedSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <div className="grid gap-4">
-      {Array.from({ length: count }, (_, index) => (
-        <PostCardSkeleton key={index} variant={index} picture={index === 1} />
-      ))}
-    </div>
-  );
-}
-
-/** The home feed's filter bar: kinds, pictures, and the sort on the right. */
-export function FeedBarSkeleton() {
-  return (
-    <div className="mb-4 flex items-center gap-2 py-2 md:px-1">
-      <Skeleton className="h-9 w-28 rounded-full" />
-      <Skeleton className="h-9 w-9 rounded-full sm:w-36" />
-      <Skeleton className="ms-auto h-9 w-32 rounded-full sm:w-48" />
+      <Skeleton className="mt-3.5 h-12 w-7/10 rounded-bubble @feed:hidden" />
     </div>
   );
 }

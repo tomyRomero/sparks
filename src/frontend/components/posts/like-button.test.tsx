@@ -3,8 +3,9 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "@/lib/api/types";
+import { ViewerProvider } from "@/lib/auth/viewer-provider";
 import { queryKeys } from "@/lib/queries/keys";
-import { pages, samplePost } from "@/lib/testing/samples";
+import { pages, samplePost, sampleViewer } from "@/lib/testing/samples";
 import { later, stubApi } from "@/lib/testing/stub-api";
 import { LikeButton } from "./like-button";
 
@@ -26,35 +27,30 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function Like({ post, signedIn }: { post: Post; signedIn: boolean }) {
-  return (
-    <LikeButton
-      target={{ kind: "post", id: post.id }}
-      liked={post.likedByMe}
-      count={post.likeCount}
-      signedIn={signedIn}
-    />
-  );
+function Like({ post }: { post: Post }) {
+  return <LikeButton target={{ kind: "post", id: post.id }} liked={post.likedByMe} count={post.likeCount} />;
 }
 
 /** The same spark in the feed and on its own page, each reading its own cache entry as the real ones do. */
 function show({ signedIn = true } = {}) {
   function Feed() {
     const { data } = useQuery<ReturnType<typeof pages<Post>>>({ queryKey: feed });
-    return data!.pages[0].items.map((post) => <Like key={post.id} post={post} signedIn={signedIn} />);
+    return data!.pages[0].items.map((post) => <Like key={post.id} post={post} />);
   }
   function Page() {
     const { data } = useQuery<Post>({ queryKey: queryKeys.post(7) });
-    return <Like post={data!} signedIn={signedIn} />;
+    return <Like post={data!} />;
   }
   render(
     <QueryClientProvider client={queryClient}>
-      <div data-testid="feed">
-        <Feed />
-      </div>
-      <div data-testid="page">
-        <Page />
-      </div>
+      <ViewerProvider viewer={signedIn ? sampleViewer : null} demo={false}>
+        <div data-testid="feed">
+          <Feed />
+        </div>
+        <div data-testid="page">
+          <Page />
+        </div>
+      </ViewerProvider>
     </QueryClientProvider>,
   );
   return {
@@ -114,6 +110,20 @@ describe("a like", () => {
     await waitFor(() => expect(calls).toEqual(["PUT /posts/7/like", "DELETE /posts/7/like"]));
     await waitFor(() => expectLike(inFeed, false, 3));
     expectLike(onPage, false, 3);
+  });
+
+  it("puts the member's face first among the likers, and takes it away again", async () => {
+    stubApi({
+      "PUT /posts/7/like": { liked: true, likeCount: 4 },
+      "DELETE /posts/7/like": { liked: false, likeCount: 3 },
+    });
+    const likers = () => queryClient.getQueryData<Post>(queryKeys.post(7))!.likers.map((liker) => liker.username);
+    const { onPage } = show();
+
+    fireEvent.click(onPage);
+    await waitFor(() => expect(likers()).toEqual([sampleViewer.username]));
+    fireEvent.click(onPage);
+    await waitFor(() => expect(likers()).toEqual([]));
   });
 
   it("follows the cache when something else changes the spark", async () => {

@@ -7,7 +7,7 @@ export default function SearchLoading() {
     <PageSkeleton label="Loading search">
       <PageHeader title="Search" />
       <Skeleton className="mb-4 h-12 w-full rounded-[14px]" />
-      <FeedSkeleton count={3} />
+      <FeedSkeleton />
     </PageSkeleton>
   );
 }

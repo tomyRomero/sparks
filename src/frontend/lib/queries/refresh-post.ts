@@ -4,13 +4,18 @@ import type { Comment, Post } from "@/lib/api/types";
 import { holds, updateCachedPost } from "./cache";
 import { queryKeys } from "./keys";
 
-/** Brings a spark and its comments up to date wherever they're shown, after someone did something to it. */
-export async function refreshPost(queryClient: QueryClient, id: number) {
-  void queryClient.invalidateQueries({ queryKey: queryKeys.thread(id) });
+/** Fetches the comments on a spark again wherever they're shown. */
+export function refreshTalk(queryClient: QueryClient, postId: number) {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.thread(postId) });
   void queryClient.invalidateQueries({
     queryKey: queryKeys.comments,
-    predicate: (query) => holds<Comment>(query, (comment) => comment.postId === id),
+    predicate: (query) => holds<Comment>(query, (comment) => comment.postId === postId),
   });
+}
+
+/** Brings a spark and its comments up to date wherever they're shown, after someone did something to it. */
+export async function refreshPost(queryClient: QueryClient, id: number) {
+  refreshTalk(queryClient, id);
 
   const isShown = (post: Post) => post.id === id;
   const cached = queryClient.getQueryCache().findAll({ queryKey: queryKeys.posts });

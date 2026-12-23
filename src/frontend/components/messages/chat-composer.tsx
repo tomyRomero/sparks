@@ -7,10 +7,8 @@ import { Hint } from "@/components/ui/hint";
 import { Textarea } from "@/components/ui/input";
 import type { Post } from "@/lib/api/types";
 import { limits } from "@/lib/limits";
+import { TYPING_SIGNAL_MS } from "@/lib/realtime/post";
 import { SparkPicker } from "./spark-picker";
-
-/** How often the member's typing is signalled while they type. */
-const TYPING_SIGNAL_MS = 3000;
 
 type ChatComposerProps = {
   name: string;

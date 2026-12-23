@@ -52,6 +52,7 @@
 
   /* Type that grows on a computer; the rest of the scale is in the theme below. */
   --type-small: 0.875rem;
+  --type-link: 0.90625rem;
   --type-bubble: 0.96875rem;
   --type-name: 1.03125rem;
   --type-body: 1rem;
@@ -70,6 +71,7 @@
 @media (width >= 73.75rem) {
   :root {
     --type-small: 0.9375rem;
+    --type-link: 0.9375rem;
     --type-bubble: 1rem;
     --type-name: 1.09375rem;
     --type-body: 1.0625rem;
@@ -136,8 +138,14 @@
   --text-badge--font-weight: 650;
   --text-tiny: 0.8125rem;
   --text-tiny--line-height: 1.4;
+  --text-by: 0.84375rem;
+  --text-by--line-height: 1.4;
+  --text-by--font-weight: 650;
   --text-small: var(--type-small);
   --text-small--line-height: 1.4;
+  --text-link: var(--type-link);
+  --text-link--line-height: 1.42;
+  --text-link--font-weight: 600;
   --text-bubble: var(--type-bubble);
   --text-bubble--line-height: 1.36;
   --text-control: 1rem;
@@ -287,6 +295,12 @@
   --line: light-dark(rgb(20 22 27 / 0.15), rgb(255 255 255 / 0.2));
   background: var(--wall);
   color: var(--ink);
+}
+
+/* The talk beside a thing, on a paler version of its ground. */
+@utility beside {
+  --say: light-dark(#ffffff, rgb(255 255 255 / 0.13));
+  background: color-mix(in oklab, var(--ground) 42%, var(--wall));
 }
 
 /* The outline of a field: thin at rest, blue while it's written in, red when it's wrong. */

@@ -1,4 +1,4 @@
-import { PostCardSkeleton } from "@/components/posts/post-skeletons";
+import { FeedPostSkeleton } from "@/components/posts/post-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The composer while it loads, and while the browser looks for a saved draft. */
@@ -19,7 +19,7 @@ export function ComposerSkeleton() {
       </div>
       <div className="hidden gap-3 wide:grid">
         <Skeleton className="h-3 w-40" />
-        <PostCardSkeleton variant={2} />
+        <FeedPostSkeleton />
       </div>
     </div>
   );

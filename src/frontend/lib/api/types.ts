@@ -45,6 +45,12 @@ export type Post = {
   lastComments: CommentPreview[];
 };
 
+/** Pushed live (PostChanged) to whoever has the spark on screen, after a like or a comment comes or goes. */
+export type PostChange = Pick<Post, "likeCount" | "commentCount" | "likers" | "lastComments"> & { postId: number };
+
+/** Pushed live (PostTyping) while someone writes a comment on a spark that's on screen. */
+export type PostTyping = { postId: number; member: UserSummary };
+
 export type CommentPreview = { id: number; body: string; author: UserSummary };
 
 export type Comment = {

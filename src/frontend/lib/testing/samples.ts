@@ -1,9 +1,18 @@
-import type { Comment, Member, Post, Profile, UserSummary } from "@/lib/api/types";
+import type { Comment, CurrentUser, Member, Post, Profile, UserSummary } from "@/lib/api/types";
 
 const createdAt = "2026-09-30T12:00:00Z";
 
-const mira: UserSummary = { id: 1, username: "mira_vale", displayName: "Mira Vale", avatarUrl: null };
-const theo: UserSummary = { id: 2, username: "theo_lark", displayName: "Theo Lark", avatarUrl: null };
+export const mira: UserSummary = { id: 1, username: "mira_vale", displayName: "Mira Vale", avatarUrl: null };
+export const theo: UserSummary = { id: 2, username: "theo_lark", displayName: "Theo Lark", avatarUrl: null };
+
+/** Who's signed in. */
+export const sampleViewer: CurrentUser = {
+  id: 9,
+  username: "ada_moss",
+  displayName: "Ada Moss",
+  avatarUrl: null,
+  email: "ada@sparks.test",
+};
 
 export function samplePost(changes: Partial<Post> = {}): Post {
   return {

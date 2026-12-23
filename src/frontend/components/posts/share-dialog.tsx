@@ -11,6 +11,7 @@ import { api } from "@/lib/api/client";
 import type { Conversation, OpaquePage, Post } from "@/lib/api/types";
 import { signInHref } from "@/lib/auth/return-path";
 import { useHere } from "@/lib/auth/use-here";
+import { useViewer } from "@/lib/auth/viewer-provider";
 import { kindInfo } from "@/lib/kinds";
 import { queryKeys } from "@/lib/queries/keys";
 import { showError, showFailure } from "@/lib/show-error";
@@ -20,14 +21,14 @@ type ShareDialogProps = {
   post: Pick<Post, "id" | "kind" | "body" | "author">;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  signedIn: boolean;
 };
 
 type Delivery = { state: "sending" } | { state: "sent"; conversationId: number } | { state: "failed" };
 
-export function ShareDialog({ post, open, onOpenChange, signedIn }: ShareDialogProps) {
+export function ShareDialog({ post, open, onOpenChange }: ShareDialogProps) {
   const queryClient = useQueryClient();
   const here = useHere();
+  const signedIn = useViewer() !== null;
   const [deliveries, setDeliveries] = useState<Record<string, Delivery>>({});
   const [copied, setCopied] = useState(false);
   const recent = useQuery({

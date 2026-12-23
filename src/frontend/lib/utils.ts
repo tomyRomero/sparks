@@ -8,7 +8,9 @@ const merge = extendTailwindMerge({
       text: [
         "badge",
         "tiny",
+        "by",
         "small",
+        "link",
         "bubble",
         "control",
         "name",

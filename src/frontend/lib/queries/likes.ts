@@ -4,18 +4,24 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
-import type { LikeState } from "@/lib/api/types";
+import type { LikeState, Post, UserSummary } from "@/lib/api/types";
 import { signInHref } from "@/lib/auth/return-path";
 import { here } from "@/lib/auth/use-here";
+import { useViewer } from "@/lib/auth/viewer-provider";
 import { updateCachedComment, updateCachedPost } from "./cache";
 import { queryKeys } from "./keys";
-import { toggle } from "./toggle";
+import { isUnderway, toggle } from "./toggle";
 
 export type LikeTarget = { kind: "post" | "comment"; id: number };
 
-function setLiked(queryClient: QueryClient, { kind, id }: LikeTarget, on: boolean) {
+const likeKey = ({ kind, id }: LikeTarget) => `${kind} ${id} like`;
+
+/** Whether the viewer's own like of a spark is still on its way, so its count from elsewhere is already old. */
+export const isLikeUnderway = (postId: number) => isUnderway(likeKey({ kind: "post", id: postId }));
+
+export function setLiked(queryClient: QueryClient, { kind, id }: LikeTarget, on: boolean, viewer: UserSummary) {
   return toggle<LikeState>({
-    key: `${kind} ${id} like`,
+    key: likeKey({ kind, id }),
     on,
     send: (liked) => api<LikeState>(`/${kind}s/${id}/like`, { method: liked ? "PUT" : "DELETE" }),
     show: (liked, answer) => {
@@ -25,11 +31,17 @@ function setLiked(queryClient: QueryClient, { kind, id }: LikeTarget, on: boolea
         likeCount: answer?.likeCount ?? item.likeCount + Number(liked) - Number(item.likedByMe),
       });
       if (kind === "comment") return updateCachedComment(queryClient, id, update);
-      updateCachedPost(queryClient, id, update);
+      updateCachedPost(queryClient, id, (post) => update(withLiker(post, viewer, liked)));
       // Which sparks these hold changed too; they load afresh next time they're opened.
       void queryClient.invalidateQueries({ predicate: isLikedList, refetchType: "none" });
     },
   });
+}
+
+/** A spark with the viewer's face first among its likers, or without it. */
+function withLiker(post: Post, { id, username, displayName, avatarUrl }: UserSummary, liked: boolean): Post {
+  const others = post.likers.filter((liker) => liker.id !== id);
+  return { ...post, likers: liked ? [{ id, username, displayName, avatarUrl }, ...others] : others };
 }
 
 const isLikedList = ({ queryKey }: { queryKey: readonly unknown[] }) =>
@@ -42,21 +54,22 @@ export type LikeControl = ReturnType<typeof useLike>;
  * is written back to the cache, so it shows everywhere the item does. Guests
  * are sent to sign in and back.
  */
-export function useLike(target: LikeTarget, state: LikeState, signedIn: boolean) {
+export function useLike(target: LikeTarget, state: LikeState) {
+  const viewer = useViewer();
   const router = useRouter();
   const queryClient = useQueryClient();
-  // Goes up with every like, to replay the animation.
-  const [burst, setBurst] = useState(0);
+  // A like from this visit, as opposed to one the page came with, is worth a heartbeat.
+  const [justLiked, setJustLiked] = useState(false);
 
   function set(liked: boolean) {
-    if (!signedIn) {
+    if (!viewer) {
       router.push(signInHref(here()));
       return;
     }
     if (liked === state.liked) return;
-    if (liked) setBurst((count) => count + 1);
-    void setLiked(queryClient, target, liked);
+    setJustLiked(liked);
+    void setLiked(queryClient, target, liked, viewer);
   }
 
-  return { state, burst, toggle: () => set(!state.liked), like: () => set(true) };
+  return { state, justLiked, toggle: () => set(!state.liked), like: () => set(true) };
 }

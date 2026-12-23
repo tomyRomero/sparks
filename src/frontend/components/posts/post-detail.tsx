@@ -35,11 +35,7 @@ export function PostDetail({ initial, viewer }: { initial: Post; viewer: Current
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const mine = viewer?.id === post.author.id;
-  const like = useLike(
-    { kind: "post", id: post.id },
-    { liked: post.likedByMe, likeCount: post.likeCount },
-    viewer !== null,
-  );
+  const like = useLike({ kind: "post", id: post.id }, { liked: post.likedByMe, likeCount: post.likeCount });
 
   async function save(body: string) {
     const updated = await api<Post>(`/posts/${post.id}`, { method: "PATCH", json: { body } });
@@ -113,7 +109,7 @@ export function PostDetail({ initial, viewer }: { initial: Post; viewer: Current
       </p>
 
       <footer className="border-t border-line pt-3">
-        <PostActions post={post} signedIn={viewer !== null} commentsHref="#comments" like={like} />
+        <PostActions post={post} plain />
       </footer>
 
       <ConfirmDialog

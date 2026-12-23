@@ -3,6 +3,11 @@ import { showError } from "@/lib/show-error";
 /** What each switch still on its way to the API was last set to, wherever it was pressed. */
 const underway = new Map<string, { wanted: boolean }>();
 
+/** Whether a switch was pressed and the API hasn't settled it yet, so news of it from elsewhere is already old. */
+export function isUnderway(key: string): boolean {
+  return underway.has(key);
+}
+
 type Toggle<Answer> = {
   /** Tells one switch from another: "post 7 like". */
   key: string;

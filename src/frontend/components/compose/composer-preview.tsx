@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { PostCard } from "@/components/posts/post-card";
+import { SparkObject } from "@/components/objects/spark-object";
+import { SparkBy } from "@/components/posts/spark-by";
+import { FeedWords, IdeaLine, isPlain } from "@/components/posts/spark-words";
 import type { CurrentUser, Post, SparkKind } from "@/lib/api/types";
 import type { DraftImage } from "@/lib/compose-draft";
 import { kindInfo } from "@/lib/kinds";
@@ -47,7 +49,10 @@ export function ComposerPreview({ viewer, kind, body, image, aiPrompt }: Compose
         {empty && <span className="label-mono text-muted">Example text until you write</span>}
       </p>
       <div inert className={cn("transition-opacity duration-300 select-none", empty && "opacity-60")}>
-        <PostCard post={post} signedIn={false} eagerImage />
+        <SparkBy post={post} />
+        {aiPrompt && <IdeaLine prompt={aiPrompt} className="mt-2.5" />}
+        {!isPlain(post) && <SparkObject spark={post} size="feed" eager className="mt-3 rounded-ground" />}
+        <FeedWords post={post} className={cn("mt-2.5", isPlain(post) ? "text-note" : "text-body text-soft")} />
       </div>
     </div>
   );

@@ -17,12 +17,23 @@ import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
 import { activityVerbs, noticeHref, withoutTitleLabel } from "@/lib/activity";
 import { api, refreshSession } from "@/lib/api/client";
-import type { ActivityNotice, Conversation, Message, MessagesReadEvent, Presence, TypingEvent } from "@/lib/api/types";
+import type {
+  ActivityNotice,
+  Conversation,
+  Message,
+  MessagesReadEvent,
+  PostChange,
+  PostTyping,
+  Presence,
+  TypingEvent,
+} from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";
 import { addCachedMessage, markCachedMessagesRead, messagePreview } from "@/lib/queries/messages";
 import { applyPresence } from "@/lib/queries/presence";
 import { refreshPost } from "@/lib/queries/refresh-post";
+import { applyPostChange } from "@/lib/queries/talk";
 import { excerpt } from "@/lib/text";
+import { watchList } from "./watch-list";
 
 /** The events the API pushes (IRealtimeClient.cs), by name. */
 type LiveEvents = {
@@ -31,6 +42,8 @@ type LiveEvents = {
   Typing: TypingEvent;
   PresenceChanged: Presence;
   ActivityReceived: ActivityNotice;
+  PostChanged: PostChange;
+  PostTyping: PostTyping;
 };
 type LiveEvent = keyof LiveEvents;
 type Handler<E extends LiveEvent> = (payload: LiveEvents[E]) => void;
@@ -41,6 +54,10 @@ type Live = {
   on: <E extends LiveEvent>(event: E, handler: Handler<E>) => () => void;
   /** Tells the other participant the member is typing. Dropped while offline. */
   typing: (conversationId: number) => void;
+  /** Tells whoever has a spark on screen that the member is writing under it. */
+  typingOnPost: (postId: number) => void;
+  /** Follows a spark's likes, comments and typing until the function it returns is called. */
+  watchPost: (postId: number) => () => void;
 };
 
 const LiveContext = createContext<Live | null>(null);
@@ -97,6 +114,13 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
   const [status] = useState(newStatus);
   const handlers = useRef(new Map<LiveEvent, Set<AnyHandler>>());
   const connection = useRef<HubConnection | null>(null);
+  const send = useCallback(
+    (method: string, about: number | number[]) => {
+      if (status.connected()) void connection.current?.send(method, about).catch(() => {});
+    },
+    [status],
+  );
+  const [watched] = useState(watchList);
 
   // The long-lived handlers read these without restarting the connection.
   const here = useRef({ pathname, router });
@@ -185,9 +209,16 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
         dispatch("ActivityReceived", notice);
       });
 
+      hub.on("PostChanged", (change: PostChange) => {
+        applyPostChange(queryClient, change);
+        dispatch("PostChanged", change);
+      });
+      hub.on("PostTyping", (typing: PostTyping) => dispatch("PostTyping", typing));
+
       hub.onreconnecting(() => status.set(false));
       hub.onreconnected(() => {
         status.set(true);
+        watched.connect(send);
         catchUp("a gap");
       });
       hub.onclose(() => {
@@ -211,6 +242,7 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
         await hub.start();
         attempt = 0;
         status.set(true);
+        watched.connect(send);
         catchUp(opened ? "a gap" : "opening");
         opened = true;
       } catch {
@@ -228,7 +260,7 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
       connection.current = null;
       void hub?.stop();
     };
-  }, [queryClient, status, viewerId]);
+  }, [queryClient, send, status, viewerId, watched]);
 
   const on = useCallback(<E extends LiveEvent>(event: E, handler: Handler<E>) => {
     const listeners = handlers.current.get(event) ?? new Set<AnyHandler>();
@@ -239,13 +271,15 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
     };
   }, []);
 
-  const typing = useCallback(
-    (conversationId: number) => {
-      if (status.connected()) void connection.current?.send("Typing", conversationId).catch(() => {});
-    },
-    [status],
+  const live = useMemo(
+    () => ({
+      status,
+      on,
+      typing: (conversationId: number) => send("Typing", conversationId),
+      typingOnPost: (postId: number) => send("TypingOnPost", postId),
+      watchPost: watched.watch,
+    }),
+    [status, on, send, watched],
   );
-
-  const live = useMemo(() => ({ status, on, typing }), [status, on, typing]);
   return <LiveContext value={live}>{children}</LiveContext>;
 }

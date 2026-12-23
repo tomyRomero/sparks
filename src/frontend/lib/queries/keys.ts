@@ -9,7 +9,6 @@ export const queryKeys = {
   /** The home feed's filter, or a search's term and kinds. */
   feed: (filter: { kinds?: readonly string[]; sort?: string; pictures?: boolean; following?: boolean; q?: string }) =>
     ["posts", "feed", filter] as const,
-  /** The week's most liked sparks, for the right rail. */
   profilePosts: (username: string, tab: "posts" | "pictures" | "liked") => ["posts", "profile", username, tab] as const,
 
   comments: ["comments"] as const,
@@ -23,6 +22,8 @@ export const queryKeys = {
   people: ["people"] as const,
   followList: (username: string, list: "followers" | "following") => ["people", list, username] as const,
   suggestions: ["people", "suggestions"] as const,
+  /** Everyone the app would suggest, to know whose sparks can offer a follow. */
+  notFollowed: ["people", "suggestions", "all"] as const,
   profile: (username: string) => ["people", "profile", username] as const,
   searchCounts: (q: string) => ["search-counts", q] as const,
   /** A quick lookup for pickers (one page, not a paged list). */

@@ -12,7 +12,7 @@ export default function ProfileLoading() {
     <PageSkeleton label="Loading the profile">
       <PageHeader title="Profile" back="/" />
       <ProfileHeaderSkeleton />
-      <FeedSkeleton count={2} />
+      <FeedSkeleton />
     </PageSkeleton>
   );
 }

@@ -3,7 +3,9 @@ import { ScrollEdge } from "@/components/shell/scroll-edge";
 import { SearchShortcut } from "@/components/shell/search-shortcut";
 import { SessionWatch } from "@/components/shell/session-watch";
 import { SideMenu } from "@/components/shell/side-menu";
+import { hasDemo } from "@/lib/auth/demo";
 import { getViewer } from "@/lib/auth/viewer";
+import { ViewerProvider } from "@/lib/auth/viewer-provider";
 import { LiveProvider } from "@/lib/realtime/live";
 
 /**
@@ -12,8 +14,9 @@ import { LiveProvider } from "@/lib/realtime/live";
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
+  const demo = viewer === null && (await hasDemo());
   const page = (
-    <>
+    <ViewerProvider viewer={viewer} demo={demo}>
       <a
         href="#main"
         className="sr-only z-50 rounded-full bg-blue px-5 py-3 text-control text-on-blue focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -27,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {viewer && <BottomBar viewer={viewer} />}
       <ScrollEdge />
       <SearchShortcut />
-    </>
+    </ViewerProvider>
   );
 
   // Keyed by member so a new sign-in gets a new connection.

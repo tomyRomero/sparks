@@ -127,8 +127,7 @@ export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded =
               target={{ kind: "comment", id: comment.id }}
               liked={comment.likedByMe}
               count={comment.likeCount}
-              signedIn={viewer !== null}
-              size="sm"
+              small
             />
             {viewer && (
               <button
