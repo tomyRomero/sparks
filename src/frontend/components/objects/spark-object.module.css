@@ -153,6 +153,12 @@
   --margin: 8% 0;
 }
 
+.open .quote {
+  --width: calc(100% - 2 * var(--spacing-gutter));
+  /* Room under it for the faces that stand on the edge. */
+  --margin: var(--spacing-gutter) 0 1.875rem;
+}
+
 /* Beside its words, as tall as they are (OpenSpark says how tall that is). */
 @container spark (width >= 50rem) {
   .open {
@@ -179,16 +185,16 @@
     --width: min(var(--tall) * 0.64, 88%);
   }
 
+  .open .quote {
+    --width: 86%;
+  }
+
   .open:has(.photography, .regular) {
-    background: var(--surround);
+    background: light-dark(var(--surround), var(--ground));
   }
 
   .open:has(.aphorism) {
     background: var(--block);
-  }
-
-  .open:has(.quote) {
-    background: #fff;
   }
 
   .open:has(.haiku) {
@@ -252,9 +258,8 @@
 
 .small .haiku > * {
   justify-content: flex-start;
-  padding: 44cqw 7cqw 0;
-  font-size: 5.1cqw;
-  line-height: 2;
+  padding: 44cqw 5cqw 0 6.6cqw;
+  line-height: 1.75;
 }
 
 .small .quote > * {

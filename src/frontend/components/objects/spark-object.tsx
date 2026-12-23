@@ -96,7 +96,7 @@ function Thing({ size, turned, ...props }: ObjectProps & { size: ObjectSize; tur
     case "haiku":
       return <Haiku {...props} hung={hung} />;
     case "quote":
-      return <Quote {...props} hung={hung} />;
+      return <Quote {...props} hung={hung || size === "open"} />;
     case "joke":
       return <Joke {...props} turned={turned} small={small} />;
     case "aphorism":
