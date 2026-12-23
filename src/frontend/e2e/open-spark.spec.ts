@@ -18,20 +18,20 @@ async function openFromHome(page: Page, address = "/") {
 }
 
 test("a spark opens over the feed, which keeps its place", async ({ page }) => {
-  const { id, pressed, spark } = await openFromHome(page, "/?sort=top");
+  const { id, pressed, spark } = await openFromHome(page, "/?kind=regular");
   await expect(page).toHaveURL(new RegExp(`/p/${id}#comments$`));
   await expect(page).toHaveTitle(/^Note by /);
 
   await page.goBack();
   await expect(spark).toBeHidden();
-  await expect(page).toHaveURL(/\/\?sort=top$/);
+  await expect(page).toHaveURL(/\/\?kind=regular$/);
   await expect(pressed).toBeFocused();
 
   await page.goForward();
   await expect(spark).toContainText(words);
   await page.keyboard.press("Escape");
   await expect(spark).toBeHidden();
-  await expect(page).toHaveURL(/\/\?sort=top$/);
+  await expect(page).toHaveURL(/\/\?kind=regular$/);
 });
 
 test("an open spark's address is a page of its own", async ({ page }) => {
