@@ -35,7 +35,7 @@ public sealed class S3Bucket : IAsyncLifetime
         });
 
         _container = new ContainerBuilder("chrislusf/seaweedfs:4.48")
-            .WithResourceMapping(identities, "/etc/seaweedfs/s3.json")
+            .WithResourceMapping(identities, FilePath.Of("/etc/seaweedfs/s3.json"))
             .WithCommand("mini", "-dir=/data", "-s3.config=/etc/seaweedfs/s3.json", $"-bucket={Name}", "-admin.ui=false")
             .WithPortBinding(S3Port, assignRandomHostPort: true)
             .WithWaitStrategy(Wait.ForUnixContainer()
