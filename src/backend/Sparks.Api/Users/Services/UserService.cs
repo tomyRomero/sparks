@@ -23,6 +23,13 @@ public sealed class UserService(
     /// <summary>The id behind a username, for the lists on a profile page.</summary>
     public Task<long> GetIdAsync(string username, CancellationToken ct) => db.Users.IdOfAsync(username, ct);
 
+    /// <summary>The name and face of a member who's signed in.</summary>
+    public Task<UserSummary> GetSummaryAsync(long userId, CancellationToken ct) =>
+        db.Users.AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => new UserSummary(user.Id, user.Username, user.DisplayName, FileUrls.Of(user.AvatarKey)))
+            .SingleAsync(ct);
+
     public async Task<ProfileResponse> UpdateProfileAsync(long userId, UpdateProfileRequest request, CancellationToken ct)
     {
         var displayName = request.DisplayName.Trim();

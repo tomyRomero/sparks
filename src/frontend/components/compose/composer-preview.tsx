@@ -36,7 +36,8 @@ export function ComposerPreview({ viewer, kind, body, image, aiPrompt }: Compose
     likeCount: 0,
     commentCount: 0,
     likedByMe: false,
-    topComment: null,
+    likers: [],
+    lastComments: [],
   };
 
   return (

@@ -86,7 +86,7 @@ describe("deleteComment", () => {
 
   it("stops quoting it under the spark, and asks for the spark's true count", async () => {
     const comment = sampleComment();
-    const quoted = samplePost({ topComment: { id: 40, body: comment.body, author: comment.author } });
+    const quoted = samplePost({ lastComments: [{ id: 40, body: comment.body, author: comment.author }] });
     queryClient.setQueryData(queryKeys.feed({}), pages(quoted));
     queryClient.setQueryData(queryKeys.post(7), quoted);
     // The replies beneath it went too, which only the API can count.
@@ -96,7 +96,7 @@ describe("deleteComment", () => {
     await deleteComment(queryClient, comment);
 
     const feed = queryClient.getQueryData<InfiniteData<CursorPage<Post>>>(queryKeys.feed({}));
-    expect(feed?.pages[0].items[0].topComment).toBeNull();
+    expect(feed?.pages[0].items[0].lastComments).toEqual([]);
     await vi.waitFor(() => expect(queryClient.getQueryData<Post>(queryKeys.post(7))?.commentCount).toBe(0));
   });
 });

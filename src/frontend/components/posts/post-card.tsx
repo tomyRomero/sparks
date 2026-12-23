@@ -18,6 +18,7 @@ type PostCardProps = {
 export function PostCard({ post, signedIn, eagerImage = false }: PostCardProps) {
   const href = `/p/${post.id}`;
   const profile = `/u/${post.author.username}`;
+  const lastComment = post.lastComments.at(-1);
   return (
     <article
       aria-label={`${kindInfo(post.kind).label} by ${post.author.displayName}`}
@@ -44,30 +45,30 @@ export function PostCard({ post, signedIn, eagerImage = false }: PostCardProps) 
 
       <SparkContent post={post} variant="card" eagerImage={eagerImage} />
 
-      {post.topComment && (
+      {lastComment && (
         // The commenter's face and name go to their profile; anywhere else
         // opens the spark's comments.
         <div className="relative flex items-start gap-2.5 rounded-xl bg-raised px-3.5 py-3 transition-colors has-[a:hover]:bg-line/60">
           <IntentLink
-            href={`/u/${post.topComment.author.username}`}
+            href={`/u/${lastComment.author.username}`}
             className="relative z-10 shrink-0 rounded-full"
             tabIndex={-1}
             aria-hidden
           >
-            <Avatar name={post.topComment.author.displayName} src={post.topComment.author.avatarUrl} size={28} />
+            <Avatar name={lastComment.author.displayName} src={lastComment.author.avatarUrl} size={28} />
           </IntentLink>
           <p className="line-clamp-2 min-w-0 text-sm leading-normal">
             <IntentLink
-              href={`/u/${post.topComment.author.username}`}
+              href={`/u/${lastComment.author.username}`}
               className="relative z-10 font-semibold hover:underline"
             >
-              {post.topComment.author.displayName}
+              {lastComment.author.displayName}
             </IntentLink>{" "}
             <IntentLink
               href={`${href}#comments`}
               className="text-ink-soft after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand/50"
             >
-              {post.topComment.body}
+              {lastComment.body}
             </IntentLink>
           </p>
         </div>

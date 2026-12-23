@@ -16,7 +16,8 @@ namespace Sparks.Api.Posts.Services;
 /// deleting and liking comments. Threads read oldest first, so a reply
 /// always comes after what it answers.
 /// </summary>
-public sealed class CommentService(SparksDbContext db, TimeProvider time, ActivityNotifier activity)
+public sealed class CommentService(
+    SparksDbContext db, TimeProvider time, ActivityNotifier activity, PostNotifier watchers)
 {
     /// <summary>The comments made directly on a post. Replies are fetched per comment.</summary>
     public async Task<CursorPage<CommentResponse>> GetForPostAsync(
@@ -116,6 +117,11 @@ public sealed class CommentService(SparksDbContext db, TimeProvider time, Activi
     /// <summary>Deletes a comment, its replies and their likes. Author only.</summary>
     public async Task DeleteAsync(long commentId, long userId, CancellationToken ct)
     {
+        var postId = await db.Comments
+            .Where(comment => comment.Id == commentId)
+            .Select(comment => comment.PostId)
+            .SingleOrDefaultAsync(ct);
+
         // SQL Server won't cascade a self-reference, so a recursive CTE deletes
         // the whole subtree. UPDLOCK, HOLDLOCK make a concurrent reply wait and
         // then 404, and stop overlapping deletes from deadlocking.
@@ -136,6 +142,8 @@ public sealed class CommentService(SparksDbContext db, TimeProvider time, Activi
         {
             throw await RefusalAsync(commentId, ct);
         }
+
+        await watchers.ChangedAsync(postId, ct);
     }
 
     /// <summary>Likes a comment. Liking twice is harmless: the result is the same.</summary>
@@ -230,6 +238,7 @@ public sealed class CommentService(SparksDbContext db, TimeProvider time, Activi
         }
 
         await activity.CommentedAsync(comment.Id, ct);
+        await watchers.ChangedAsync(postId, ct);
         return await GetAsync(comment.Id, authorId, ct);
     }
 

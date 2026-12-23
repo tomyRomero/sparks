@@ -28,8 +28,8 @@ export async function deleteComment(queryClient: QueryClient, { id, parentCommen
   }
   updateCachedPosts(
     queryClient,
-    (post) => post.topComment?.id === id,
-    (post) => ({ ...post, topComment: null }),
+    (post) => post.lastComments.some((last) => last.id === id),
+    (post) => ({ ...post, lastComments: post.lastComments.filter((last) => last.id !== id) }),
   );
   // The spark's count drops by every reply beneath it too, which only the server knows.
   void queryClient.invalidateQueries({ queryKey: queryKeys.posts });

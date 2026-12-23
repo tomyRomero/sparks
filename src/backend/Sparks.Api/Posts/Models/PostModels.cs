@@ -8,7 +8,8 @@ namespace Sparks.Api.Posts.Models;
 
 /// <summary>A spark as the feed and the post page show it.</summary>
 /// <param name="ImageUrl">The attached image's path under the API; null when there's none.</param>
-/// <param name="TopComment">The most-liked comment (the earliest, among equals), for a preview in lists.</param>
+/// <param name="Likers">Who liked it last, up to <see cref="LikersShown"/>.</param>
+/// <param name="LastComments">The end of its talk, replies included, oldest first; up to <see cref="CommentsShown"/>.</param>
 public sealed record PostResponse(
     long Id,
     SparkKind Kind,
@@ -21,7 +22,12 @@ public sealed record PostResponse(
     int LikeCount,
     int CommentCount,
     bool LikedByMe,
-    CommentPreview? TopComment);
+    IReadOnlyList<UserSummary> Likers,
+    IReadOnlyList<CommentPreview> LastComments)
+{
+    public const int LikersShown = 5;
+    public const int CommentsShown = 3;
+}
 
 /// <summary>A comment shown under a spark in a list: who said it, and the start of what they said.</summary>
 /// <param name="Body">Up to <see cref="ExcerptLength"/> characters of it.</param>

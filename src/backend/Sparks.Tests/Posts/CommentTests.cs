@@ -38,27 +38,25 @@ public sealed class CommentTests(SparksApiFactory factory)
     }
 
     [Fact]
-    public async Task A_spark_brings_its_most_liked_comment_for_lists()
+    public async Task A_post_carries_the_end_of_its_talk_replies_included()
     {
         var (author, _) = await factory.SignedInClientAsync(Ct);
         var (fan, fanUser) = await factory.SignedInClientAsync(Ct);
         var post = await author.CreatePostAsync("Which line works best?", Ct);
-        var before = await factory.CreateClient().GetJsonAsync<PostResponse>($"/api/v1/posts/{post.Id}", Ct);
+        var before = await factory.CreateClient().GetJsonAsync<PostResponse>($"{PostsPath}/{post.Id}", Ct);
         var first = await author.CommentAsync(post.Id, "The first one.", Ct);
-        var liked = await fan.CommentAsync(post.Id, new string('x', 300), Ct);
-        var reply = await author.ReplyAsync(first.Id, "Replies never count.", Ct);
-        await fan.PutAsync($"{CommentsPath}/{reply.Id}/like", content: null, Ct);
-        await author.PutAsync($"{CommentsPath}/{reply.Id}/like", content: null, Ct);
+        var second = await author.CommentAsync(post.Id, "Or the second.", Ct);
+        var longReply = await fan.ReplyAsync(first.Id, new string('x', 300), Ct);
+        var last = await author.CommentAsync(post.Id, "The third, then.", Ct);
+        var other = await author.CreatePostAsync("A quieter one", Ct);
+        await author.CommentAsync(other.Id, "Hello?", Ct);
 
-        var earliest = await factory.CreateClient().GetJsonAsync<PostResponse>($"/api/v1/posts/{post.Id}", Ct);
-        await author.PutAsync($"{CommentsPath}/{liked.Id}/like", content: null, Ct);
-        var mostLiked = await factory.CreateClient().GetJsonAsync<PostResponse>($"/api/v1/posts/{post.Id}", Ct);
+        var after = await factory.CreateClient().GetJsonAsync<PostResponse>($"{PostsPath}/{post.Id}", Ct);
 
-        before.TopComment.Should().BeNull();
-        earliest.TopComment!.Id.Should().Be(first.Id, "with no likes on top-level comments, the earliest leads");
-        mostLiked.TopComment.Should().BeEquivalentTo(new
+        before.LastComments.Should().BeEmpty();
+        after.LastComments.Select(comment => comment.Id).Should().Equal(second.Id, longReply.Id, last.Id);
+        after.LastComments[1].Should().BeEquivalentTo(new
         {
-            liked.Id,
             Body = new string('x', CommentPreview.ExcerptLength),
             Author = new { fanUser.Id, fanUser.Username },
         });

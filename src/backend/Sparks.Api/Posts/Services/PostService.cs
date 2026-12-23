@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Sparks.Api.Activity.Services;
@@ -8,7 +7,6 @@ using Sparks.Api.Common.Models;
 using Sparks.Api.Posts.Data;
 using Sparks.Api.Posts.Models;
 using Sparks.Api.Storage.Services;
-using Sparks.Api.Users.Models;
 
 namespace Sparks.Api.Posts.Services;
 
@@ -19,6 +17,7 @@ public sealed class PostService(
     TimeProvider time,
     IFileStorage storage,
     ActivityNotifier activity,
+    PostNotifier watchers,
     ILogger<PostService> logger)
 {
     /// <summary>How long everyone shares one ranking of the top posts.</summary>
@@ -60,7 +59,7 @@ public sealed class PostService(
 
         var page = ranked.Take(query.Limit).ToList();
         var ids = page.ConvertAll(post => post.Id);
-        var read = (await ReadAsync(db.Posts.AsNoTracking().Where(post => ids.Contains(post.Id)), viewerId, ct))
+        var read = (await db.ReadPostsAsync(db.Posts.AsNoTracking().Where(post => ids.Contains(post.Id)), viewerId, ct))
             .ToDictionary(post => post.Id);
 
         // A post deleted since the ranking was made is left out.
@@ -91,7 +90,7 @@ public sealed class PostService(
             ct);
 
     public async Task<PostResponse> GetAsync(long postId, long? viewerId, CancellationToken ct) =>
-        (await ReadAsync(db.Posts.AsNoTracking().Where(post => post.Id == postId), viewerId, ct)).SingleOrDefault()
+        (await db.ReadPostsAsync(db.Posts.AsNoTracking().Where(post => post.Id == postId), viewerId, ct)).SingleOrDefault()
         ?? throw PostErrors.PostNotFound();
 
     public async Task<PostResponse> CreateAsync(long authorId, CreatePostRequest request, CancellationToken ct)
@@ -188,6 +187,7 @@ public sealed class PostService(
             {
                 await db.SaveChangesAsync(ct);
                 await activity.PostLikedAsync(postId, userId, ct);
+                await watchers.ChangedAsync(postId, ct);
             }
             catch (DbUpdateException ex) when (ex.IsUniqueViolation())
             {
@@ -211,7 +211,11 @@ public sealed class PostService(
             throw PostErrors.PostNotFound();
         }
 
-        await db.PostLikes.Where(like => like.PostId == postId && like.UserId == userId).ExecuteDeleteAsync(ct);
+        if (await db.PostLikes.Where(like => like.PostId == postId && like.UserId == userId).ExecuteDeleteAsync(ct) > 0)
+        {
+            await watchers.ChangedAsync(postId, ct);
+        }
+
         return await LikeStateAsync(postId, userId, ct);
     }
 
@@ -251,63 +255,6 @@ public sealed class PostService(
 
     /// <summary>A post's place in a ranking.</summary>
     private sealed record RankedPost(long Id, int LikeCount);
-
-    /// <summary>
-    /// Reads posts with their counts, then each one's top comment in a second
-    /// query that ranks only the page's comments. Joined into one query, EF
-    /// Core would rank every top-level comment in the database first. Only
-    /// comments on the spark itself count as its top one, never replies.
-    /// </summary>
-    private async Task<List<PostResponse>> ReadAsync(IQueryable<PostEntity> posts, long? viewerId, CancellationToken ct)
-    {
-        var read = await posts.Select(ToResponse(viewerId)).ToListAsync(ct);
-        if (read.Count == 0)
-        {
-            return read;
-        }
-
-        var ids = read.Select(post => post.Id).ToArray();
-        var topComments = await db.Comments
-            .Where(comment => ids.Contains(comment.PostId) && comment.ParentCommentId == null)
-            .GroupBy(comment => comment.PostId)
-            .Select(thread => thread
-                .OrderByDescending(comment => comment.Likes.Count)
-                .ThenBy(comment => comment.Id)
-                .Select(comment => new
-                {
-                    comment.PostId,
-                    comment.Id,
-                    Excerpt = comment.Body.Substring(0, CommentPreview.ExcerptLength),
-                    AuthorId = comment.Author.Id,
-                    comment.Author.Username,
-                    comment.Author.DisplayName,
-                    comment.Author.AvatarKey,
-                })
-                .First())
-            .ToDictionaryAsync(
-                top => top.PostId,
-                top => new CommentPreview(
-                    top.Id,
-                    top.Excerpt,
-                    new UserSummary(top.AuthorId, top.Username, top.DisplayName, FileUrls.Of(top.AvatarKey))),
-                ct);
-        return read.ConvertAll(post => post with { TopComment = topComments.GetValueOrDefault(post.Id) });
-    }
-
-    /// <summary>A post with its counts, computed in SQL; <see cref="ReadAsync"/> adds the top comment.</summary>
-    private static Expression<Func<PostEntity, PostResponse>> ToResponse(long? viewerId) => post => new PostResponse(
-        post.Id,
-        post.Kind,
-        post.Body,
-        FileUrls.Of(post.ImageKey),
-        post.AiPrompt,
-        post.CreatedAt,
-        post.EditedAt,
-        new UserSummary(post.Author.Id, post.Author.Username, post.Author.DisplayName, FileUrls.Of(post.Author.AvatarKey)),
-        post.Likes.Count,
-        post.Comments.Count,
-        viewerId != null && post.Likes.Any(like => like.UserId == viewerId),
-        TopComment: null);
 
     private static IQueryable<PostEntity> Filter(IQueryable<PostEntity> posts, SparkKind[] kinds, bool pictures, string? q)
     {
@@ -356,7 +303,7 @@ public sealed class PostService(
     private async Task<CursorPage<PostResponse>> PageAsync(
         IQueryable<PostEntity> posts, PageRequest page, long? viewerId, CancellationToken ct)
     {
-        var fetched = await ReadAsync(posts.NewestFirst(page), viewerId, ct);
+        var fetched = await db.ReadPostsAsync(posts.NewestFirst(page), viewerId, ct);
         return CursorPage.From(fetched, page.Limit, post => post.Id);
     }
 

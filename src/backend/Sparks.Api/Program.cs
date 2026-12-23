@@ -80,6 +80,7 @@ try
     builder.Services.AddHybridCache();
     builder.Services.AddScoped<PostService>();
     builder.Services.AddScoped<CommentService>();
+    builder.Services.AddScoped<PostNotifier>();
     builder.Services.AddScoped<UserService>();
     builder.Services.AddScoped<FollowService>();
     builder.Services.AddScoped<ActivityService>();

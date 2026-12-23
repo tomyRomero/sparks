@@ -38,8 +38,9 @@ public sealed class DemoSeeder(
 
     private readonly SeedClock _clock = new(realTime.GetUtcNow());
     private ActivityNotifier Activity => new(db, hub, NullLogger<ActivityNotifier>.Instance);
-    private PostService Posts => new(db, cache, _clock, storage, Activity, NullLogger<PostService>.Instance);
-    private CommentService Comments => new(db, _clock, Activity);
+    private PostNotifier Watchers => new(db, hub, NullLogger<PostNotifier>.Instance);
+    private PostService Posts => new(db, cache, _clock, storage, Activity, Watchers, NullLogger<PostService>.Instance);
+    private CommentService Comments => new(db, _clock, Activity, Watchers);
     private ChatService Chat => new(db, _clock, hub);
     private FollowService Follows => new(db, _clock, Activity);
 

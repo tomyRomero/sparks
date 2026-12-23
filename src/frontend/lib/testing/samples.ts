@@ -18,7 +18,8 @@ export function samplePost(changes: Partial<Post> = {}): Post {
     likeCount: 3,
     commentCount: 2,
     likedByMe: false,
-    topComment: null,
+    likers: [],
+    lastComments: [],
     ...changes,
   };
 }

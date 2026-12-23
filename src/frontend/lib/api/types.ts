@@ -39,8 +39,10 @@ export type Post = {
   likeCount: number;
   commentCount: number;
   likedByMe: boolean;
-  /** The most-liked comment on the spark itself, for a preview in lists. */
-  topComment: CommentPreview | null;
+  /** The first faces of whoever liked it, latest first. */
+  likers: UserSummary[];
+  /** The end of its talk, oldest first, replies included. */
+  lastComments: CommentPreview[];
 };
 
 export type CommentPreview = { id: number; body: string; author: UserSummary };

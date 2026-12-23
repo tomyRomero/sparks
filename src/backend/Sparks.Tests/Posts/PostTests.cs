@@ -98,6 +98,27 @@ public sealed class PostTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task A_post_names_its_latest_likers()
+    {
+        var (author, _) = await factory.SignedInClientAsync(Ct);
+        var post = await author.CreatePostAsync("Who's there?", Ct);
+        var fans = new List<string>();
+        for (var i = 0; i < PostResponse.LikersShown + 1; i++)
+        {
+            var (fan, user) = await factory.SignedInClientAsync(Ct);
+            (await fan.PutAsync($"{PostsPath}/{post.Id}/like", content: null, Ct)).EnsureSuccessStatusCode();
+            fans.Add(user.Username);
+        }
+
+        var read = await factory.CreateClient().GetJsonAsync<PostResponse>($"{PostsPath}/{post.Id}", Ct);
+
+        post.Likers.Should().BeEmpty();
+        read.LikeCount.Should().Be(fans.Count);
+        read.Likers.Select(liker => liker.Username)
+            .Should().Equal(Enumerable.Reverse(fans).Take(PostResponse.LikersShown), "whoever liked it last comes first");
+    }
+
+    [Fact]
     public async Task Top_lists_the_weeks_most_liked_posts_a_page_at_a_time()
     {
         // A clock of its own, far ahead, so only this test's posts are in the week.
