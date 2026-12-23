@@ -45,12 +45,7 @@ export function ChatField({ chat, conversationId, other, username, onSend, onSha
         }}
         className="flex flex-col"
       >
-        <CharacterCount
-          length={text.length}
-          max={limits.messageBodyMax}
-          showFrom={limits.messageBodyMax * 0.9}
-          className="-mt-1 self-end pr-4 pb-1"
-        />
+        <CharacterCount length={text.length} max={limits.messageBodyMax} className="-mt-1 self-end pr-4 pb-1" />
         <div className="flex items-end gap-2">
           <button
             type="button"

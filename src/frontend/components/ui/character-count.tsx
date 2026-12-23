@@ -3,26 +3,16 @@ import { cn } from "@/lib/utils";
 type CharacterCountProps = {
   length: number;
   max: number;
-  /** Stay hidden until the text is this long; long fields only need it near the end. */
-  showFrom?: number;
   className?: string;
 };
 
-/** Stronger in the last tenth, red at the limit. Read out a few times on the way there. */
-export function CharacterCount({ length, max, showFrom = 0, className }: CharacterCountProps) {
+/** Shows in the last tenth, red at the limit. Read out a few times on the way there. */
+export function CharacterCount({ length, max, className }: CharacterCountProps) {
   return (
     <>
-      {length >= showFrom && (
-        <span
-          aria-hidden
-          className={cn(
-            "text-fine text-soft tabular-nums",
-            length >= max * 0.9 && "text-ink",
-            length >= max && "text-like",
-            className,
-          )}
-        >
-          {length.toLocaleString("en-US")} / {max.toLocaleString("en-US")}
+      {length >= max * 0.9 && (
+        <span aria-hidden className={cn("text-fine text-soft tabular-nums", length >= max && "text-like", className)}>
+          {length.toLocaleString("en-US")} of {max.toLocaleString("en-US")}
         </span>
       )}
       <span aria-live="polite" className="sr-only">

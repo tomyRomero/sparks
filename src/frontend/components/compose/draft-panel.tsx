@@ -107,12 +107,7 @@ function Standing({ spark }: { spark: SparkInProgress }) {
           {picture.error}
         </p>
       )}
-      <CharacterCount
-        length={body.length}
-        max={limits.postBodyMax}
-        showFrom={limits.postBodyMax * 0.9}
-        className="mt-2 block"
-      />
+      <CharacterCount length={body.length} max={limits.postBodyMax} className="mt-2 block" />
     </>
   );
 }

@@ -74,7 +74,7 @@ export function EditForm({ label, words, maxLength, onSave, onCancel, className 
             {error}
           </p>
         )}
-        <CharacterCount length={text.length} max={maxLength} showFrom={maxLength * 0.9} />
+        <CharacterCount length={text.length} max={maxLength} />
         <Button variant="ghost" className="ml-auto px-0" onClick={close} disabled={saving}>
           Cancel
         </Button>
