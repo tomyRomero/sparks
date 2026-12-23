@@ -6,16 +6,16 @@ import { usePageAddress } from "@/lib/page-address";
 import { useProfile } from "@/lib/queries/follows";
 import { cn } from "@/lib/utils";
 
-export function WallTabs({ profile }: { profile: Profile }) {
-  const base = `/u/${profile.username}`;
+export function WallTabs({ username }: { username: string }) {
+  const base = `/u/${username}`;
   return (
     <Tabs
       label="Profile sections"
       tabs={[
         { href: base, label: "Sparks" },
-        { href: `${base}/pictures`, label: "Pictures", count: profile.pictureCount },
-        { href: `${base}/comments`, label: "Comments", count: profile.commentCount },
-        { href: `${base}/likes`, label: "Likes" },
+        { href: `${base}/pictures`, label: "Pictures" },
+        { href: `${base}/comments`, label: "Comments" },
+        { href: `${base}/likes`, label: "Liked" },
       ]}
       className="mt-5.5 md:mt-7.5"
     />

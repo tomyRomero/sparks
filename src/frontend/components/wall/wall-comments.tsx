@@ -8,6 +8,7 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { ListFooter } from "@/components/ui/list-footer";
 import { LocalTime } from "@/components/ui/local-time";
 import type { CursorPage, ProfileComment, SharedSpark } from "@/lib/api/types";
+import { useViewer } from "@/lib/auth/viewer-provider";
 import { kindInfo } from "@/lib/kinds";
 import { usePagedList } from "@/lib/queries/use-paged-list";
 import { splitSpark } from "@/lib/spark-text";
@@ -46,6 +47,7 @@ export function WallComments({ initial, path, queryKey, empty }: WallCommentsPro
 
 function SaidOn({ comment }: { comment: ProfileComment }) {
   const { post, likeCount, replyCount } = comment;
+  const viewer = useViewer();
   return (
     <div className="grid grid-cols-[var(--mini)_minmax(0,1fr)] gap-x-3">
       <IntentLink
@@ -55,7 +57,7 @@ function SaidOn({ comment }: { comment: ProfileComment }) {
         <SparkObject spark={post} size="small" />
         <span className="wrap-anywhere">
           {comment.parentCommentId === null ? "On" : "Answered a comment on"}{" "}
-          <b className="font-bold text-ink">{nameOf(post)}</b>
+          <b className="font-bold text-ink">{nameOf(post, viewer?.id)}</b>
         </span>
       </IntentLink>
       <IntentLink
@@ -67,9 +69,11 @@ function SaidOn({ comment }: { comment: ProfileComment }) {
       </IntentLink>
       <p className="col-start-2 flex items-center gap-3.5 px-3.75 pt-1.25 text-tiny font-semibold text-soft">
         <LocalTime at={comment.createdAt} format="spoken" className="font-normal first-letter:uppercase" />
-        <span className={tallyStyle}>
-          <HeartIcon /> {likeCount} <span className="sr-only">{likeCount === 1 ? "like" : "likes"}</span>
-        </span>
+        {likeCount > 0 && (
+          <span className={tallyStyle}>
+            <HeartIcon /> {likeCount} <span className="sr-only">{likeCount === 1 ? "like" : "likes"}</span>
+          </span>
+        )}
         {replyCount > 0 && (
           <span className={tallyStyle}>
             <CommentIcon /> {replyCount} <span className="sr-only">{replyCount === 1 ? "reply" : "replies"}</span>
@@ -82,7 +86,8 @@ function SaidOn({ comment }: { comment: ProfileComment }) {
 
 const tallyStyle = "flex items-center gap-1 [&_svg]:size-4 [&_svg]:stroke-[2.3]";
 
-/** Its title, or whose and what it is: "Isla's note". */
-function nameOf({ kind, body, author }: SharedSpark): string {
-  return splitSpark(kind, body).title ?? `${firstName(author.displayName)}’s ${kindInfo(kind).label.toLowerCase()}`;
+/** Its title, or whose and what it is: "Isla's note", "your note". */
+function nameOf({ kind, body, author }: SharedSpark, viewerId: number | undefined): string {
+  const whose = author.id === viewerId ? "your" : `${firstName(author.displayName)}’s`;
+  return splitSpark(kind, body).title ?? `${whose} ${kindInfo(kind).label.toLowerCase()}`;
 }

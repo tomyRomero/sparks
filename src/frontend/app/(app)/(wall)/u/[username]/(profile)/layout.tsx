@@ -33,7 +33,7 @@ export default async function WallLayout({ params, children }: LayoutProps<"/u/[
         {as === "self" && <WallMenu />}
       </WallBar>
       <WallHead profile={profile} viewer={as} presence={presence?.[0]} />
-      <WallTabs profile={profile} />
+      <WallTabs username={profile.username} />
       {children}
     </Wall>
   );

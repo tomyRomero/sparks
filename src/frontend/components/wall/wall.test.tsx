@@ -92,14 +92,8 @@ describe("the head of a wall", () => {
   });
 });
 
-it("a tab counts what it holds, and says nothing of none", () => {
-  show(<WallTabs profile={sampleProfile({ pictureCount: 0, commentCount: 3 })} />);
-  expect(screen.getAllByRole("link").map((tab) => tab.textContent)).toEqual([
-    "Sparks",
-    "Pictures",
-    "Comments3",
-    "Likes",
-  ]);
+it("marks the tab that's open", () => {
+  show(<WallTabs username="theo_lark" />);
   expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Sparks");
 });
 
@@ -161,6 +155,7 @@ it("each comment stands under the spark it's on", () => {
   const items: ProfileComment[] = [
     { ...sampleComment({ id: 40, replyCount: 2 }), post },
     { ...sampleComment({ id: 41, parentCommentId: 12 }), post: samplePost({ author: mira }) },
+    { ...sampleComment({ id: 42, likeCount: 1 }), post: samplePost({ author: sampleViewer }) },
   ];
   show(
     <WallComments
@@ -170,11 +165,13 @@ it("each comment stands under the spark it's on", () => {
       empty={null}
     />,
   );
-  const [first, second] = screen.getAllByRole("listitem");
+  const [first, second, third] = screen.getAllByRole("listitem");
   expect(first.textContent).toContain("On The Last Signal");
   expect(first.textContent).toContain("2 replies");
   expect(second.textContent).toContain("Answered a comment on Mira’s note");
-  expect(second.textContent).not.toContain("replies");
+  expect(second.textContent).not.toMatch(/likes|replies/);
+  expect(third.textContent).toContain("On your note");
+  expect(third.textContent).toContain("1 like");
   expect(second.querySelector('a[href="/c/41"]')?.textContent).toBe("Mine only keeps receipts.");
 });
 

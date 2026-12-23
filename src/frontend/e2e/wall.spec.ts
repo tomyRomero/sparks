@@ -16,7 +16,7 @@ test("on a phone a scrolled wall says whose it is, above its tabs", async ({ pag
     page.getByRole("button", { name: "Back" }),
     page.getByRole("link", { name: "Sparks", exact: true }),
   );
-  await expectAbove(page.getByRole("button", { name: "More" }), page.getByRole("link", { name: "Likes" }));
+  await expectAbove(page.getByRole("button", { name: "More" }), page.getByRole("link", { name: "Liked" }));
 });
 
 test("a haiku keeps its three lines at every width", async ({ page }) => {
@@ -39,4 +39,9 @@ test("a haiku keeps its three lines at every width", async ({ page }) => {
     expect(wraps.lines, `${width}`).toBe(1);
     expect(wraps.over, `${width}`).toBeLessThanOrEqual(0);
   }
+});
+
+test("a wall nobody has says so", async ({ page }) => {
+  await page.goto("/u/nobody_by_this_name");
+  await expect(page.getByRole("heading", { name: "Nothing here." })).toBeVisible();
 });
