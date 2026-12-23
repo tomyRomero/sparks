@@ -3,7 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useSelectedLayoutSegments } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { NothingHere } from "@/components/shell/nothing-here";
 import { useDiscard } from "@/components/ui/discard";
 import { BackIcon, CloseIcon } from "@/components/ui/icons";
@@ -14,10 +14,11 @@ import { ApiError } from "@/lib/api/problem";
 import type { Post } from "@/lib/api/types";
 import { grow } from "@/lib/grow";
 import { kindInfo } from "@/lib/kinds";
-import { BeneathProvider } from "@/lib/page-address";
+import { BeneathProvider, openOver } from "@/lib/page-address";
 import { queryKeys } from "@/lib/queries/keys";
 import { hasUnsent } from "@/lib/show-error";
 import { useReturnFocus } from "@/lib/use-return-focus";
+import { useTitle } from "@/lib/use-title";
 import { cn } from "@/lib/utils";
 import { OpenSpark, openSparkFrame } from "./open-spark";
 import { OpenSparkSkeleton } from "./post-skeletons";
@@ -61,8 +62,7 @@ export function SparkWindowProvider({ children }: { children: React.ReactNode })
           // Pressed twice.
           if (sparkAt(window.location.pathname) === post.id) return;
           setOpened({ id: post.id, ...options });
-          const beneath = window.location.pathname + window.location.search;
-          window.history.pushState({ beneath }, "", address);
+          openOver(address);
         },
         thingOf(post.id, document),
         () => thingOf(post.id, frame.current),
@@ -85,9 +85,7 @@ export function SparkWindowProvider({ children }: { children: React.ReactNode })
 
   return (
     <OpenSparkContext value={open}>
-      <BeneathProvider value={addressed === null ? null : (window.history.state?.beneath ?? "/")}>
-        {children}
-      </BeneathProvider>
+      <BeneathProvider covered={addressed !== null}>{children}</BeneathProvider>
       <SparkWindow opened={opened} onClose={close} frame={frame} />
     </OpenSparkContext>
   );
@@ -195,15 +193,3 @@ function WayOut({ name, icon: Icon, className }: { name: string; icon: typeof Ba
 
 const within = (event: Event, selector: string) =>
   event.target instanceof Element && event.target.closest(selector) !== null;
-
-/** Names the tab while something is open over the page. */
-function useTitle(title: string | null | undefined) {
-  useEffect(() => {
-    if (!title) return;
-    const before = document.title;
-    document.title = `${title} · Sparks`;
-    return () => {
-      document.title = before;
-    };
-  }, [title]);
-}

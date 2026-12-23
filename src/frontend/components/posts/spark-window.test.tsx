@@ -1,63 +1,28 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ViewerProvider } from "@/lib/auth/viewer-provider";
 import { usePageAddress } from "@/lib/page-address";
+import { startAt } from "@/lib/testing/next-page";
 import { samplePost, sampleViewer } from "@/lib/testing/samples";
 import { stubApi } from "@/lib/testing/stub-api";
 import { stubBrowser } from "@/lib/testing/stub-browser";
 import { FeedPost } from "./feed-post";
 import { SparkWindowProvider } from "./spark-window";
 
-/** Next's hooks follow the address bar, whoever changed it; the layout is whichever page really loaded. */
-const next = vi.hoisted(() => ({ layout: "(main)" }));
-const moved = "test:moved";
-const subscribe = (tell: () => void) => {
-  window.addEventListener(moved, tell);
-  window.addEventListener("popstate", tell);
-  return () => {
-    window.removeEventListener(moved, tell);
-    window.removeEventListener("popstate", tell);
-  };
-};
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
-  usePathname: () => useSyncExternalStore(subscribe, () => window.location.pathname),
-  useSearchParams: () => new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search)),
-  useSelectedLayoutSegments: () => [next.layout],
-}));
-// The real one navigates only inside Next's own router.
-vi.mock("next/link", () => ({
-  default: ({ onNavigate, prefetch, children, ...props }: React.ComponentProps<typeof Link>) => (
-    <a
-      {...props}
-      href={String(props.href)}
-      data-prefetch={prefetch}
-      onClick={(event) => onNavigate?.({ preventDefault: () => event.preventDefault() })}
-    >
-      {children}
-    </a>
-  ),
-}));
-const pushState = window.history.pushState.bind(window.history);
+vi.mock("next/navigation", () => import("@/lib/testing/next-page"));
+vi.mock("next/link", () => import("@/lib/testing/next-page"));
 
 const post = samplePost({ likedByMe: true, commentCount: 0 });
 
 beforeEach(() => {
   stubBrowser();
-  next.layout = "(main)";
-  window.history.replaceState(null, "", "/?sort=top");
-  window.history.pushState = (...entry) => {
-    pushState(...entry);
-    window.dispatchEvent(new Event(moved));
-  };
+  startAt("/?sort=top");
 });
 afterEach(() => {
   cleanup();
-  window.history.pushState = pushState;
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -133,8 +98,7 @@ describe("a spark opened from a list", () => {
 
   it("leaves a spark's own page alone", () => {
     stubApi({});
-    next.layout = "(spark)";
-    window.history.replaceState(null, "", "/p/7");
+    startAt("/p/7", "(spark)");
     show();
     expect(window_()).toBeNull();
   });
