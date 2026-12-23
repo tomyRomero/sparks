@@ -1,3 +1,4 @@
+import { OfflineStrip } from "@/components/shell/offline-strip";
 import { PageHeader } from "@/components/shell/page-header";
 import { cn } from "@/lib/utils";
 import { openSparkFrame } from "./open-spark";
@@ -15,6 +16,7 @@ export function SparkFrame({ plain = false, children }: SparkFrameProps) {
       <div className="max-wide:hidden">
         <PageHeader title="Spark" back="/" />
       </div>
+      <OfflineStrip className="wide:hidden" />
       <div
         style={{ "--tall": "min(790px, 100dvh - 142px)" } as React.CSSProperties}
         className={cn(

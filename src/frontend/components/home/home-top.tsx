@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { activityItem } from "@/components/shell/nav-items";
 import { NavIcon } from "@/components/shell/nav-link";
+import { OfflineStrip } from "@/components/shell/offline-strip";
 import { PageTop } from "@/components/ui/page-top";
 import { signInHref } from "@/lib/auth/return-path";
 import { useViewer } from "@/lib/auth/viewer-provider";
@@ -35,6 +36,7 @@ export function HomeTop() {
           )}
         </div>
       </header>
+      <OfflineStrip />
     </>
   );
 }

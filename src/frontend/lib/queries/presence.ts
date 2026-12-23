@@ -50,6 +50,13 @@ export function useMembersAround(enabled: boolean) {
   });
 }
 
+/** Offline, nobody can be said to be around. What's cached is asked for again once there's a network. */
+export function forgetWhosOnline(queryClient: QueryClient) {
+  const away = <T extends { online: boolean }>(list?: T[]) => list?.map((item) => ({ ...item, online: false }));
+  queryClient.setQueriesData<Presence[]>({ queryKey: queryKeys.presenceLists }, away);
+  queryClient.setQueryData<MemberPresence[]>(queryKeys.presenceAround, away);
+}
+
 /** Patches cached presence, and refetches "who's around" since a newcomer won't be in it. */
 export function applyPresence(queryClient: QueryClient, presence: Presence) {
   queryClient.setQueriesData<Presence[]>({ queryKey: queryKeys.presenceLists }, (list) =>

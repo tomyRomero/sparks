@@ -29,7 +29,7 @@ import type {
 } from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";
 import { addCachedMessage, markCachedMessagesRead, messagePreview } from "@/lib/queries/messages";
-import { applyPresence } from "@/lib/queries/presence";
+import { applyPresence, forgetWhosOnline } from "@/lib/queries/presence";
 import { refreshPost } from "@/lib/queries/refresh-post";
 import { applyPostChange } from "@/lib/queries/talk";
 import { excerpt } from "@/lib/text";
@@ -261,6 +261,17 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
       void hub?.stop();
     };
   }, [queryClient, send, status, viewerId, watched]);
+
+  useEffect(() => {
+    const forget = () => forgetWhosOnline(queryClient);
+    const askAgain = () => void queryClient.invalidateQueries({ queryKey: queryKeys.presence });
+    window.addEventListener("offline", forget);
+    window.addEventListener("online", askAgain);
+    return () => {
+      window.removeEventListener("offline", forget);
+      window.removeEventListener("online", askAgain);
+    };
+  }, [queryClient]);
 
   const on = useCallback(<E extends LiveEvent>(event: E, handler: Handler<E>) => {
     const listeners = handlers.current.get(event) ?? new Set<AnyHandler>();

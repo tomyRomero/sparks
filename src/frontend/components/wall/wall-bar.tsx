@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BackButton } from "@/components/shell/back-button";
+import { OfflineStrip } from "@/components/shell/offline-strip";
 import { Avatar } from "@/components/ui/avatar";
 import { PageTop } from "@/components/ui/page-top";
 import type { UserSummary } from "@/lib/api/types";
@@ -23,6 +24,7 @@ export function WallBar({ back, children }: WallBarProps) {
         <BackButton fallback={back} className={wallButtonStyle} />
         {children}
       </header>
+      <OfflineStrip className="*:mt-2 md:mx-12" />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { PageTop } from "@/components/ui/page-top";
 import { cn } from "@/lib/utils";
+import { OfflineStrip } from "./offline-strip";
 import { WhosAround } from "./whos-around";
 
 type PageBandProps = {
@@ -14,6 +15,7 @@ export function PageBand({ className, headClassName, children }: PageBandProps) 
   return (
     <>
       <PageTop />
+      <OfflineStrip className="max-wide:hidden" />
       {/* As wide as the page, whatever width the page keeps its own content to. */}
       <div
         className={cn(
@@ -31,6 +33,7 @@ export function PageBand({ className, headClassName, children }: PageBandProps) 
         </header>
         <WhosAround />
       </div>
+      <OfflineStrip className="wide:hidden" />
     </>
   );
 }
