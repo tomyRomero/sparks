@@ -26,7 +26,7 @@ export function ThemeSwitch({ withLabels = false, className }: { withLabels?: bo
           className={cn(
             "inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-muted transition-colors hover:text-ink",
             "has-checked:bg-surface has-checked:text-ink has-checked:shadow-[0_1px_3px_var(--shadow-far)]",
-            "has-focus-visible:ring-focus has-focus-visible:ring-2",
+            "has-focus-visible:ring-2 has-focus-visible:ring-focus",
             withLabels ? "flex-1 px-3 text-sm font-medium" : "w-9",
           )}
         >

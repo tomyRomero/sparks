@@ -70,6 +70,7 @@
   --color-success: var(--success);
   --color-warn: var(--warn);
   --color-online: var(--online);
+  --color-focus: var(--focus);
   --color-mark: var(--mark);
   --color-screen: var(--screen);
   --color-screen-ink: var(--screen-ink);
