@@ -46,5 +46,5 @@ jobs:
           cache: true
           cache-dependency-path: src/backend/**/*.csproj
 
-      # Restore looks the packages up; the flag turns what it finds into errors.
-      - run: dotnet restore sparks.slnx -warnaserror
+      # Restore looks the packages up. Directory.Build.props lets an advisory pass as a warning; here none does.
+      - run: dotnet restore sparks.slnx -p:WarningsNotAsErrors=
