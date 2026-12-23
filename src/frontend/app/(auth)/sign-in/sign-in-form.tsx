@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, fieldDescription } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
@@ -14,6 +14,7 @@ import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/problem";
 import { stopIfInvalid, useField } from "@/lib/forms";
 import { limits } from "@/lib/limits";
+import { clearSessionEnded } from "@/lib/show-error";
 import { requiredProblem } from "@/lib/validation";
 
 type State = { error?: string; signedIn?: boolean };
@@ -26,6 +27,8 @@ export function SignInForm({ returnTo, passwordReset }: { returnTo: string; pass
   const queryClient = useQueryClient();
   const identifier = useField("", needsIdentifier);
   const password = useField("", needsPassword);
+  // They've come to do what the message asks.
+  useEffect(clearSessionEnded, []);
   const [state, signIn, pending] = useActionState<State, FormData>(async (_, form) => {
     try {
       await api("/auth/login", {

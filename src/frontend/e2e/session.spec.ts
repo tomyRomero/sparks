@@ -1,19 +1,33 @@
+import type { Page } from "@playwright/test";
 import { expect, newAccount, shareSpark, signUp, test } from "./support";
 
 const signedOut = "You've been signed out";
 
-test("a member whose session ended is told once, with the way back in", async ({ page }) => {
+/** A member on their own spark whose session is gone, and who only finds out by liking it. */
+async function likeTooLate(page: Page) {
   await signUp(page);
   const spark = await shareSpark(page, "A spark to like too late.");
-  await page.goto(`/p/${spark}?from=feed`);
+  // Settled first, so nothing in the background finds out before the like does.
+  await page.goto(`/p/${spark}?from=feed`, { waitUntil: "networkidle" });
   await page.context().clearCookies();
-
   await page.getByRole("button", { name: /^Like/ }).click();
   await expect(page.getByText(signedOut)).toHaveCount(1);
+  return `/p/${spark}?from=feed`;
+}
+
+test("a member whose session ended is told once, with the way back in", async ({ page }) => {
+  const from = await likeTooLate(page);
   await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(`/p/${spark}?from=feed`)}`);
+  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(from)}`);
+});
+
+test("the sign-in page doesn't tell them again", async ({ page }) => {
+  await likeTooLate(page);
+  await page.getByRole("link", { name: "Sign in" }).first().click();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByText(signedOut)).toHaveCount(0);
 });
 
 test("an unsent comment stays when the session has ended", async ({ page }) => {
