@@ -3,7 +3,7 @@ import { CheckIcon, WarningIcon } from "./icons";
 export function FormMessage({ tone, children }: { tone: "error" | "success"; children: React.ReactNode }) {
   const failed = tone === "error";
   return (
-    <p role={failed ? "alert" : "status"} className="flex items-start gap-2.5 text-base text-pretty">
+    <p role={failed ? "alert" : "status"} className="flex items-start gap-2.5 text-base text-balance">
       {failed ? (
         <WarningIcon className="mt-px size-[22px] text-like" />
       ) : (

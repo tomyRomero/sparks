@@ -14,8 +14,8 @@ type EmptyProps = {
 /** Nothing here: nothing yet, nothing found, or nothing at this address. */
 export function Empty({ line, hint, action, as: Line = "p", className }: EmptyProps) {
   return (
-    <div className={cn("px-gutter pt-8.5 md:px-0 wide:pt-6.5", className)}>
-      <Line className="max-w-162 text-note text-pretty">{line}</Line>
+    <div className={cn("px-gutter pt-8.5 md:px-0 wide:pt-16", className)}>
+      <Line className="max-w-162 text-note text-balance">{line}</Line>
       {hint && <p className="mt-2 max-w-162 text-body text-balance text-soft">{hint}</p>}
       {action && <div className="mt-5 wide:*:h-13.5 wide:*:px-7.5">{action}</div>}
     </div>

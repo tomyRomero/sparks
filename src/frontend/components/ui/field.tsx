@@ -47,7 +47,7 @@ export function FieldMessage({ tone, children, ...props }: FieldMessageProps) {
   return (
     <p
       className={cn(
-        "flex items-start gap-1.75 text-label text-pretty",
+        "flex items-start gap-1.75 text-label text-balance",
         tone === "error" ? "text-like" : !tone && "text-soft",
       )}
       {...props}

@@ -22,7 +22,7 @@ export function AuthPage({ title, line, replaced = false, children }: AuthPagePr
       >
         {title}
       </h1>
-      {line && <p className="-mt-3.5 text-lead/[1.46] text-pretty wrap-anywhere text-soft">{line}</p>}
+      {line && <p className="-mt-3.5 text-lead/[1.46] text-balance wrap-anywhere text-soft">{line}</p>}
       {children}
     </div>
   );
