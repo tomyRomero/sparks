@@ -64,3 +64,15 @@ test("a crafted sign-in link can't send the member to another site", async ({ pa
   await expect(page).toHaveURL("/");
   expect(elsewhere).toEqual([]);
 });
+
+test("what's wrong with a form goes under its title, which stays where it was", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/sign-up");
+  const title = page.getByRole("heading", { name: "Create an account" });
+  const before = await title.boundingBox();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  expect(await title.boundingBox()).toEqual(before);
+  await page.goto("/sign-in?reset=1");
+  expect((await page.getByRole("heading", { name: "Sign in" }).boundingBox())!.y).toBe(before!.y);
+});

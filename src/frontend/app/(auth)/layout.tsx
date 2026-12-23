@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <Logo />
           </Link>
         </header>
-        <main className="mx-auto mt-7 w-full max-w-100 md:mt-18 wide:my-auto wide:pt-2 wide:pb-11">{children}</main>
+        <main className="mx-auto mt-7 w-full max-w-100 md:mt-18 wide:mt-13 wide:pb-11">{children}</main>
       </div>
       <ShownSparks />
     </div>
