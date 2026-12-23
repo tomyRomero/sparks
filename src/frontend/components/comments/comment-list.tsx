@@ -1,11 +1,10 @@
 "use client";
 
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/problem";
 import type { Comment, CurrentUser, CursorPage } from "@/lib/api/types";
+import { usePagedList } from "@/lib/queries/use-paged-list";
 import { CommentItem } from "./comment-item";
 
 type CommentListProps = {
@@ -20,14 +19,7 @@ type CommentListProps = {
 };
 
 export function CommentList({ path, queryKey, initial, viewer, depth, empty }: CommentListProps) {
-  const queryClient = useQueryClient();
-  const query = useInfiniteQuery({
-    queryKey,
-    queryFn: ({ pageParam }) => api<CursorPage<Comment>>(pageParam ? `${path}?cursor=${pageParam}` : path),
-    initialPageParam: null as number | null,
-    getNextPageParam: (last) => last.nextCursor,
-    ...(initial && { initialData: { pages: [initial], pageParams: [null] } }),
-  });
+  const { query, items } = usePagedList<Comment>(path, queryKey, initial);
 
   // Before the first page arrives. A later failure (the next page) keeps what's shown.
   if (!query.data) {
@@ -47,13 +39,11 @@ export function CommentList({ path, queryKey, initial, viewer, depth, empty }: C
 
   // A comment just written can show at the top and again where it belongs.
   const seen = new Set<number>();
-  const comments = query.data.pages
-    .flatMap((page) => page.items)
-    .filter((comment) => {
-      if (seen.has(comment.id)) return false;
-      seen.add(comment.id);
-      return true;
-    });
+  const comments = items.filter((comment) => {
+    if (seen.has(comment.id)) return false;
+    seen.add(comment.id);
+    return true;
+  });
   if (comments.length === 0) {
     return empty ?? null;
   }
@@ -63,13 +53,7 @@ export function CommentList({ path, queryKey, initial, viewer, depth, empty }: C
       <ul>
         {comments.map((comment) => (
           <li key={comment.id}>
-            <CommentItem
-              comment={comment}
-              viewer={viewer}
-              depth={depth}
-              // A delete takes the replies beneath it too, so reload the list rather than guess.
-              onDeleted={() => queryClient.invalidateQueries({ queryKey })}
-            />
+            <CommentItem comment={comment} viewer={viewer} depth={depth} />
           </li>
         ))}
       </ul>

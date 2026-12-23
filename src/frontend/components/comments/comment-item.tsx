@@ -16,6 +16,7 @@ import { api } from "@/lib/api/client";
 import type { Comment, CurrentUser } from "@/lib/api/types";
 import { limits } from "@/lib/limits";
 import { updateCachedComment, updateCachedPost } from "@/lib/queries/cache";
+import { deleteComment } from "@/lib/queries/deletes";
 import { queryKeys } from "@/lib/queries/keys";
 import { showError } from "@/lib/show-error";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,8 @@ type CommentItemProps = {
   comment: Comment;
   viewer: CurrentUser | null;
   depth: number;
-  onDeleted: () => void;
+  /** After it's gone, for a page that was about it. */
+  onDeleted?: () => void;
   /** Open the replies straight away, for a comment shown on its own page. */
   startExpanded?: boolean;
 };
@@ -65,21 +67,13 @@ export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded =
 
   async function remove() {
     try {
-      await api(`/comments/${comment.id}`, { method: "DELETE" });
+      await deleteComment(queryClient, comment);
     } catch (error) {
       showError(error);
       return;
     }
-    if (comment.parentCommentId !== null) {
-      updateCachedComment(queryClient, comment.parentCommentId, (parent) => ({
-        ...parent,
-        replyCount: Math.max(0, parent.replyCount - 1),
-      }));
-    }
-    // The spark's count drops by the whole subtree, which only the server knows.
-    await queryClient.invalidateQueries({ queryKey: queryKeys.posts });
     toast.success("Comment deleted");
-    onDeleted();
+    onDeleted?.();
   }
 
   const profile = `/u/${comment.author.username}`;

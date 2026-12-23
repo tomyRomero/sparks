@@ -12,7 +12,8 @@ import { LocalTime } from "@/components/ui/local-time";
 import { api } from "@/lib/api/client";
 import type { CurrentUser, Post } from "@/lib/api/types";
 import { limits } from "@/lib/limits";
-import { forgetPostLists, updateCachedPost } from "@/lib/queries/cache";
+import { updateCachedPost } from "@/lib/queries/cache";
+import { deletePost } from "@/lib/queries/deletes";
 import { queryKeys } from "@/lib/queries/keys";
 import { useLike } from "@/lib/queries/likes";
 import { showError } from "@/lib/show-error";
@@ -48,12 +49,11 @@ export function PostDetail({ initial, viewer }: { initial: Post; viewer: Current
 
   async function remove() {
     try {
-      await api(`/posts/${post.id}`, { method: "DELETE" });
+      await deletePost(queryClient, post.id);
     } catch (error) {
       showError(error);
       return;
     }
-    forgetPostLists(queryClient);
     toast.success("Spark deleted");
     router.replace("/");
   }
