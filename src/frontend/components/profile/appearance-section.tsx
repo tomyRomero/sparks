@@ -12,7 +12,7 @@ export function AppearanceSection() {
         Appearance
       </h2>
       <p className="text-sm text-muted">System follows your device&apos;s light or dark setting.</p>
-      <ThemeSwitch withLabels className="w-full max-w-sm" />
+      <ThemeSwitch />
     </section>
   );
 }
