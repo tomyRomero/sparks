@@ -197,19 +197,21 @@
     background: var(--block);
   }
 
-  .open:has(.haiku) {
-    background: var(--strip);
-  }
-
   /* The whole photo on the dark, not the piece of it a feed has room for. */
-  .open :is(.photography, .regular, .haiku),
-  .open :is(.photography, .regular, .haiku) > * {
+  .open :is(.photography, .regular),
+  .open :is(.photography, .regular) > * {
     height: 100%;
     aspect-ratio: auto;
   }
 
   .open :is(.photography, .regular) img {
     object-fit: contain;
+  }
+
+  /* A sheet on its ground, no wider than leaves its four lines room. */
+  .open .haiku {
+    --width: min(100% - 96px, (var(--tall) - 96px) * 0.95);
+    height: calc(100% - 96px);
   }
 
   .open .haiku > * {

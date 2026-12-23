@@ -33,7 +33,7 @@
   --mark: #fbe8b1;
   /* An aphorism's block, a haiku's paper and the dark around a photo, which run on past the thing when it's open. */
   --block: #0060d4;
-  --strip: #fbfbf8;
+  --strip: light-dark(#fbfbf8, #e9e4da);
   --surround: #0b0d10;
 
   --shadow-thing:
