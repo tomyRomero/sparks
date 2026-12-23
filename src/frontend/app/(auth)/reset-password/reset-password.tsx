@@ -74,7 +74,7 @@ export function OldLink({ replaced }: { replaced?: boolean }) {
       line="Links work for an hour. Get a new one and open it from the email."
     >
       <Button asChild size="lg" className="mt-1 w-full wide:h-13.5">
-        <Link href="/forgot-password">Send a new link</Link>
+        <Link href="/forgot-password">Get a new link</Link>
       </Button>
       <OtherWay href="/sign-in">Back to sign in</OtherWay>
     </AuthPage>

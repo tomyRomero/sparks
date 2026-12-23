@@ -83,5 +83,5 @@ it("ticks the password rule once it's met, and offers a new link for an old one"
 
   press("Save password");
   expect(await screen.findByRole("heading", { name: "This link is too old" })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Send a new link" }).getAttribute("href")).toBe("/forgot-password");
+  expect(screen.getByRole("link", { name: "Get a new link" }).getAttribute("href")).toBe("/forgot-password");
 });

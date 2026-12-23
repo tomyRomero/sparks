@@ -122,7 +122,7 @@ export function ProfileForm({ profile: initial }: { profile: Profile }) {
           <Button type="submit" size="lg" disabled={pending || !(newName || newBio)} aria-busy={pending}>
             {pending ? "Saving…" : "Save"}
           </Button>
-          <span className="min-w-0 wrap-anywhere">@{profile.username} stays the same.</span>
+          <span className="min-w-0 wrap-anywhere">Your username stays @{profile.username}.</span>
         </div>
       </form>
       <UnsavedGuard

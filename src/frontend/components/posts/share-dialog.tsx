@@ -44,7 +44,7 @@ export function ShareDialog({ post, open, onOpenChange }: ShareDialogProps) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      showFailure("Couldn’t copy the link. Your browser may not allow it here.");
+      showFailure("Couldn’t copy the link.");
     }
   }
 
