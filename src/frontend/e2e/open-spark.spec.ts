@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, shareSpark, signUp, test } from "./support";
 
 const words = "A spark to open over the feed.";
@@ -15,6 +15,11 @@ async function openFromHome(page: Page, address = "/") {
   const spark = page.getByRole("dialog", { name });
   await expect(spark).toContainText(words);
   return { id, post, pressed, spark };
+}
+
+async function expectAbove(upper: Locator, lower: Locator) {
+  const [above, below] = await Promise.all([upper.boundingBox(), lower.boundingBox()]);
+  expect(above!.y + above!.height).toBeLessThan(below!.y);
 }
 
 test("a spark opens over the feed, which keeps its place", async ({ page }) => {
@@ -63,7 +68,7 @@ test("a comment half written isn't lost by closing the spark", async ({ page }) 
   await expect(post).toContainText("Half a thought");
 });
 
-test("a reply opens clear of the line pinned under it", async ({ page }) => {
+test("a reply and an edit open clear of the line pinned under them", async ({ page }) => {
   // A phone with its keyboard up.
   await page.setViewportSize({ width: 390, height: 360 });
   const { spark } = await openFromHome(page);
@@ -74,6 +79,9 @@ test("a reply opens clear of the line pinned under it", async ({ page }) => {
 
   const reply = spark.getByRole("textbox", { name: /^Reply to / });
   await expect(reply).toBeFocused();
-  const [above, below] = await Promise.all([reply.boundingBox(), pinned.boundingBox()]);
-  expect(above!.y + above!.height).toBeLessThan(below!.y);
+  await expectAbove(reply, pinned);
+
+  await reply.press("Escape");
+  await spark.getByRole("button", { name: "Edit" }).click();
+  await expectAbove(spark.getByRole("button", { name: "Save" }), pinned);
 });

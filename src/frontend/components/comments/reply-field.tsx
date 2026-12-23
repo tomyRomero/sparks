@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { useDiscard } from "@/components/ui/discard";
 import { SendIcon } from "@/components/ui/icons";
 import { useViewer } from "@/lib/auth/viewer-provider";
 import { limits } from "@/lib/limits";
 import { showError } from "@/lib/show-error";
-import { useReturnFocus } from "@/lib/use-return-focus";
+import { useOpenField } from "@/lib/use-open-field";
 import { cn } from "@/lib/utils";
 import { talkFace } from "./bubble";
 
@@ -31,12 +31,7 @@ export function ReplyField({ label, placeholder, onSend, onTyping, onClose, clas
   const field = useRef<HTMLInputElement>(null);
   const opened = onClose !== undefined;
   const { leave, question } = useDiscard(() => onClose?.());
-  const returnFocus = useReturnFocus(opened);
-  useEffect(() => {
-    if (!opened) return;
-    field.current?.focus();
-    return returnFocus;
-  }, [opened, returnFocus]);
+  useOpenField(field, opened);
   if (!viewer) return null;
 
   const words = text.trim();

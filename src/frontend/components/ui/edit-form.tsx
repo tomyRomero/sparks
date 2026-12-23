@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { errorMessage } from "@/lib/api/problem";
-import { useReturnFocus } from "@/lib/use-return-focus";
+import { useOpenField } from "@/lib/use-open-field";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { CharacterCount } from "./character-count";
@@ -28,13 +28,7 @@ export function EditForm({ label, words, maxLength, onSave, onCancel, className 
   const [error, setError] = useState<string>();
   const [saving, startSaving] = useTransition();
   const { leave, question } = useDiscard(onCancel);
-  const returnFocus = useReturnFocus(true);
-
-  useEffect(() => {
-    field.current?.focus();
-    field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
-    return returnFocus;
-  }, [returnFocus]);
+  useOpenField(field);
 
   const trimmed = text.trim();
   const changed = trimmed !== words.trim();
