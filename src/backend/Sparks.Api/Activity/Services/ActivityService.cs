@@ -16,8 +16,8 @@ namespace Sparks.Api.Activity.Services;
 /// </summary>
 public sealed class ActivityService(SparksDbContext db, TimeProvider time)
 {
-    /// <summary>How much of a post or comment an activity item quotes.</summary>
-    private const int ExcerptLength = 140;
+    /// <summary>How much of a post or comment an activity item quotes: more than two lines, so the page marks where it cuts.</summary>
+    private const int ExcerptLength = 280;
 
     /// <summary>The most recent likers or followers shown on a grouped item.</summary>
     private const int ActorsShown = 3;
