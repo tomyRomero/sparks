@@ -8,13 +8,14 @@ import { PlusIcon } from "@/components/ui/icons";
 import type { CurrentUser } from "@/lib/api/types";
 import { usePageAddress } from "@/lib/page-address";
 import { cn } from "@/lib/utils";
-import { homeItem, messagesItem, searchItem } from "./nav-items";
+import { homeItem, isYours, messagesItem, searchItem } from "./nav-items";
 import { NavIcon } from "./nav-link";
 
 /** A member's way around on a phone; Activity is the bell at the head of home. */
 export function BottomBar({ viewer }: { viewer: CurrentUser }) {
   const { pathname } = usePageAddress();
   const wall = `/u/${viewer.username}`;
+  const yours = isYours(wall, pathname);
   // A conversation and a new spark keep the foot of the screen for writing.
   if (/^\/(create$|messages\/[^/]+)/.test(pathname)) return null;
   return (
@@ -34,14 +35,14 @@ export function BottomBar({ viewer }: { viewer: CurrentUser }) {
       <Link
         href={wall}
         aria-label="Your wall"
-        aria-current={pathname === wall ? "page" : undefined}
+        aria-current={pathname === wall ? "page" : yours || undefined}
         className="grid size-control place-items-center rounded-full"
       >
         <Avatar
           name={viewer.displayName}
           src={viewer.avatarUrl}
           size={32}
-          className={cn(pathname === wall && "shadow-[0_0_0_2.5px_var(--wall),0_0_0_4.5px_var(--ink)]")}
+          className={cn(yours && "shadow-[0_0_0_2.5px_var(--wall),0_0_0_4.5px_var(--ink)]")}
         />
       </Link>
     </nav>

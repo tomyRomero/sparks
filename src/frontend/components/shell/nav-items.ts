@@ -29,6 +29,11 @@ export const messagesItem: NavItem = {
   badge: "messages",
 };
 
+/** Whether a member's own place is the current one: their wall, or the settings behind it. */
+export function isYours(wall: string, pathname: string) {
+  return pathname === wall || isActive("/settings", pathname);
+}
+
 /** Whether a nav item is the current page (Home only on exactly "/"). */
 export function isActive(href: string, pathname: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);

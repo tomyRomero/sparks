@@ -11,7 +11,7 @@ import { signInHref } from "@/lib/auth/return-path";
 import { useHere } from "@/lib/auth/use-here";
 import { usePageAddress } from "@/lib/page-address";
 import { cn } from "@/lib/utils";
-import { activityItem, homeItem, messagesItem, searchItem } from "./nav-items";
+import { activityItem, homeItem, isYours, messagesItem, searchItem } from "./nav-items";
 import { NavRow } from "./nav-link";
 
 /** The way around on a computer. Narrower windows have the bottom bar and a head on each page instead. */
@@ -20,6 +20,7 @@ export function SideMenu({ viewer }: { viewer: CurrentUser | null }) {
   const here = useHere();
   const items = viewer ? [homeItem, searchItem, activityItem, messagesItem] : [homeItem, searchItem];
   const wall = viewer && `/u/${viewer.username}`;
+  const yours = wall !== null && isYours(wall, pathname);
 
   return (
     <nav aria-label="Main" className="sticky top-0 hidden h-dvh flex-col items-start pt-6.5 pb-6 wide:flex">
@@ -52,10 +53,10 @@ export function SideMenu({ viewer }: { viewer: CurrentUser | null }) {
       {viewer && wall && (
         <Link
           href={wall}
-          aria-current={pathname === wall ? "page" : undefined}
+          aria-current={pathname === wall ? "page" : yours || undefined}
           className={cn(
             "mt-auto flex h-15 max-w-full items-center gap-3 rounded-full pr-4.5 pl-3 text-left hover:bg-say",
-            pathname === wall && "bg-say",
+            yours && "bg-say",
           )}
         >
           <Avatar name={viewer.displayName} src={viewer.avatarUrl} size={42} />
