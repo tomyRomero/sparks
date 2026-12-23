@@ -3,11 +3,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { FindField } from "@/components/ui/find-field";
-import { EditIcon } from "@/components/ui/icons";
+import { BoltIcon, EditIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Conversation, OpaquePage } from "@/lib/api/types";
 import { usePresence } from "@/lib/queries/presence";
 import { queryKeys } from "@/lib/queries/keys";
+import { firstName } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { ChatHead } from "./chat-head";
 import { chatRoomStyle, chatWordsStyle } from "./chat-styles";
@@ -83,8 +84,12 @@ export function ChatSkeleton() {
         ))}
       </div>
       <div className="flex shrink-0 gap-2 px-gutter pt-2.25 pb-5 shadow-[0_-1px_0_var(--line)] md:px-0 wide:px-6 wide:pt-3.5">
-        <span className="size-touch rounded-full bg-say" />
-        <span className="h-touch flex-1 rounded-full field-line" />
+        <span className="grid size-touch place-items-center rounded-full bg-say">
+          <BoltIcon className="size-5.5" />
+        </span>
+        <span className="flex h-touch flex-1 items-center rounded-full pl-4 text-soft field-line">
+          {other && `Message ${firstName(other.displayName)}`}
+        </span>
       </div>
     </div>
   );

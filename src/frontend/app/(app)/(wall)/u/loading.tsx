@@ -1,7 +1,6 @@
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { Wall } from "@/components/wall/wall";
-import { WallBar } from "@/components/wall/wall-bar";
-import { HungSkeleton, WallHeadSkeleton } from "@/components/wall/wall-skeletons";
+import { WallOnItsWay } from "@/components/wall/wall-on-its-way";
 
 /**
  * Sits above [username] because a loading file can't cover its own
@@ -11,9 +10,7 @@ export default function WallLoading() {
   return (
     <Wall>
       <PageSkeleton label="Loading the wall">
-        <WallBar back="/" />
-        <WallHeadSkeleton />
-        <HungSkeleton />
+        <WallOnItsWay />
       </PageSkeleton>
     </Wall>
   );

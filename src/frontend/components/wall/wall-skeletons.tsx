@@ -1,41 +1,54 @@
 import { PersonRows } from "@/components/profile/person-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { tabRowStyle } from "@/components/ui/tab-nav";
+import type { UserSummary } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { closeStyle, hungStyle, peopleStyle, saidStyle, wallHeadStyle, wallWordsStyle } from "./wall-styles";
+import { EditWall, WallFace } from "./wall-head";
+import {
+  closeStyle,
+  hungStyle,
+  peopleStyle,
+  saidStyle,
+  wallHeadStyle,
+  wallNameStyle,
+  wallWordsStyle,
+} from "./wall-styles";
 
 /** What's on its way, in the paper everything on a wall is made of. */
 function Shape({ className }: { className: string }) {
   return <Skeleton className={cn("max-w-full bg-say/75", className)} />;
 }
 
-/** The head and its tabs, each row as tall as the one it stands for, so what hangs below doesn't move. */
-export function WallHeadSkeleton() {
+type WallHeadSkeletonProps = {
+  /** Whose wall it is, where that's known. */
+  member: UserSummary | undefined;
+};
+
+/** The head, each row as tall as the one it stands for, so what hangs below doesn't move. */
+export function WallHeadSkeleton({ member }: WallHeadSkeletonProps) {
   return (
-    <div aria-hidden>
-      <div className={wallHeadStyle}>
-        <Shape className="size-24 rounded-full" />
-        <div className={wallWordsStyle}>
+    <div className={wallHeadStyle}>
+      {member ? <WallFace member={member} /> : <Shape className="size-24 rounded-full" />}
+      <div className={wallWordsStyle}>
+        {member ? (
+          <p className={wallNameStyle}>{member.displayName}</p>
+        ) : (
           <Shape className="mt-4 h-9.5 w-52.5 md:mt-0 md:h-12" />
-          <div className={cn(wallWordsStyle, "mt-2.25 h-12 content-around wide:h-6")}>
-            <Shape className="h-4 w-67.5" />
-            <Shape className="h-4 w-40 wide:hidden" />
-          </div>
-          <div className="mt-1.5 flex h-touch items-center gap-4.5 md:mt-1">
-            {["w-24", "w-22", "w-14"].map((width) => (
-              <Shape key={width} className={`h-4 ${width}`} />
-            ))}
-          </div>
-          <div className="flex h-5 items-center">
-            <Shape className="h-3.5 w-36" />
-          </div>
+        )}
+        <div className={cn(wallWordsStyle, "mt-2.25 h-12 content-around wide:h-6")}>
+          <Shape className="h-4 w-67.5" />
+          <Shape className="h-4 w-40 wide:hidden" />
         </div>
-        <Shape className="mt-4.5 h-control w-31 rounded-full md:mt-0" />
+        <div className="mt-1.5 flex h-touch items-center gap-4.5 md:mt-1">
+          {["w-24", "w-22", "w-14"].map((width) => (
+            <Shape key={width} className={`h-4 ${width}`} />
+          ))}
+        </div>
+        <div className="flex h-5 items-center">
+          <Shape className="h-3.5 w-36" />
+        </div>
       </div>
-      <div className={cn(tabRowStyle, "mt-5.5 md:mt-7.5 md:px-12")}>
-        {["w-14", "w-18", "w-24", "w-10"].map((width) => (
-          <Shape key={width} className={`h-4 ${width}`} />
-        ))}
+      <div className="mt-4.5 *:min-w-31 md:mt-0">
+        {member ? <EditWall /> : <Shape className="h-control rounded-full" />}
       </div>
     </div>
   );

@@ -30,12 +30,17 @@ export function FeedPostSkeleton() {
       </div>
       <div className="mt-3 flex">
         <Skeleton className="h-85.5 flex-1 rounded-ground @feed:h-120 @feed:rounded-r-none" />
-        <div className="hidden w-side rounded-r-ground bg-room px-4 pt-4.5 @feed:block">
-          <Skeleton className="h-11 w-56 rounded-bubble bg-said" />
-          <Skeleton className="mt-2 h-11 w-42 rounded-bubble bg-said" />
+        <div className="hidden w-side flex-col rounded-r-ground bg-say/55 px-4 pt-2 pb-4 @feed:flex">
+          <Skeleton className="my-3.25 h-3.5 w-24 bg-said" />
+          <Skeleton className="mt-2 ml-11.5 h-15.75 w-52 rounded-bubble bg-said" />
+          <Skeleton className="mt-2 ml-11.5 h-20.25 w-62 rounded-bubble bg-said" />
+          <Skeleton className="mt-auto ml-11.5 h-touch rounded-full bg-said" />
         </div>
       </div>
-      <Skeleton className="mt-3.5 h-12 w-7/10 rounded-bubble @feed:hidden" />
+      <div className="mt-15 grid gap-1.75 @feed:mr-side">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-4/5" />
+      </div>
     </div>
   );
 }

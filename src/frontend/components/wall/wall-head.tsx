@@ -5,14 +5,14 @@ import { FollowPill } from "@/components/posts/follow";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { LocalTime } from "@/components/ui/local-time";
-import type { Presence, Profile } from "@/lib/api/types";
+import type { Presence, Profile, UserSummary } from "@/lib/api/types";
 import { useProfile } from "@/lib/queries/follows";
 import { usePresence } from "@/lib/queries/presence";
 import { shortCount } from "@/lib/text";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 import { MessageButton } from "./message-button";
-import { wallHeadStyle, wallWordsStyle } from "./wall-styles";
+import { wallHeadStyle, wallNameStyle, wallWordsStyle } from "./wall-styles";
 
 type WallHeadProps = {
   profile: Profile;
@@ -28,11 +28,9 @@ export function WallHead({ profile: initial, viewer, presence: first }: WallHead
   const presence = (useHydrated() && live) || first;
   return (
     <section aria-label="Profile" className={wallHeadStyle}>
-      <Face profile={profile} online={presence?.online ?? false} />
+      <WallFace member={profile} online={presence?.online} />
       <div className={wallWordsStyle}>
-        <h1 className="mt-4 text-[36px]/[1.05] font-heavy tracking-[-0.032em] text-balance wrap-anywhere md:mt-0 md:text-[46px]/[1.05]">
-          {profile.displayName}
-        </h1>
+        <h1 className={wallNameStyle}>{profile.displayName}</h1>
         <Bio profile={profile} own={viewer === "self"} />
         <Counts profile={profile} />
         <p className="text-[14.5px]/[1.4] text-balance text-soft *:inline-block">
@@ -53,9 +51,7 @@ export function WallHead({ profile: initial, viewer, presence: first }: WallHead
       </div>
       <div className="mt-4.5 flex gap-2.5 *:min-w-31 md:mt-0">
         {viewer === "self" ? (
-          <Button asChild variant="secondary">
-            <Link href="/settings/profile">Edit wall</Link>
-          </Button>
+          <EditWall />
         ) : (
           // Guests see both; they take them to sign in.
           <>
@@ -68,6 +64,14 @@ export function WallHead({ profile: initial, viewer, presence: first }: WallHead
   );
 }
 
+export function EditWall() {
+  return (
+    <Button asChild variant="secondary">
+      <Link href="/settings/profile">Edit wall</Link>
+    </Button>
+  );
+}
+
 /** Kept whole, so a line never breaks inside it. */
 function Sentence({ children }: { children: React.ReactNode }) {
   return (
@@ -77,12 +81,12 @@ function Sentence({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Face({ profile, online }: { profile: Profile; online: boolean }) {
+export function WallFace({ member, online = false }: { member: UserSummary; online?: boolean }) {
   return (
     <span className="relative">
       <Avatar
-        name={profile.displayName}
-        src={profile.avatarUrl}
+        name={member.displayName}
+        src={member.avatarUrl}
         size={96}
         className="block shadow-[0_0_0_5px_var(--frame),var(--shadow-thing)] dark:shadow-[0_0_0_4px_var(--frame),var(--shadow-thing)]"
       />

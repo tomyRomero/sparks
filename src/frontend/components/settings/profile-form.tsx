@@ -147,8 +147,11 @@ export function ProfileFormSkeleton() {
   return (
     <div aria-hidden className={settingsSectionStyle}>
       <div className="flex items-center gap-4 wide:grid wide:content-start">
-        <Skeleton className="size-24 rounded-full wide:size-40" />
-        <Skeleton className="h-control w-39 rounded-full" />
+        <Skeleton className="size-24 shrink-0 rounded-full wide:size-40" />
+        <div className="flex flex-wrap items-center">
+          <Skeleton className="h-control w-39 rounded-full" />
+          <Skeleton className="mx-5 my-3.75 h-4 w-15" />
+        </div>
       </div>
       <div className={settingsColumnStyle}>
         <div className="grid gap-2">
