@@ -4,8 +4,9 @@ import { MessageCircle, Send } from "lucide-react";
 import { useState } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 import type { Post } from "@/lib/api/types";
+import type { LikeControl } from "@/lib/queries/likes";
 import { cn } from "@/lib/utils";
-import { LikeButton, type LikeControl, LikeToggle } from "./like-button";
+import { LikeButton, LikeToggle } from "./like-button";
 import { ShareDialog } from "./share-dialog";
 
 const actionStyle =

@@ -20,10 +20,11 @@ export const queryKeys = {
   profileComments: (username: string) => ["comments", "profile", username] as const,
 
   members: (q: string) => ["members", q] as const,
-  /** Everything under "people" lists members with a follow button. */
+  /** Everything under "people" shows members with a follow button. */
   people: ["people"] as const,
   followList: (username: string, list: "followers" | "following") => ["people", list, username] as const,
   suggestions: ["people", "suggestions"] as const,
+  profile: (username: string) => ["people", "profile", username] as const,
   searchCounts: (q: string) => ["search-counts", q] as const,
   /** A quick lookup for pickers (one page, not a paged list). */
   memberLookup: (q: string) => ["member-lookup", q] as const,

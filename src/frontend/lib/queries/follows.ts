@@ -1,0 +1,67 @@
+"use client";
+
+import { type Query, type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/api/client";
+import type { FollowState, Profile } from "@/lib/api/types";
+import { signInHref } from "@/lib/auth/return-path";
+import { here } from "@/lib/auth/use-here";
+import { updateCachedPerson } from "./cache";
+import { queryKeys } from "./keys";
+import { toggle } from "./toggle";
+
+/** A home feed showing only the people the viewer follows. */
+function isFollowingFeed(query: Query) {
+  const [, list, filter] = query.queryKey;
+  return list === "feed" && (filter as { following?: boolean } | undefined)?.following === true;
+}
+
+async function setFollowing(queryClient: QueryClient, username: string, on: boolean) {
+  await toggle<FollowState>({
+    key: `${username} follow`,
+    on,
+    send: (following) => api<FollowState>(`/users/${username}/follow`, { method: following ? "PUT" : "DELETE" }),
+    show: (following, answer) =>
+      updateCachedPerson(queryClient, username, (person) => ({
+        ...person,
+        followedByMe: following,
+        ...("followerCount" in person && {
+          followerCount:
+            answer?.followerCount ?? person.followerCount + Number(following) - Number(person.followedByMe),
+        }),
+      })),
+  });
+  // The Following feed now has more or less in it; one on screen refetches.
+  void queryClient.invalidateQueries({ queryKey: queryKeys.posts, predicate: isFollowingFeed });
+  // Lists of people are fetched afresh next time they're opened.
+  void queryClient.invalidateQueries({ queryKey: queryKeys.people, refetchType: "none" });
+}
+
+export type FollowControl = ReturnType<typeof useFollow>;
+
+/**
+ * Following a member, from what the cache says about them now. The follow is
+ * written back to the cache, so it shows in every list they're in and on
+ * their profile. Guests are sent to sign in and back.
+ */
+export function useFollow(username: string, following: boolean, signedIn: boolean) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  function press() {
+    if (signedIn) void setFollowing(queryClient, username, !following);
+    else router.push(signInHref(here()));
+  }
+
+  return { following, toggle: press };
+}
+
+/** A profile from the cache, which the server's copy starts, so a follow made anywhere shows on it. */
+export function useProfile(initial: Profile): Profile {
+  const { data } = useQuery({
+    queryKey: queryKeys.profile(initial.username),
+    queryFn: () => api<Profile>(`/users/${initial.username}`),
+    initialData: initial,
+  });
+  return data;
+}

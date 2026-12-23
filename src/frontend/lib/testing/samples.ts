@@ -1,0 +1,65 @@
+import type { Comment, Member, Post, Profile, UserSummary } from "@/lib/api/types";
+
+const createdAt = "2026-09-30T12:00:00Z";
+
+const mira: UserSummary = { id: 1, username: "mira_vale", displayName: "Mira Vale", avatarUrl: null };
+const theo: UserSummary = { id: 2, username: "theo_lark", displayName: "Theo Lark", avatarUrl: null };
+
+export function samplePost(changes: Partial<Post> = {}): Post {
+  return {
+    id: 7,
+    kind: "regular",
+    body: "The tide keeps its own diary.",
+    imageUrl: null,
+    aiPrompt: null,
+    createdAt,
+    editedAt: null,
+    author: mira,
+    likeCount: 3,
+    commentCount: 2,
+    likedByMe: false,
+    topComment: null,
+    ...changes,
+  };
+}
+
+export function sampleComment(changes: Partial<Comment> = {}): Comment {
+  return {
+    id: 40,
+    postId: 7,
+    parentCommentId: null,
+    body: "Mine only keeps receipts.",
+    createdAt,
+    editedAt: null,
+    author: theo,
+    likeCount: 0,
+    replyCount: 0,
+    likedByMe: false,
+    ...changes,
+  };
+}
+
+export function sampleMember(changes: Partial<Member> = {}): Member {
+  return { ...theo, bio: null, followedByMe: false, ...changes };
+}
+
+export function sampleProfile(changes: Partial<Profile> = {}): Profile {
+  return {
+    ...sampleMember(),
+    joinedAt: createdAt,
+    postCount: 4,
+    likesReceived: 9,
+    commentCount: 1,
+    pictureCount: 0,
+    coverUrl: null,
+    followerCount: 10,
+    followingCount: 5,
+    followsMe: false,
+    ...changes,
+  };
+}
+
+/** A paged list as the query cache holds it, with everything on its first page. */
+export function pages<T>(...items: T[]) {
+  return { pages: [{ items, nextCursor: null }], pageParams: [null] };
+}

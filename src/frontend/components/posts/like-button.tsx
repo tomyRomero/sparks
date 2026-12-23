@@ -1,77 +1,9 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { api } from "@/lib/api/client";
-import type { LikeState } from "@/lib/api/types";
-import { signInHref } from "@/lib/auth/return-path";
-import { here } from "@/lib/auth/use-here";
-import { updateCachedComment, updateCachedPost } from "@/lib/queries/cache";
-import { showError } from "@/lib/show-error";
+import { useState } from "react";
+import { type LikeControl, type LikeTarget, useLike } from "@/lib/queries/likes";
 import { cn } from "@/lib/utils";
-
-type LikeTarget = { kind: "post" | "comment"; id: number };
-
-export type LikeControl = ReturnType<typeof useLike>;
-
-/**
- * Like state that changes on tap and syncs with the API one request at a
- * time. Taps made while a request is out only change what's sent next, so
- * a quick like-unlike can't reach the server in the wrong order.
- */
-export function useLike(target: LikeTarget, initial: LikeState, signedIn: boolean) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const [state, setState] = useState(initial);
-  // Bumped on every like, to replay the animation.
-  const [burst, setBurst] = useState(0);
-  const server = useRef(initial);
-  const wanted = useRef<boolean | null>(null);
-  const syncing = useRef(false);
-
-  async function sync() {
-    syncing.current = true;
-    try {
-      while (wanted.current !== null && wanted.current !== server.current.liked) {
-        const liked = wanted.current;
-        server.current = await api<LikeState>(`/${target.kind}s/${target.id}/like`, {
-          method: liked ? "PUT" : "DELETE",
-        });
-      }
-      const settled = server.current;
-      setState(settled);
-      const update = { likedByMe: settled.liked, likeCount: settled.likeCount };
-      if (target.kind === "post") {
-        updateCachedPost(queryClient, target.id, (post) => ({ ...post, ...update }));
-      } else {
-        updateCachedComment(queryClient, target.id, (comment) => ({ ...comment, ...update }));
-      }
-    } catch (error) {
-      setState(server.current);
-      showError(error);
-    } finally {
-      wanted.current = null;
-      syncing.current = false;
-    }
-  }
-
-  function setLiked(liked: boolean) {
-    if (!signedIn) {
-      router.push(signInHref(here()));
-      return;
-    }
-    if (liked === state.liked) return;
-
-    setState((current) => ({ liked, likeCount: current.likeCount + (liked ? 1 : -1) }));
-    if (liked) setBurst((count) => count + 1);
-    wanted.current = liked;
-    if (!syncing.current) void sync();
-  }
-
-  return { state, burst, toggle: () => setLiked(!state.liked), like: () => setLiked(true) };
-}
 
 type LikeButtonProps = {
   target: LikeTarget;
