@@ -173,6 +173,15 @@ describe("where the reader is", () => {
   });
 });
 
+it("says that earlier messages are loading, and when they don't come", async () => {
+  const before = later();
+  open({ more: true, answers: { [earlier]: before.answer } });
+  await screen.findByText("Loading earlier messages", { selector: "[role=status]" });
+  before.give(new Response("{}", { status: 500 }));
+  await screen.findByText("Earlier messages didn’t load", { selector: "[role=status]" });
+  expect(screen.getByRole("button", { name: "Earlier messages didn’t load. Try again" })).toBeTruthy();
+});
+
 describe("a conversation opened again", () => {
   it("has what was said since its page was made", async () => {
     open({ answers: { [latest]: { items: [theirs(13), mine(12)], nextCursor: null } } });

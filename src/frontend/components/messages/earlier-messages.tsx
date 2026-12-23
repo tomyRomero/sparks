@@ -25,15 +25,21 @@ export function EarlierMessages({ query, within }: EarlierMessagesProps) {
   }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, within]);
 
   if (!hasNextPage) return null;
+  const failed = "Earlier messages didn’t load";
   return (
-    <button
-      ref={button}
-      type="button"
-      onClick={() => void fetchNextPage()}
-      aria-busy={isFetchingNextPage}
-      className="flex h-10 items-center self-center text-link font-bold text-soft"
-    >
-      {isFetchNextPageError ? "Earlier messages didn’t load. Try again" : "Earlier messages"}
-    </button>
+    <>
+      <p role="status" className="sr-only">
+        {isFetchNextPageError ? failed : isFetchingNextPage && "Loading earlier messages"}
+      </p>
+      <button
+        ref={button}
+        type="button"
+        onClick={() => void fetchNextPage()}
+        aria-busy={isFetchingNextPage}
+        className="flex h-10 items-center self-center text-link font-bold text-soft"
+      >
+        {isFetchNextPageError ? `${failed}. Try again` : "Earlier messages"}
+      </button>
+    </>
   );
 }
