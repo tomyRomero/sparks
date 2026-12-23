@@ -15,6 +15,9 @@ export const closeStyle =
 /** What a member said, each with the spark it was about. */
 export const saidStyle =
   "grid gap-7.5 px-gutter pt-7 [--mini:56px] md:grid-cols-[repeat(auto-fill,minmax(min(400px,100%),1fr))] md:items-start md:gap-x-11 md:gap-y-9.5 md:px-12 md:pt-10 md:[--mini:72px]";
+/** Three or fewer, with a wall to themselves: on a computer as large as things hang. */
+export const fewStyle = "md:flex md:flex-wrap md:*:w-80";
+
 
 export const peopleStyle =
   "px-gutter pt-2.5 md:grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] md:gap-x-11 md:px-12 md:pt-5";

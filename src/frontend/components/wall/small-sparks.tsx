@@ -9,8 +9,9 @@ import type { CursorPage, Post } from "@/lib/api/types";
 import { kindInfo } from "@/lib/kinds";
 import { usePagedList } from "@/lib/queries/use-paged-list";
 import { splitSpark } from "@/lib/spark-text";
+import { cn } from "@/lib/utils";
 import { CloseSkeleton } from "./wall-skeletons";
-import { closeStyle } from "./wall-styles";
+import { closeStyle, fewStyle } from "./wall-styles";
 
 type SmallSparksProps = {
   initial: CursorPage<Post>;
@@ -28,7 +29,7 @@ export function SmallSparks({ initial, path, queryKey, empty, under }: SmallSpar
   const Under = under === "maker" ? Maker : Counts;
   return (
     <>
-      <ul className={closeStyle}>
+      <ul className={cn(closeStyle, items.length <= 3 && fewStyle)}>
         {items.map((post, index) => (
           <li key={post.id} className="min-w-0">
             <SmallSpark post={post} eager={index < 4}>

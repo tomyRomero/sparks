@@ -326,6 +326,7 @@
 
 @media (width >= 47.5rem) {
   .hangs {
-    width: var(--computer);
+    /* Two stand side by side however wide they are, with a gap of 48px at most (hungStyle). */
+    width: min(var(--computer), 50% - 24px);
   }
 }
