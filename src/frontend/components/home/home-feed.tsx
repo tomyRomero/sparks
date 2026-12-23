@@ -1,7 +1,7 @@
 "use client";
 
 import { ComposeLink } from "@/components/compose/compose-link";
-import { PostList } from "@/components/posts/feed";
+import { PostList } from "@/components/posts/post-list";
 import { FeedSkeleton } from "@/components/posts/post-skeletons";
 import { WhoToFollow } from "@/components/profile/who-to-follow";
 import { ListStatus } from "@/components/ui/announce";

@@ -1,25 +1,12 @@
 "use client";
 
 import { ListFooter } from "@/components/ui/list-footer";
-import type { CursorPage, Post } from "@/lib/api/types";
+import type { Post } from "@/lib/api/types";
 import { earlyPicture } from "@/lib/feed";
-import { type ListPaging, usePagedList } from "@/lib/queries/use-paged-list";
+import type { ListPaging } from "@/lib/queries/use-paged-list";
 import { cn } from "@/lib/utils";
 import { FeedPost } from "./feed-post";
 import { FeedPostSkeleton, feedStyle } from "./post-skeletons";
-
-type FeedProps = {
-  initial: CursorPage<Post>;
-  /** The API path of the list, with any filters: "/posts?kind=haiku". */
-  path: string;
-  queryKey: readonly unknown[];
-  empty: React.ReactNode;
-};
-
-export function Feed({ initial, path, queryKey, empty }: FeedProps) {
-  const { query, items } = usePagedList(path, queryKey, initial);
-  return <PostList posts={items} paging={query} empty={empty} />;
-}
 
 type PostListProps = {
   posts: Post[];

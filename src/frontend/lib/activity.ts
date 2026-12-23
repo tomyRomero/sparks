@@ -63,17 +63,6 @@ export function inSentence<T>(items: readonly T[]): { item: T; before: string }[
   }));
 }
 
-/** "Nova", "Nova and Kai", "Nova, Kai and Lee", "Nova, Kai and 10 others". */
-export function actorPhrase(actors: readonly UserSummary[], count: number): string {
-  const { named, others } = namedActors(actors, count);
-  const names = named.map((actor) => actor.displayName);
-  if (others > 0) names.push(othersPhrase(others));
-  if (names.length === 0) return "Someone";
-  return inSentence(names)
-    .map(({ item, before }) => before + item)
-    .join("");
-}
-
 const filters: readonly ActivityFilter[] = ["likes", "comments", "replies", "follows"];
 
 /** The activity page's filter from its URL; everything when there's none it knows. */

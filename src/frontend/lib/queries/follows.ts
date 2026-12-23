@@ -38,8 +38,6 @@ async function setFollowing(queryClient: QueryClient, username: string, on: bool
   void queryClient.invalidateQueries({ queryKey: queryKeys.people, refetchType: "none" });
 }
 
-export type FollowControl = ReturnType<typeof useFollow>;
-
 /**
  * Following a member, from what the cache says about them now. The follow is
  * written back to the cache, so it shows in every list they're in and on
