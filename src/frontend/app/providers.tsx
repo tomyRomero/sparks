@@ -48,15 +48,16 @@ function Toasts() {
       theme={theme}
       duration={4000}
       offset={32}
-      mobileOffset={{ bottom: 98, left: 16, right: 16 }}
+      mobileOffset={{ bottom: 98, left: 0, right: 0 }}
       icons={{
         success: <CheckIcon className="size-[21px] stroke-[2.4]" />,
         error: <WarningIcon className="size-[21px]" />,
       }}
       toastOptions={{
         unstyled: true,
+        // As wide as its words: left alone, it comes as wide as a phone.
         className:
-          "mx-auto flex min-h-12 w-fit max-w-[min(420px,calc(100vw-32px))] items-center gap-2.25 rounded-ground bg-ink px-5 py-3 font-sans text-base/[1.4] font-semibold text-wall shadow-[0_14px_30px_-10px_rgb(0_0_0/0.45)]",
+          "mx-auto flex min-h-12 w-fit! max-w-[min(420px,calc(100vw-32px))] items-center gap-2.25 rounded-ground bg-ink px-5 py-3 font-sans text-base/[1.4] font-semibold text-wall shadow-[0_14px_30px_-10px_rgb(0_0_0/0.45)]",
         classNames: {
           description: "text-small font-normal opacity-80",
           actionButton: "-my-3 -mr-2 h-touch shrink-0 px-2 font-bold underline underline-offset-3",
