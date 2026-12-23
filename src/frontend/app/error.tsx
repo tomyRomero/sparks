@@ -6,7 +6,7 @@ import { type ErrorPageProps, LoadError } from "@/components/ui/load-error";
 export default function SiteError({ retry }: ErrorPageProps) {
   return (
     <main className="flex min-h-dvh items-center justify-center">
-      <LoadError title="Sparks didn't load." retry={retry} />
+      <LoadError title="Sparks didn’t load." retry={retry} />
     </main>
   );
 }

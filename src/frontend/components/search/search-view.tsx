@@ -264,7 +264,7 @@ function SparkResults({ q, kinds, initial }: SparkResultsProps) {
       {query.isPending ? (
         <FeedSkeleton />
       ) : query.isLoadingError ? (
-        <LoadError as="h2" title="The search didn't load." retry={query.refetch} className="py-16" />
+        <LoadError as="h2" title="The search didn’t load." retry={query.refetch} className="py-16" />
       ) : (
         <PostList
           posts={items}
@@ -294,7 +294,7 @@ function MemberResults({ q, initial }: { q: string; initial: CursorPage<UserSumm
       {query.isPending ? (
         <MemberListSkeleton />
       ) : query.isLoadingError ? (
-        <LoadError as="h2" title="The search didn't load." retry={query.refetch} className="py-16" />
+        <LoadError as="h2" title="The search didn’t load." retry={query.refetch} className="py-16" />
       ) : (
         <MemberList
           members={items}

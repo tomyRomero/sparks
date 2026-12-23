@@ -129,7 +129,7 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
         {query.isPending ? (
           <ActivitySkeleton />
         ) : query.isLoadingError ? (
-          <LoadError as="h2" title="Your activity didn't load." retry={query.refetch} className="py-16" />
+          <LoadError as="h2" title="Your activity didn’t load." retry={query.refetch} className="py-16" />
         ) : items.length === 0 ? (
           <div className={cn("px-6 py-16 text-center transition-opacity", stale && "opacity-50")}>
             <p className="font-display text-lg font-semibold">{emptyTitles[listed ?? "all"]}</p>

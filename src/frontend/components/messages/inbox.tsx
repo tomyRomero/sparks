@@ -90,7 +90,7 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
           noun={["conversation", "conversations"]}
         />
         {query.isLoadingError ? (
-          <LoadError as="h2" title="Your conversations didn't load." retry={query.refetch} className="py-10" />
+          <LoadError as="h2" title="Your conversations didn’t load." retry={query.refetch} className="py-10" />
         ) : none && !listedFor ? (
           <div className="px-6 py-16 text-center">
             <p className="font-display text-lg font-semibold">No messages yet</p>
