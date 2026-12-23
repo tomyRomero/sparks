@@ -63,6 +63,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: src/backend/**/*.csproj
 
       - run: dotnet restore sparks.slnx
 
@@ -100,6 +102,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: src/backend/**/*.csproj
 
       - uses: actions/setup-node@v7
         with:

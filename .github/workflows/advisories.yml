@@ -43,6 +43,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: src/backend/**/*.csproj
 
       # Restore looks the packages up; the flag turns what it finds into errors.
       - run: dotnet restore sparks.slnx -warnaserror
