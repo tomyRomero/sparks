@@ -227,26 +227,42 @@ public sealed class ChatTests(SparksApiFactory factory)
         var (me, myself) = await factory.SignedInClientAsync(Ct);
         var (juniper, withJuniper) = await OpenWithNewMemberAsync(me);
         await SendAsync(juniper, withJuniper, "Long ago");
-        (await juniper.PatchJsonAsync("/api/v1/users/me", new UpdateProfileRequest { DisplayName = "Juniper Moss" }, Ct))
-            .EnsureSuccessStatusCode();
+        await RenameAsync(juniper, "Juniper Moss");
         var (ann, withAnn) = await OpenWithNewMemberAsync(me);
         await SendAsync(ann, withAnn, "Just now");
+        // Someone else writes to Juniper too, which is none of mine.
+        var (stranger, _) = await factory.SignedInClientAsync(Ct);
         var username = (await me.GetJsonAsync<ConversationResponse>($"{ConversationsPath}/{withJuniper}", Ct)).With.Username;
+        await SendAsync(stranger, await OpenAsync(stranger, username), "Hello from a stranger");
 
-        var byName = await SearchAsync("juniper m");
-        var byUsername = await SearchAsync(username.ToUpperInvariant());
-        var byMyself = await SearchAsync(myself.Username);
+        (await SearchAsync(me, "juniper m")).Items.Should().ContainSingle().Which.Id.Should().Be(withJuniper);
+        (await SearchAsync(me, username.ToUpperInvariant())).Items.Should().ContainSingle().Which.Id.Should().Be(withJuniper);
+        (await SearchAsync(me, myself.Username)).Items.Should().BeEmpty(
+            "every conversation is with the member searching, who isn't who they're looking for");
+    }
 
-        byName.Should().Equal(withJuniper);
-        byUsername.Should().Equal(withJuniper);
-        byMyself.Should().BeEmpty("every conversation is with the member searching, who isn't who they're looking for");
-
-        async Task<IEnumerable<long>> SearchAsync(string q)
+    [Fact]
+    public async Task Searching_the_inbox_takes_every_character_as_it_is_and_pages()
+    {
+        var (me, _) = await factory.SignedInClientAsync(Ct);
+        var matching = new List<long>();
+        foreach (var name in new[] { "100% Ann", "100% Ben", "1000 Cat" })
         {
-            var found = await me.GetJsonAsync<OpaqueCursorPage<ConversationResponse>>(
-                $"{ConversationsPath}?limit=1&q={Uri.EscapeDataString(q)}", Ct);
-            return found.Items.Select(conversation => conversation.Id);
+            var (them, conversationId) = await OpenWithNewMemberAsync(me);
+            await RenameAsync(them, name);
+            await SendAsync(them, conversationId, "Hello");
+            if (name.Contains('%', StringComparison.Ordinal))
+            {
+                matching.Insert(0, conversationId);
+            }
         }
+
+        var first = await SearchAsync(me, "100%");
+        var second = await SearchAsync(me, "100%", first.NextCursor);
+
+        first.Items.Concat(second.Items).Select(conversation => conversation.Id).Should().Equal(matching);
+        second.NextCursor.Should().BeNull();
+        (await SearchAsync(me, "100_")).Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -302,10 +318,24 @@ public sealed class ChatTests(SparksApiFactory factory)
     private async Task<(HttpClient Them, long ConversationId)> OpenWithNewMemberAsync(HttpClient me)
     {
         var (them, themUser) = await factory.SignedInClientAsync(Ct);
-        var response = await me.PostJsonAsync(ConversationsPath, new StartConversationRequest { Username = themUser.Username }, Ct);
-        response.EnsureSuccessStatusCode();
-        return (them, (await response.ReadAsync<ConversationResponse>(Ct)).Id);
+        return (them, await OpenAsync(me, themUser.Username));
     }
+
+    private static async Task<long> OpenAsync(HttpClient client, string username)
+    {
+        var response = await client.PostJsonAsync(ConversationsPath, new StartConversationRequest { Username = username }, Ct);
+        response.EnsureSuccessStatusCode();
+        return (await response.ReadAsync<ConversationResponse>(Ct)).Id;
+    }
+
+    private static async Task RenameAsync(HttpClient client, string displayName) =>
+        (await client.PatchJsonAsync("/api/v1/users/me", new UpdateProfileRequest { DisplayName = displayName }, Ct))
+            .EnsureSuccessStatusCode();
+
+    /// <summary>A page of one, so whatever else matches is on the next.</summary>
+    private static Task<OpaqueCursorPage<ConversationResponse>> SearchAsync(HttpClient client, string q, string? cursor = null) =>
+        client.GetJsonAsync<OpaqueCursorPage<ConversationResponse>>(
+            $"{ConversationsPath}?limit=1&q={Uri.EscapeDataString(q)}&cursor={Uri.EscapeDataString(cursor ?? "")}", Ct);
 
     private static string MessagesPath(long conversationId) => $"{ConversationsPath}/{conversationId}/messages";
 
