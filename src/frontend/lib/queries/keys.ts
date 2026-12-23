@@ -45,6 +45,7 @@ export const queryKeys = {
   inbox: ["inbox"] as const,
   /** The latest few conversations, one page, for "send to"; refreshed with the inbox. */
   recentConversations: ["inbox", "recent"] as const,
+  inboxSearch: (q: string) => ["inbox", "search", q] as const,
   conversation: (id: number) => ["conversation", id] as const,
   allMessages: ["messages"] as const,
   messages: (conversationId: number) => ["messages", conversationId] as const,

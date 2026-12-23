@@ -5,7 +5,7 @@ import { useState } from "react";
 type ListStatusProps = {
   /** Tells one filter or search from another; its page address will do. */
   shownFor: string;
-  /** The list on screen is still the last one's. */
+  /** The list isn't here yet, or what's on screen is still the last one. */
   loading: boolean;
   count: number;
   hasMore: boolean;

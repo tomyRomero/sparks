@@ -3,25 +3,33 @@
 import { Search, SquarePen } from "lucide-react";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { useId, useState } from "react";
+import { ListStatus } from "@/components/ui/announce";
 import { Avatar } from "@/components/ui/avatar";
 import { Hint } from "@/components/ui/hint";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ListFooter } from "@/components/ui/list-footer";
+import { LoadError } from "@/components/ui/load-error";
 import { LocalTime } from "@/components/ui/local-time";
 import type { Conversation, OpaquePage } from "@/lib/api/types";
+import { useDebouncedValue } from "@/lib/forms";
+import { limits } from "@/lib/limits";
 import { queryKeys } from "@/lib/queries/keys";
 import { messagePreview } from "@/lib/queries/messages";
 import { usePresenceByGroup } from "@/lib/queries/presence";
-import { usePagedList } from "@/lib/queries/use-paged-list";
+import { usePagedList, useShownFor } from "@/lib/queries/use-paged-list";
 import { cn } from "@/lib/utils";
 import { NewMessageDialog } from "./new-message-dialog";
 
 export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>; viewerId: number }) {
+  const [text, setText] = useState("");
+  const q = useDebouncedValue(text.trim(), 250);
   const { query, items: conversations } = usePagedList<Conversation, string>(
-    "/conversations",
-    queryKeys.inbox,
-    initial,
+    q ? `/conversations?q=${encodeURIComponent(q)}` : "/conversations",
+    q ? queryKeys.inboxSearch(q) : queryKeys.inbox,
+    q ? undefined : initial,
   );
+  const loading = query.isPending || query.isPlaceholderData;
+  const listedFor = useShownFor(q, q, loading);
   const presence = usePresenceByGroup(
     query.data?.pages.map((page) => page.items.map((conversation) => conversation.with.id)) ?? [],
   );
@@ -30,16 +38,8 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
   // its main heading; this list is then a section beside it.
   const Heading = openId === null ? "h1" : "h2";
   const [composing, setComposing] = useState(false);
-  const [filter, setFilter] = useState("");
-  const filterId = useId();
-
-  const needle = filter.trim().toLowerCase();
-  const shown = needle
-    ? conversations.filter(
-        ({ with: other }) =>
-          other.displayName.toLowerCase().includes(needle) || other.username.toLowerCase().includes(needle),
-      )
-    : conversations;
+  const boxId = useId();
+  const none = conversations.length === 0;
 
   return (
     <section aria-labelledby="inbox-title" className="flex min-h-0 flex-1 flex-col">
@@ -59,9 +59,9 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
         </Hint>
       </header>
 
-      {conversations.length > 0 && (
+      {(text || q || !none) && (
         <div className="relative px-4 pb-3">
-          <label htmlFor={filterId} className="sr-only">
+          <label htmlFor={boxId} className="sr-only">
             Search conversations
           </label>
           <Search
@@ -69,10 +69,11 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
             aria-hidden
           />
           <input
-            id={filterId}
+            id={boxId}
             type="search"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            maxLength={limits.searchMax}
             placeholder="Search conversations"
             autoComplete="off"
             className="h-[42px] w-full rounded-xl border border-line bg-canvas ps-10 pe-3.5 text-sm placeholder:text-muted focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25 focus-visible:outline-none"
@@ -81,7 +82,16 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-24 md:pb-4">
-        {conversations.length === 0 ? (
+        <ListStatus
+          shownFor={q}
+          loading={!query.data || query.isPlaceholderData}
+          count={conversations.length}
+          hasMore={query.hasNextPage}
+          noun={["conversation", "conversations"]}
+        />
+        {query.isLoadingError ? (
+          <LoadError as="h2" title="Your conversations didn't load" retry={query.refetch} className="py-10" />
+        ) : none && !listedFor ? (
           <div className="px-6 py-16 text-center">
             <p className="font-display text-lg font-semibold">No messages yet</p>
             <p className="mt-1 text-muted">Start a conversation with anyone on Sparks.</p>
@@ -93,11 +103,11 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
               <SquarePen className="size-4" aria-hidden /> New message
             </button>
           </div>
-        ) : shown.length === 0 ? (
-          <p className="px-6 py-10 text-center text-sm text-muted">No conversation with “{filter.trim()}”.</p>
+        ) : none ? (
+          <p className="px-6 py-10 text-center text-sm text-muted">No conversation with “{listedFor}”.</p>
         ) : (
-          <ul className="flex flex-col gap-0.5">
-            {shown.map((conversation) => {
+          <ul aria-busy={loading} className={cn("flex flex-col gap-0.5 transition-opacity", loading && "opacity-50")}>
+            {conversations.map((conversation) => {
               const { with: other, lastMessage: last } = conversation;
               const unread = conversation.unreadCount > 0;
               const online = presence?.get(other.id)?.online ?? false;
@@ -150,7 +160,7 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
             })}
           </ul>
         )}
-        {!needle && (
+        {!loading && !query.isLoadingError && (
           <ListFooter
             hasNextPage={query.hasNextPage}
             isFetchingNextPage={query.isFetchingNextPage}
