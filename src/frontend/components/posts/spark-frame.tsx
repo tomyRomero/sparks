@@ -16,6 +16,7 @@ export function SparkFrame({ plain = false, children }: SparkFrameProps) {
       <div className="max-wide:hidden">
         <PageHeader title="Spark" back="/" />
       </div>
+      <h1 className="sr-only wide:hidden">Spark</h1>
       <OfflineStrip className="wide:hidden" />
       <div
         style={{ "--tall": "min(790px, 100dvh - 142px)" } as React.CSSProperties}
