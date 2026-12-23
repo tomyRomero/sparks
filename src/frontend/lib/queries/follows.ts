@@ -51,6 +51,11 @@ export async function setFollowing(queryClient: QueryClient, username: string, o
   });
   // The Following feed now has more or less in it; one on screen refetches.
   void queryClient.invalidateQueries({ queryKey: queryKeys.posts, predicate: isFollowingFeed });
+  // So does the viewer's own profile, which counts who they follow.
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.people,
+    predicate: ({ queryKey: [, kind, whose] }) => kind === "profile" && whose !== username,
+  });
   // Lists of people are fetched afresh next time they're opened.
   void queryClient.invalidateQueries({ queryKey: queryKeys.people, refetchType: "none" });
 }

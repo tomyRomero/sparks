@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { ComposeLink } from "@/components/compose/compose-link";
@@ -11,7 +10,6 @@ import type { Member, Profile } from "@/lib/api/types";
 import { type FirstVisitPart, firstVisitCookie } from "@/lib/first-visit";
 import { savePreference } from "@/lib/preferences";
 import { useProfile } from "@/lib/queries/follows";
-import { queryKeys } from "@/lib/queries/keys";
 import { useFeedFilter } from "./feed-tabs";
 
 type FirstVisitProps = {
@@ -74,8 +72,6 @@ function Section({ title, onHide, className, children }: SectionProps) {
 
 function Steps({ profile: initial, onSeePeople }: { profile: Profile; onSeePeople: () => void }) {
   const profile = useProfile(initial);
-  const { data: suggestions } = useQuery<Member[]>({ queryKey: queryKeys.suggestions, enabled: false });
-  const follows = profile.followingCount > 0 || suggestions?.some((member) => member.followedByMe);
   return (
     <ul className="wide:mt-2.5 wide:grid wide:grid-cols-3 wide:gap-x-8.5">
       <Step
@@ -90,7 +86,7 @@ function Steps({ profile: initial, onSeePeople }: { profile: Profile; onSeePeopl
         icon={<PersonAddIcon />}
         title="Follow someone"
         hint="Their sparks show under Following."
-        done={follows === true}
+        done={profile.followingCount > 0}
       >
         <button type="button" onClick={onSeePeople}>
           See people
