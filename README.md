@@ -428,7 +428,7 @@ Made by Tomy F. Romero. Questions about the project are welcome at tomyfletcher9
 [![LinkedIn](https://img.shields.io/badge/-LinkedIn-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/tomyromero/)
 [![Portfolio](https://img.shields.io/badge/-Portfolio-5800FF?style=flat&logo=vercel&logoColor=white)](https://tomyromero.vercel.app)
 
-Released under the [MIT License](license).
+Released under the [MIT License](LICENSE).
 
 ## <a name="acknowledgments">🙌 Acknowledgments</a>
 
