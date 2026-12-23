@@ -4,6 +4,7 @@ import { type Tab, TabNav } from "@/components/ui/tab-nav";
 import type { Profile } from "@/lib/api/types";
 import { usePageAddress } from "@/lib/page-address";
 import { useProfile } from "@/lib/queries/follows";
+import { cn } from "@/lib/utils";
 
 export function WallTabs({ profile }: { profile: Profile }) {
   const base = `/u/${profile.username}`;
@@ -49,7 +50,10 @@ function Tabs({ label, tabs, className }: TabsProps) {
         count: count || undefined,
         current: pathname === tab.href.toLowerCase(),
       }))}
-      className={`mb-0 wide:mb-0 md:[&>ul]:px-12 ${className}`}
+      className={cn(
+        "mb-0 max-md:sticky max-md:top-head max-md:z-10 max-md:in-data-scrolled:bg-wall wide:mb-0 md:[&>ul]:px-12",
+        className,
+      )}
     />
   );
 }

@@ -29,7 +29,9 @@ export default async function WallLayout({ params, children }: LayoutProps<"/u/[
 
   return (
     <Wall>
-      <WallBar back="/">{as === "self" && <WallMenu />}</WallBar>
+      <WallBar back="/" member={profile}>
+        {as === "self" && <WallMenu />}
+      </WallBar>
       <WallHead profile={profile} viewer={as} presence={presence?.[0]} />
       <WallTabs profile={profile} />
       {children}
