@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import type { ListPaging } from "@/lib/queries/use-paged-list";
 
 type EarlierMessagesProps = {
@@ -31,15 +32,17 @@ export function EarlierMessages({ query, within }: EarlierMessagesProps) {
       <p role="status" className="sr-only">
         {isFetchNextPageError ? failed : isFetchingNextPage && "Loading earlier messages"}
       </p>
-      <button
+      <Button
         ref={button}
         type="button"
+        variant="secondary"
+        size="sm"
         onClick={() => void fetchNextPage()}
         aria-busy={isFetchingNextPage}
-        className="flex h-10 items-center self-center text-link font-bold text-soft"
+        className="my-2 self-center"
       >
         {isFetchNextPageError ? `${failed}. Try again` : "Earlier messages"}
-      </button>
+      </Button>
     </>
   );
 }
