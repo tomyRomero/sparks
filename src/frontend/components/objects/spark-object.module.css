@@ -46,7 +46,7 @@
 
 .feed .aphorism > *,
 .open .aphorism > * {
-  padding: 5.5cqw 7.4cqw calc(5.5cqw + 20px);
+  padding: 8.5cqw 7.4cqw calc(5.5cqw + 20px);
 }
 
 /* Room for the faces of whoever liked it, which stand on the lower edge. */
