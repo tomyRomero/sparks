@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.SignalR.Client;
 using Sparks.Api.Realtime;
@@ -46,6 +47,20 @@ public sealed class PostLiveTests(SparksApiFactory factory)
         var deleted = NextChangeAsync(tab, changed => changed.CommentCount == 0);
         (await author.DeleteAsync($"/api/v1/comments/{comment.Id}", Ct)).EnsureSuccessStatusCode();
         (await deleted).LastComments.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_edited_comment_reaches_everyone_showing_the_post()
+    {
+        var (author, _) = await factory.SignedInClientAsync(Ct);
+        var post = await author.CreatePostAsync("Say it better", Ct);
+        var comment = await author.CommentAsync(post.Id, "Somthing.", Ct);
+        await using var tab = await WatchingAsync(post.Id);
+
+        var edited = NextChangeAsync(tab);
+        (await author.PatchAsJsonAsync($"/api/v1/comments/{comment.Id}", new { body = "Something." }, Ct))
+            .EnsureSuccessStatusCode();
+        (await edited).LastComments.Should().ContainSingle().Which.Should().BeEquivalentTo(new { comment.Id, Body = "Something." });
     }
 
     [Fact]

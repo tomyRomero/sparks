@@ -118,7 +118,9 @@ public sealed class CommentService(
             throw await RefusalAsync(commentId, ct);
         }
 
-        return await GetAsync(commentId, userId, ct);
+        var comment = await GetAsync(commentId, userId, ct);
+        await watchers.ChangedAsync(comment.PostId, ct);
+        return comment;
     }
 
     /// <summary>Deletes a comment, its replies and their likes. Author only.</summary>
