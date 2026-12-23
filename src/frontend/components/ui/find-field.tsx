@@ -1,6 +1,5 @@
-import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SearchIcon } from "./icons";
+import { SearchIcon, SpinnerIcon } from "./icons";
 
 type FindFieldProps = Omit<React.ComponentProps<"input">, "type"> & {
   /** The field's name for a screen reader; the placeholder says it to everyone else. */
@@ -24,7 +23,7 @@ export function FindField({ label, large = false, waiting = false, className, ch
       )}
     >
       {waiting ? (
-        <LoaderCircle aria-hidden className={cn(signStyle, "animate-spin stroke-[1.9] text-blue")} />
+        <SpinnerIcon className={cn(signStyle, "animate-spin text-blue")} />
       ) : (
         <SearchIcon className={cn(signStyle, "text-soft")} />
       )}

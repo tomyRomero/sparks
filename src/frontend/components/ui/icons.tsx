@@ -69,6 +69,8 @@ export const WarningIcon = line(
     <path d="M12 7.4v5.4M12 16.3v.1" />
   </>,
 );
+/** Turned by whoever shows it. */
+export const SpinnerIcon = line(<path d="M20.4 12A8.4 8.4 0 1 1 14.6 4" />);
 export const PersonIcon = line(
   <>
     <circle cx="12" cy="8.5" r="3.8" />

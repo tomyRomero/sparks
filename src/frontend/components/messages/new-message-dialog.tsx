@@ -1,9 +1,9 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
+import { SpinnerIcon } from "@/components/ui/icons";
 import { api } from "@/lib/api/client";
 import type { Conversation } from "@/lib/api/types";
 import { showError } from "@/lib/show-error";
@@ -38,7 +38,7 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
             className="block w-full disabled:opacity-60"
           >
             <MemberLine member={member}>
-              {opening === member.username && <LoaderCircle className="size-4 animate-spin text-soft" aria-hidden />}
+              {opening === member.username && <SpinnerIcon className="size-5 animate-spin text-soft" />}
             </MemberLine>
           </button>
         )}

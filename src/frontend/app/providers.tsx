@@ -1,6 +1,5 @@
 "use client";
 
-import * as Tooltip from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { Toaster } from "sonner";
@@ -33,9 +32,7 @@ export function Providers({ theme, renderedAt, children }: ProvidersProps) {
   return (
     <ThemeProvider initial={theme}>
       <QueryClientProvider client={queryClient}>
-        <ClockProvider renderedAt={renderedAt}>
-          <Tooltip.Provider delayDuration={300}>{children}</Tooltip.Provider>
-        </ClockProvider>
+        <ClockProvider renderedAt={renderedAt}>{children}</ClockProvider>
         <Toasts />
       </QueryClientProvider>
     </ThemeProvider>

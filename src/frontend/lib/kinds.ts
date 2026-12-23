@@ -1,16 +1,3 @@
-import {
-  BookOpen,
-  Camera,
-  Clapperboard,
-  Feather,
-  Laugh,
-  Lightbulb,
-  Palette,
-  PenLine,
-  Quote,
-  Shirt,
-  type LucideIcon,
-} from "lucide-react";
 import type { SparkKind } from "@/lib/api/types";
 
 export type KindInfo = {
@@ -21,80 +8,19 @@ export type KindInfo = {
   noun: string;
   /** What it's called when several are chosen or none are found: "No films this week." */
   plural: string;
-  icon: LucideIcon;
 };
 
 export const kinds: KindInfo[] = [
-  {
-    kind: "movieScript",
-    label: "Film",
-    noun: "film",
-    plural: "films",
-    icon: Clapperboard,
-  },
-  {
-    kind: "bookPlot",
-    label: "Book",
-    noun: "book",
-    plural: "books",
-    icon: BookOpen,
-  },
-  {
-    kind: "artwork",
-    label: "Artwork",
-    noun: "artwork",
-    plural: "artworks",
-    icon: Palette,
-  },
-  {
-    kind: "fashion",
-    label: "Fashion",
-    noun: "fashion look",
-    plural: "fashion",
-    icon: Shirt,
-  },
-  {
-    kind: "photography",
-    label: "Photo",
-    noun: "photo",
-    plural: "photos",
-    icon: Camera,
-  },
-  {
-    kind: "haiku",
-    label: "Haiku",
-    noun: "haiku",
-    plural: "haiku",
-    icon: Feather,
-  },
-  {
-    kind: "quote",
-    label: "Quote",
-    noun: "quote",
-    plural: "quotes",
-    icon: Quote,
-  },
-  {
-    kind: "joke",
-    label: "Joke",
-    noun: "joke",
-    plural: "jokes",
-    icon: Laugh,
-  },
-  {
-    kind: "aphorism",
-    label: "Aphorism",
-    noun: "aphorism",
-    plural: "aphorisms",
-    icon: Lightbulb,
-  },
-  {
-    kind: "regular",
-    label: "Note",
-    noun: "note",
-    plural: "notes",
-    icon: PenLine,
-  },
+  { kind: "movieScript", label: "Film", noun: "film", plural: "films" },
+  { kind: "bookPlot", label: "Book", noun: "book", plural: "books" },
+  { kind: "artwork", label: "Artwork", noun: "artwork", plural: "artworks" },
+  { kind: "fashion", label: "Fashion", noun: "fashion look", plural: "fashion" },
+  { kind: "photography", label: "Photo", noun: "photo", plural: "photos" },
+  { kind: "haiku", label: "Haiku", noun: "haiku", plural: "haiku" },
+  { kind: "quote", label: "Quote", noun: "quote", plural: "quotes" },
+  { kind: "joke", label: "Joke", noun: "joke", plural: "jokes" },
+  { kind: "aphorism", label: "Aphorism", noun: "aphorism", plural: "aphorisms" },
+  { kind: "regular", label: "Note", noun: "note", plural: "notes" },
 ];
 
 const byKind = new Map(kinds.map((info) => [info.kind, info]));
