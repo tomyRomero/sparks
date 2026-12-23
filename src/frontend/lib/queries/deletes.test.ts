@@ -84,6 +84,16 @@ describe("deleteComment", () => {
     expect(thread?.pages[0].items[0].replyCount).toBe(1);
   });
 
+  it("has the replies further beneath it load afresh", async () => {
+    // A reply to reply 41, on that reply's own page.
+    const deeper = queryKeys.replies(41);
+    queryClient.setQueryData(deeper, pages(sampleComment({ id: 43, parentCommentId: 41 })));
+    stubApi({ "DELETE /comments/40": () => new Response(null, { status: 204 }) });
+
+    await deleteComment(queryClient, sampleComment());
+    expect(queryClient.getQueryState(deeper)?.isInvalidated).toBe(true);
+  });
+
   it("stops quoting it under the spark, and asks for the spark's true count", async () => {
     const comment = sampleComment();
     const quoted = samplePost({ lastComments: [{ id: 40, body: comment.body, author: comment.author }] });
