@@ -266,8 +266,8 @@ public sealed class DemoSeeder(
         await ConversationAsync(nova, theo, ct,
             new Said(TimeSpan.FromDays(5), theo, "Found three lighthouses within an hour of the city. Want location photos?"),
             new Said(TimeSpan.FromDays(5) - TimeSpan.FromMinutes(20), nova, "Yes please! The one with the red door, if it exists."),
-            new Said(TimeSpan.FromDays(4.9), theo, "It exists. I'll shoot it at blue hour on Sunday."),
-            new Said(TimeSpan.FromDays(4.8), nova, "You're the best."));
+            new Said(TimeSpan.FromDays(4.9), theo, "It exists. I’ll shoot it at blue hour on Sunday."),
+            new Said(TimeSpan.FromDays(4.8), nova, "You’re the best."));
         await ConversationAsync(nova, isla, ct,
             new Said(TimeSpan.FromDays(1.6), isla, "Would you ever turn The Last Signal into a novella?"),
             new Said(TimeSpan.FromDays(1.5), nova, "Only if you write the map at the front."),
@@ -277,8 +277,8 @@ public sealed class DemoSeeder(
             new Said(TimeSpan.FromHours(20), sofia, "Should the lighthouse have an accent?"),
             new Said(TimeSpan.FromHours(19), nova, "Absolutely not."),
             new Said(TimeSpan.FromHours(2.5), nova, "", Shares: tableRead),
-            new Said(TimeSpan.FromHours(2), sofia, "It's going to have an accent."),
-            new Said(TimeSpan.FromHours(1), sofia, "Also, I'm bringing my cat. She has notes."));
+            new Said(TimeSpan.FromHours(2), sofia, "It’s going to have an accent."),
+            new Said(TimeSpan.FromHours(1), sofia, "Also, I’m bringing my cat. She has notes."));
 
         // When everyone was last around
         await LastSeenAsync(theo, TimeSpan.FromMinutes(4), ct);

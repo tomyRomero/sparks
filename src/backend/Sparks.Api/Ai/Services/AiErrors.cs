@@ -10,7 +10,7 @@ internal static class AiErrors
 
     /// <summary>The provider is down, slow, or answered with something unusable.</summary>
     public static ApiException Unavailable() =>
-        new(StatusCodes.Status503ServiceUnavailable, "AI_UNAVAILABLE", "The AI isn't available right now. Try again in a moment.");
+        new(StatusCodes.Status503ServiceUnavailable, "AI_UNAVAILABLE", "The AI isn’t available right now. Try again in a moment.");
 
     /// <summary>The provider's safety filters refused the prompt.</summary>
     public static ApiException Declined() =>

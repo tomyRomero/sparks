@@ -17,15 +17,15 @@ public sealed class SampleSparkWriter : ISparkWriter
         [SparkKind.MovieScript] =
         [
             "Title: The Last Signal\n\nWhen a lighthouse keeper (Florence Pugh) picks up a radio message that " +
-            "shouldn't exist, she and a sceptical engineer (Dev Patel) race an oncoming storm to find who sent " +
+            "shouldn’t exist, she and a sceptical engineer (Dev Patel) race an oncoming storm to find who sent " +
             "it, and why it is addressed to her. As the night closes in, the signal starts answering back.",
-            "Title: Second Shift\n\nA burned-out night-shift nurse (Viola Davis) discovers that the hospital's " +
+            "Title: Second Shift\n\nA burned-out night-shift nurse (Viola Davis) discovers that the hospital’s " +
             "oldest patient (Ian McKellen) remembers tomorrow. Together they have one week to stop an accident " +
             "only he has seen, without anyone believing a word they say.",
         ],
         [SparkKind.BookPlot] =
         [
-            "Title: The Cartographer's Daughter\n\nMira inherits her father's unfinished atlas and finds a coast " +
+            "Title: The Cartographer’s Daughter\n\nMira inherits her father’s unfinished atlas and finds a coast " +
             "that no ship has ever charted. To finish his last map she must sail to it, and learn why every " +
             "sailor who went before came home with blank pages.",
             "Title: Salt and Static\n\nIn a seaside town where the radio only plays the future, a teenage DJ " +

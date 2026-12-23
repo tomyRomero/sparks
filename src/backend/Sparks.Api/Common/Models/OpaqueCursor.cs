@@ -65,7 +65,7 @@ public static class OpaqueCursor
 
     /// <summary>The answer to a cursor <see cref="Decode"/> can't read.</summary>
     public static ApiException Invalid() =>
-        ApiException.BadRequest("INVALID_CURSOR", "That cursor didn't come from this API.");
+        ApiException.BadRequest("INVALID_CURSOR", "That cursor didn’t come from this API.");
 }
 
 /// <summary>Paging for lists with an <see cref="OpaqueCursor"/>.</summary>

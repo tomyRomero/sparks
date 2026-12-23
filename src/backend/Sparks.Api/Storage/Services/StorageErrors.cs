@@ -6,7 +6,7 @@ namespace Sparks.Api.Storage.Services;
 internal static class StorageErrors
 {
     public static ApiException FileNotFound() =>
-        ApiException.NotFound("FILE_NOT_FOUND", "That file doesn't exist.");
+        ApiException.NotFound("FILE_NOT_FOUND", "That file doesn’t exist.");
 
     public static ApiException EmptyFile() =>
         ApiException.BadRequest("EMPTY_FILE", "The file is empty.");

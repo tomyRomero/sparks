@@ -108,7 +108,7 @@ public sealed class AuthController(
     {
         if (await auth.SignInToDemoAsync(ClientInfo.From(HttpContext), ct) is not { } signedIn)
         {
-            return this.CodedProblem(StatusCodes.Status404NotFound, "NO_DEMO", "There's no demo to try here.");
+            return this.CodedProblem(StatusCodes.Status404NotFound, "NO_DEMO", "There’s no demo to try here.");
         }
 
         cookies.Write(Response, signedIn);
