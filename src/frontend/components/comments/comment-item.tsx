@@ -22,7 +22,7 @@ import { Bubble } from "./bubble";
 import { ReplyField } from "./reply-field";
 import { useSnug } from "./use-snug";
 
-export type CommentItemProps = {
+type CommentItemProps = {
   comment: Comment;
   /** Who wrote the spark it's under, where that's known. */
   authorId?: number;

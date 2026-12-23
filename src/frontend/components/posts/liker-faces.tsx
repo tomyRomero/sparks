@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 import { SparkLink } from "./spark-link";
 
 const FACES = 5;
-const faceStyle = "-ml-3.5 shrink-0 rounded-full border-3 border-wall first:-ml-0.75";
+const faceStyle =
+  "shrink-0 rounded-full border-3 border-wall first:-ml-0.75 not-first:-ml-3.5 not-first:max-[22.5rem]:-ml-6";
 
 type LikerFacesProps = {
   post: Post;
