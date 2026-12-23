@@ -59,6 +59,16 @@ async function expectNoViolations(page: Page, path: string) {
   expect(found, `axe on ${path}`).toEqual([]);
 }
 
+test("a page with something unread passes axe", async ({ page, otherPage }) => {
+  await signUp(page);
+  const spark = await shareSpark(page, "A lighthouse that only shines for lost letters.");
+  await signUp(otherPage);
+  expect((await otherPage.request.put(`/api/v1/posts/${spark}/like`)).ok()).toBe(true);
+
+  await expectNoViolations(page, "/");
+  await expect(page.getByRole("link", { name: "Activity, 1 unread" })).toBeVisible();
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`in ${colorScheme}`, () => {
     test.use({ colorScheme });

@@ -25,16 +25,16 @@ export function Avatar({ name, src, size = 40, online, className }: AvatarProps)
       style={style}
     />
   ) : (
+    // Drawn by CSS: as text, the initials would count as part of a button's visible label.
     <span
       aria-hidden
+      data-initials={initials(name)}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full font-display font-semibold text-white",
+        "inline-flex shrink-0 items-center justify-center rounded-full font-display font-semibold text-white before:content-[attr(data-initials)]",
         className,
       )}
       style={{ ...style, fontSize: size * 0.38, backgroundColor: tones[hash(name) % tones.length] }}
-    >
-      {initials(name)}
-    </span>
+    />
   );
 
   if (online === undefined) return face;

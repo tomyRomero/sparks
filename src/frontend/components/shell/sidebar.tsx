@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { isActive, navItems } from "./nav-items";
 import { alignWhenExpanded, whenExpanded } from "./sidebar-styles";
 import { ThemeSwitch } from "./theme-switch";
-import { UnreadBadge } from "./unread-badge";
+import { UnreadBadge, unreadLabel } from "./unread-badge";
 import { ViewerMenu } from "./viewer-menu";
 
 type SidebarProps = {
@@ -68,7 +68,7 @@ export function Sidebar({ viewer, collapsed: initiallyCollapsed }: SidebarProps)
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  aria-label={count ? `${item.label}, ${count} unread` : item.label}
+                  aria-label={unreadLabel(item.label, count)}
                   className={cn(
                     "relative flex h-12 items-center gap-3.5 rounded-[14px] px-3 text-[15.5px] text-ink-soft transition-colors hover:bg-raised hover:text-ink",
                     alignWhenExpanded,
@@ -76,7 +76,7 @@ export function Sidebar({ viewer, collapsed: initiallyCollapsed }: SidebarProps)
                   )}
                 >
                   <PendingIcon icon={item.icon} className="size-[22px] shrink-0" />
-                  <span className={cn("flex-1 truncate", whenExpanded)}>{item.label}</span>
+                  <span className={cn("flex-1 truncate", whenExpanded)}>{item.label}</span>{" "}
                   <UnreadBadge
                     count={count}
                     className="absolute top-1.5 right-1.5 border-2 border-surface lg:group-data-[expanded=true]/nav:static lg:group-data-[expanded=true]/nav:border-0"

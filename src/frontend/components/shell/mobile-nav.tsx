@@ -7,7 +7,7 @@ import type { CurrentUser } from "@/lib/api/types";
 import { useUnreadActivity, useUnreadMessages } from "@/lib/queries/unread";
 import { cn } from "@/lib/utils";
 import { isActive, navItems } from "./nav-items";
-import { UnreadBadge } from "./unread-badge";
+import { UnreadBadge, unreadLabel } from "./unread-badge";
 
 export function MobileNav({ viewer }: { viewer: CurrentUser | null }) {
   const pathname = usePathname();
@@ -31,7 +31,7 @@ export function MobileNav({ viewer }: { viewer: CurrentUser | null }) {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                aria-label={count ? `${item.label}, ${count} unread` : item.label}
+                aria-label={unreadLabel(item.label, count)}
                 className={cn("relative flex size-14 items-center justify-center text-muted", active && "text-brand")}
               >
                 <PendingIcon icon={item.icon} className="size-6" />

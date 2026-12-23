@@ -16,8 +16,17 @@ export function UnreadBadge({ count, spoken = false, className }: UnreadBadgePro
         className,
       )}
     >
-      {count > 99 ? "99+" : count}
+      {shown(count)}
       {spoken && <span className="sr-only"> unread</span>}
     </span>
   );
+}
+
+/** A link's name with its badge, worded so it contains what the badge shows. */
+export function unreadLabel(label: string, count: number | undefined) {
+  return count ? `${label}, ${shown(count)} unread` : label;
+}
+
+function shown(count: number) {
+  return count > 99 ? "99+" : String(count);
 }
