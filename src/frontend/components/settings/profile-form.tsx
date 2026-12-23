@@ -155,11 +155,11 @@ export function ProfileFormSkeleton() {
       </div>
       <div className={settingsColumnStyle}>
         <div className="grid gap-2">
-          <Skeleton className="my-0.75 h-3.5 w-12" />
+          <Skeleton className="my-[2.75px] h-3.5 w-12" />
           <Skeleton className="h-form rounded-field" />
         </div>
         <div className="grid gap-2">
-          <Skeleton className="my-0.75 h-3.5 w-8" />
+          <Skeleton className="my-[2.75px] h-3.5 w-8" />
           <Skeleton className="h-26 rounded-field" />
         </div>
         <Skeleton className="h-form w-24 rounded-full" />

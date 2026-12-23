@@ -22,8 +22,8 @@ type FieldProps = {
 export function Field({ id, label, error, success, hint, aside, live, className, children }: FieldProps) {
   return (
     <div className={cn("grid gap-2", className)}>
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-label/[1.3] font-semibold">
+      <div className="flex h-lh items-baseline justify-between gap-3 text-label/[1.3]">
+        <label htmlFor={id} className="font-semibold">
           {label}
         </label>
         {aside}
