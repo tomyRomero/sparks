@@ -10,6 +10,7 @@ test.afterAll(() => outage.stop());
 test.beforeEach(async ({ page }) => {
   // The browser's own calls aren't what these tests are about.
   await page.route("**/api/v1/**", (route) => route.fulfill({ json: { items: [], nextCursor: null, count: 0 } }));
+  await page.route(/\/api\/v1\/(presence|users\/me\/suggestions)/, (route) => route.fulfill({ json: [] }));
   await page.route("**/hubs/**", (route) => route.abort());
   outage.fails = () => true;
 });
