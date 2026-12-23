@@ -26,7 +26,7 @@ it("says so and shows the page as a guest sees it", () => {
 it("leaves the page alone while something on it is unsent", () => {
   const watch = render(
     <>
-      <textarea defaultValue="Half an hour of thought" />
+      <textarea data-unsent defaultValue="Half an hour of thought" />
       <SessionWatch />
     </>,
   );
@@ -36,6 +36,18 @@ it("leaves the page alone while something on it is unsent", () => {
     expect.objectContaining({ description: "Copy what you wrote, then sign in again." }),
   );
   expect(router.refresh).not.toHaveBeenCalled();
+  watch.unmount();
+});
+
+it("doesn't take words that are already saved for unsent ones", () => {
+  const watch = render(
+    <>
+      <textarea defaultValue="Writes about tides." />
+      <SessionWatch />
+    </>,
+  );
+  sessionEnded();
+  expect(router.refresh).toHaveBeenCalledOnce();
   watch.unmount();
 });
 

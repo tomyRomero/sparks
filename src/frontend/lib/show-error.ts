@@ -37,11 +37,8 @@ export function showSessionEnded() {
 export const hasUnsent = (within: ParentNode) =>
   within.querySelector('form:not([aria-busy="true"]) [data-unsent]') !== null;
 
-/** Whether a box on the page has text in it that leaving would lose. */
-export function isWriting() {
-  const boxes = document.querySelectorAll<HTMLTextAreaElement>("textarea");
-  return document.querySelector("[data-unsent]") !== null || Array.from(boxes).some((box) => box.value.trim() !== "");
-}
+/** Whether leaving the page would lose something, or cut off something being sent. */
+export const isWriting = () => document.querySelector("[data-unsent]") !== null;
 
 export function clearSessionEnded() {
   toast.dismiss(SESSION_TOAST);

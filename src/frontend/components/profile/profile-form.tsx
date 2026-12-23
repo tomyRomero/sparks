@@ -89,6 +89,7 @@ export function ProfileForm({ profile: initial }: { profile: Profile }) {
             autoComplete="name"
             required
             maxLength={limits.displayNameMax}
+            data-unsent={displayName.value.trim() !== profile.displayName || undefined}
             {...displayName.props}
             {...fieldDescription("displayName", nameError)}
           />
@@ -106,6 +107,7 @@ export function ProfileForm({ profile: initial }: { profile: Profile }) {
             maxLength={limits.bioMax}
             rows={4}
             className="min-h-30"
+            data-unsent={bio.value.trim() !== (profile.bio ?? "") || undefined}
             {...bio.props}
             {...fieldDescription("bio", bioError, "hint")}
           />
