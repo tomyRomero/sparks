@@ -43,7 +43,7 @@
 
 .back {
   visibility: hidden;
-  background: light-dark(#231a00, #3a2b00);
+  background: light-dark(#231a00, #6a4f0a);
   clip-path: polygon(0 0, 100% 0, 100% 100%, var(--corner) 100%, 0 calc(100% - var(--corner)));
   color: #ffd668;
   transform: rotateY(180deg);
