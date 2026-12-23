@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sparks.Api.Activity.Models;
 using Sparks.Api.Common.Data;
 using Sparks.Api.Common.Models;
+using Sparks.Api.Posts.Services;
 using Sparks.Api.Storage.Services;
 using Sparks.Api.Users.Models;
 
@@ -207,11 +208,7 @@ public sealed class ActivityService(SparksDbContext db, TimeProvider time)
                 group => group.OrderByDescending(row => row.At).Select(row => row.ActorId).Take(ActorsShown).ToList());
 
         var actorIds = actorIdsByGroup.Values.SelectMany(ids => ids).Distinct().ToList();
-        var postIds = groups
-            .Where(group => group.CommentId is null && group.PostId is not null)
-            .Select(group => group.PostId!.Value)
-            .Distinct()
-            .ToList();
+        var postIds = groups.Select(group => group.PostId).OfType<long>().Distinct().ToList();
         var commentIds = groups
             .Where(group => group.CommentId is not null)
             .Select(group => group.CommentId!.Value)
@@ -223,12 +220,10 @@ public sealed class ActivityService(SparksDbContext db, TimeProvider time)
             .Select(user => new UserSummary(user.Id, user.Username, user.DisplayName, FileUrls.Of(user.AvatarKey)))
             .ToDictionaryAsync(user => user.Id, ct);
 
-        // Substring runs as SQL SUBSTRING, so long posts aren't read in full,
+        var posts = await db.ReadSharedAsync(postIds, ct);
+
+        // Substring runs as SQL SUBSTRING, so long comments aren't read in full,
         // and unlike string.Substring it copes with shorter text.
-        var postExcerpts = await db.Posts
-            .Where(post => postIds.Contains(post.Id))
-            .Select(post => new { post.Id, Excerpt = post.Body.Substring(0, ExcerptLength) })
-            .ToDictionaryAsync(post => post.Id, post => post.Excerpt, ct);
         var commentExcerpts = await db.Comments
             .Where(comment => commentIds.Contains(comment.Id))
             .Select(comment => new { comment.Id, Excerpt = comment.Body.Substring(0, ExcerptLength) })
@@ -238,9 +233,10 @@ public sealed class ActivityService(SparksDbContext db, TimeProvider time)
         foreach (var group in groups)
         {
             var follow = group.Kind == (int)ActivityKind.Follow;
+            var post = group.PostId is { } postId ? posts.GetValueOrDefault(postId) : null;
             var excerpt = group.CommentId is { } commentId
                 ? commentExcerpts.GetValueOrDefault(commentId)
-                : group.PostId is { } postId ? postExcerpts.GetValueOrDefault(postId) : null;
+                : post?.Body[..Math.Min(post.Body.Length, ExcerptLength)];
             var who = actorIdsByGroup.GetValueOrDefault((group.Kind, group.SubjectId)) ?? [];
             var known = who.Select(id => actors.GetValueOrDefault(id)).OfType<UserSummary>().ToList();
             if (known.Count > 0 && (follow || excerpt is not null))
@@ -251,6 +247,7 @@ public sealed class ActivityService(SparksDbContext db, TimeProvider time)
                     known,
                     group.Count,
                     group.PostId,
+                    post,
                     group.CommentId,
                     excerpt,
                     readAt is null || group.At > readAt));

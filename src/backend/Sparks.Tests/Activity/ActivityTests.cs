@@ -76,6 +76,27 @@ public sealed class ActivityTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task An_item_carries_the_spark_it_happened_on()
+    {
+        var (me, _) = await factory.SignedInClientAsync(Ct);
+        var (other, otherUser) = await factory.SignedInClientAsync(Ct);
+        var myPost = await me.CreatePostAsync("My spark", Ct);
+        var othersPost = await other.CreatePostAsync("Their spark", Ct);
+        var myComment = await me.CommentAsync(othersPost.Id, "My comment", Ct);
+
+        await other.PutAsync($"/api/v1/users/{myPost.Author.Username}/follow", content: null, Ct);
+        await LikePostAsync(other, myPost.Id);
+        await other.ReplyAsync(myComment.Id, "Their reply to me", Ct);
+
+        var activity = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>(ActivityPath, Ct);
+
+        activity.Items.Select(item => (item.Kind, item.Post?.Id, item.Post?.Body, item.Post?.Author.Username)).Should().Equal(
+            (ActivityKind.Reply, othersPost.Id, "Their spark", otherUser.Username),
+            (ActivityKind.PostLike, myPost.Id, "My spark", myPost.Author.Username),
+            (ActivityKind.Follow, null, null, null));
+    }
+
+    [Fact]
     public async Task Marking_read_counts_only_later_activity_as_unread()
     {
         var (me, _) = await factory.SignedInClientAsync(Ct);

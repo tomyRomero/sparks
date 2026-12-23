@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Sparks.Api.Common.Models;
+using Sparks.Api.Posts.Models;
 using Sparks.Api.Users.Models;
 
 namespace Sparks.Api.Activity.Models;
@@ -31,6 +32,7 @@ public enum ActivityKind
 /// <param name="Actors">Who did it, latest first, up to three.</param>
 /// <param name="Count">How many did it: one for a comment or reply, every liker for a like, every new follower that day for a follow.</param>
 /// <param name="PostId">The post it's about; null for a follow.</param>
+/// <param name="Post">That post, to show beside it; null for a follow.</param>
 /// <param name="CommentId">The comment liked, or the new comment or reply; null for a post like or a follow.</param>
 /// <param name="Excerpt">The start of the post or comment liked, or of the new comment; null for a follow.</param>
 /// <param name="Unread">Newer than the point the member last marked as read.</param>
@@ -40,6 +42,7 @@ public sealed record ActivityItem(
     IReadOnlyList<UserSummary> Actors,
     int Count,
     long? PostId,
+    SharedSparkResponse? Post,
     long? CommentId,
     string? Excerpt,
     bool Unread);
