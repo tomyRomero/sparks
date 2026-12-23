@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useDiscard } from "@/components/ui/discard";
+import { isForNewTab } from "@/lib/new-tab";
 
 type UnsavedGuardProps = { unsaved: boolean; onDiscard: () => void };
 
@@ -44,7 +45,7 @@ export function UnsavedGuard({ unsaved, onDiscard }: UnsavedGuardProps) {
 
 /** Where a click is about to take this tab, if it leaves the page. */
 function linkFollowed(event: MouseEvent): string | null {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  if (event.button !== 0 || isForNewTab(event)) return null;
   const href = (event.target as Element).closest?.("a[href]")?.getAttribute("href");
   // A new spark opens over the page, which keeps what's in it.
   return href?.startsWith("/") && href !== "/create" ? href : null;

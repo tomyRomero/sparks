@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SparkObject } from "@/components/objects/spark-object";
 import type { Post } from "@/lib/api/types";
 import { kindInfo } from "@/lib/kinds";
+import { isForNewTab } from "@/lib/new-tab";
 import { splitSpark } from "@/lib/spark-text";
 import { cn } from "@/lib/utils";
 import { SparkLink } from "./spark-link";
@@ -29,7 +30,7 @@ export function SparkThing({ post, size = "feed", eager, className }: SparkThing
         data-thing={post.id}
         className={cn("block", size === "feed" ? "rounded-ground" : "rounded-[3px]", className)}
         onClick={(event) => {
-          if (!punchline || turned) return;
+          if (!punchline || turned || isForNewTab(event)) return;
           event.preventDefault();
           setTurned(true);
         }}
