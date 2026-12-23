@@ -37,6 +37,13 @@
   --orb: transparent;
 }
 
+/* A line never breaks. In type too small to read, under 9px, it gives its place to the sky and the paper. */
+.line {
+  max-height: calc((1em - 9px) * 999);
+  overflow: visible clip;
+  white-space: nowrap;
+}
+
 .second {
   padding-left: 1em;
 }

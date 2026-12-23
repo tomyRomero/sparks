@@ -47,7 +47,7 @@ const oneLine = (text: string) => text.trim().replace(/\s+/g, " ");
 /** What the thing itself is called: its title, or the start of its words. */
 export function sparkTitle(kind: SparkKind, body: string): string {
   const { title, text } = splitSpark(kind, body);
-  return title ?? excerpt(text, 60);
+  return title ?? excerpt(inOneLine(kind, text), 60);
 }
 
 const captionedKinds: ReadonlySet<SparkKind> = new Set<SparkKind>(["artwork", "fashion", "photography"]);
@@ -66,11 +66,11 @@ const printedKinds: ReadonlySet<SparkKind> = new Set<SparkKind>(["haiku", "quote
 const PRINT_LENGTH = 260;
 const HAIKU_LINES = 4;
 
-/** A haiku's lines as they fit on its strip. */
+/** A haiku's lines as they fit on its strip, each short enough to read there on a phone. */
 export function printedLines(body: string): string[] {
   return haikuLines(body)
     .slice(0, HAIKU_LINES)
-    .map((line) => excerpt(line, 90));
+    .map((line) => excerpt(line, 70));
 }
 
 /** Words as they fit on a sign, a sticky note or a block. */
@@ -110,12 +110,18 @@ export function haikuLines(body: string): string[] {
 export function foundWords({ kind, body, aiPrompt }: Pick<Post, "kind" | "body" | "aiPrompt">, term: string): string {
   const { title, text } = splitSpark(kind, body);
   const idea = aiPrompt && aiPrompt[0].toUpperCase() + aiPrompt.slice(1);
-  const matching = [idea, title, text].find((words) => words && matchParts(words, term).some(({ match }) => match));
-  return excerptAround(matching || title || text, term, 88);
+  const words = inOneLine(kind, text);
+  const matching = [idea, title, words].find((part) => part && matchParts(part, term).some(({ match }) => match));
+  return excerptAround(matching || title || words, term, 88);
 }
 
 /** One-line preview: the title if any, never a joke's punchline. */
 export function sparkPreview(kind: SparkKind, body: string, max: number): string {
   const { title, text } = splitSpark(kind, body);
-  return excerpt(title ?? text, max);
+  return excerpt(title ?? inOneLine(kind, text), max);
+}
+
+/** A haiku read on from line to line still says where each one ends. */
+function inOneLine(kind: SparkKind, text: string): string {
+  return kind === "haiku" ? haikuLines(text).join(" / ") : text;
 }

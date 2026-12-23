@@ -97,6 +97,11 @@ describe("foundWords", () => {
     const joke = { kind: "joke" as const, body: "Why did the tide leave?\n\nIt had a wave to catch.", aiPrompt: null };
     expect(foundWords(joke, "wave")).toBe("Why did the tide leave?");
   });
+
+  it("says where a haiku's lines end", () => {
+    const haiku = { kind: "haiku" as const, body: "Low tide\nthe boats lean\non nothing", aiPrompt: null };
+    expect(foundWords(haiku, "boats")).toBe("Low tide / the boats lean / on nothing");
+  });
 });
 
 describe("sparkTitle", () => {
