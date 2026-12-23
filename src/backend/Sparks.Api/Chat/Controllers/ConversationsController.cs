@@ -14,9 +14,9 @@ namespace Sparks.Api.Chat.Controllers;
 [Route("api/v1/conversations")]
 public sealed class ConversationsController(ChatService chat) : ControllerBase
 {
-    /// <summary>The inbox, most recent message first.</summary>
+    /// <summary>The inbox, most recent message first; with <c>q</c>, only conversations with members it matches.</summary>
     [HttpGet]
-    public Task<OpaqueCursorPage<ConversationResponse>> GetInbox([FromQuery] OpaquePageRequest query, CancellationToken ct) =>
+    public Task<OpaqueCursorPage<ConversationResponse>> GetInbox([FromQuery] InboxQuery query, CancellationToken ct) =>
         chat.GetInboxAsync(User.GetUserId(), query, ct);
 
     /// <summary>Opens the conversation with a member: 201 the first time, 200 after.</summary>

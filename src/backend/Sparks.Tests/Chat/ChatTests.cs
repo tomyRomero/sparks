@@ -4,6 +4,7 @@ using FluentAssertions;
 using Sparks.Api.Chat.Models;
 using Sparks.Api.Common.Models;
 using Sparks.Api.Posts.Data;
+using Sparks.Api.Users.Models;
 using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Chat;
@@ -217,6 +218,34 @@ public sealed class ChatTests(SparksApiFactory factory)
         inbox.Items[0].LastMessage.Should().BeEquivalentTo(latest);
         inbox.Items[0].UnreadCount.Should().Be(2);
         inbox.Items[1].UnreadCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Searching_the_inbox_looks_past_its_first_page_for_the_other_member()
+    {
+        var (me, myself) = await factory.SignedInClientAsync(Ct);
+        var (juniper, withJuniper) = await OpenWithNewMemberAsync(me);
+        await SendAsync(juniper, withJuniper, "Long ago");
+        (await juniper.PatchJsonAsync("/api/v1/users/me", new UpdateProfileRequest { DisplayName = "Juniper Moss" }, Ct))
+            .EnsureSuccessStatusCode();
+        var (ann, withAnn) = await OpenWithNewMemberAsync(me);
+        await SendAsync(ann, withAnn, "Just now");
+        var username = (await me.GetJsonAsync<ConversationResponse>($"{ConversationsPath}/{withJuniper}", Ct)).With.Username;
+
+        var byName = await SearchAsync("juniper m");
+        var byUsername = await SearchAsync(username.ToUpperInvariant());
+        var byMyself = await SearchAsync(myself.Username);
+
+        byName.Should().Equal(withJuniper);
+        byUsername.Should().Equal(withJuniper);
+        byMyself.Should().BeEmpty("every conversation is with the member searching, who isn't who they're looking for");
+
+        async Task<IEnumerable<long>> SearchAsync(string q)
+        {
+            var found = await me.GetJsonAsync<OpaqueCursorPage<ConversationResponse>>(
+                $"{ConversationsPath}?limit=1&q={Uri.EscapeDataString(q)}", Ct);
+            return found.Items.Select(conversation => conversation.Id);
+        }
     }
 
     [Fact]

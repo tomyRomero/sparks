@@ -24,11 +24,19 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
     /// opened but never written in stay out of it.
     /// </summary>
     public async Task<OpaqueCursorPage<ConversationResponse>> GetInboxAsync(
-        long userId, OpaquePageRequest query, CancellationToken ct)
+        long userId, InboxQuery query, CancellationToken ct)
     {
         var conversations = db.Conversations.AsNoTracking()
             .Where(conversation => (conversation.UserAId == userId || conversation.UserBId == userId)
                 && conversation.Messages.Any());
+
+        if (!string.IsNullOrWhiteSpace(query.Q))
+        {
+            var text = query.Q.Trim();
+            conversations = conversations.Where(conversation => conversation.UserAId == userId
+                ? conversation.UserB.Username.Contains(text) || conversation.UserB.DisplayName.Contains(text)
+                : conversation.UserA.Username.Contains(text) || conversation.UserA.DisplayName.Contains(text));
+        }
 
         if (query.Cursor is not null)
         {

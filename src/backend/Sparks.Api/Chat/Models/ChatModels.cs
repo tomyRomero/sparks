@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using Sparks.Api.Common.Constants;
+using Sparks.Api.Common.Models;
 using Sparks.Api.Posts.Data;
 using Sparks.Api.Users.Models;
 
@@ -45,6 +46,14 @@ public sealed record SharedSparkResponse(
     DateTime CreatedAt)
 {
     public const int ExcerptLength = 300;
+}
+
+/// <summary>The inbox, or only the conversations with a member being looked for.</summary>
+public sealed record InboxQuery : OpaquePageRequest
+{
+    /// <summary>Matches the other member's username or display name.</summary>
+    [StringLength(InputLimits.SearchMaxLength)]
+    public string? Q { get; init; }
 }
 
 /// <summary>Opens the conversation with a member, creating it the first time.</summary>
