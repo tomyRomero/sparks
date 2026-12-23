@@ -36,7 +36,7 @@ const widths: [letters: RegExp, ems: number][] = [
   [/[\s.,;:!'’|ijlI]/, 0.27],
   [/[frst()“”-]/, 0.42],
   [/[mw]/, 0.9],
-  [/[MW—\p{Lo}\p{Extended_Pictographic}]/u, 1.04],
+  [/[MW\u2014\p{Lo}\p{Extended_Pictographic}]/u, 1.04],
   [/[\p{Lu}\d]/u, 0.78],
 ];
 
