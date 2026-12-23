@@ -20,7 +20,8 @@ test("a comment is answered on its own page, and leads back to what it's on", as
   }
 
   await replies.getByRole("button", { name: "Edit" }).last().click();
-  await expectAbove(replies.getByRole("button", { name: "Save" }), line);
+  await expect(line).toBeHidden();
+  await expectAbove(replies.getByRole("button", { name: "Save" }), page.getByRole("navigation", { name: "Main" }));
   await replies.getByRole("button", { name: "Cancel" }).click();
 
   await replies

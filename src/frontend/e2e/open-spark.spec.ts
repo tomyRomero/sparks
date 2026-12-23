@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, expectAbove, shareSpark, signUp, test } from "./support";
+import { expect, shareSpark, signUp, test } from "./support";
 
 const words = "A spark to open over the feed.";
 
@@ -73,22 +73,27 @@ test("a comment left by Back is there again", async ({ page }) => {
   await expect(spark.getByRole("textbox", { name: "Say something about it" })).toHaveValue("Half a thought");
 });
 
-test("a reply and an edit open clear of the line pinned under them", async ({ page }) => {
+test("a reply and an edit open in view, the only line to write in", async ({ page }) => {
   // A phone with its keyboard up.
   await page.setViewportSize({ width: 390, height: 360 });
   const { spark } = await openFromHome(page);
   const pinned = spark.getByRole("textbox", { name: "Say something about it" });
   await pinned.fill("Half a thought");
   await pinned.press("Enter");
-  await spark.getByRole("button", { name: "Reply" }).click();
+  const answer = spark.getByRole("button", { name: "Reply" });
+  await answer.click();
 
   const reply = spark.getByRole("textbox", { name: /^Reply to / });
   await expect(reply).toBeFocused();
-  await expectAbove(reply, pinned);
+  await expect(reply).toBeInViewport({ ratio: 1 });
+  await expect(pinned).toBeHidden();
+  await answer.click();
+  await expect(reply).toBeHidden();
+  await expect(pinned).toBeVisible();
 
-  await reply.press("Escape");
   await spark.getByRole("button", { name: "Edit" }).click();
-  await expectAbove(spark.getByRole("button", { name: "Save" }), pinned);
+  await expect(spark.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });
+  await expect(pinned).toBeHidden();
 });
 
 test("a double tap on a picture shows its heart to someone who wants less motion", async ({ page }) => {
@@ -102,18 +107,4 @@ test("a double tap on a picture shows its heart to someone who wants less motion
   await picture.dblclick();
   await expect(page.getByRole("button", { name: /^Like/, pressed: true }).first()).toBeVisible();
   await expect(picture.locator("svg")).toHaveCSS("animation-duration", "0.9s");
-});
-
-test("there's one line to write in at a time", async ({ page }) => {
-  const { spark } = await openFromHome(page);
-  const field = spark.getByRole("textbox", { name: "Say something about it" });
-  await field.fill("First");
-  await field.press("Enter");
-  const reply = spark.getByRole("button", { name: "Reply" });
-  await reply.click();
-  await expect(spark.getByRole("textbox", { name: /^Reply to / })).toBeFocused();
-  await expect(field).toBeHidden();
-
-  await reply.click();
-  await expect(field).toBeVisible();
 });
