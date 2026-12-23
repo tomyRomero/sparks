@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Marked } from "@/components/search/highlight";
 import { IntentLink } from "@/components/ui/intent-link";
 import type { Post } from "@/lib/api/types";
+import { kindInfo } from "@/lib/kinds";
 import { haikuLines, splitSpark } from "@/lib/spark-text";
 import { cn } from "@/lib/utils";
 import { PictureViewer } from "./picture-viewer";
@@ -24,13 +25,15 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
   const card = variant === "card";
   const { title, text, punchline } = splitSpark(post.kind, post.body);
   const href = `/p/${post.id}`;
+  const cut = card && kindInfo(post.kind).cardLines;
+  const cutTitle = card && "line-clamp-3";
   const linked = (content: React.ReactNode, className?: string) =>
     card ? (
-      <IntentLink href={href} className={cn("block", className)}>
+      <IntentLink href={href} className={cn("block wrap-anywhere", className)}>
         {content}
       </IntentLink>
     ) : (
-      <div className={className}>{content}</div>
+      <div className={cn("wrap-anywhere", className)}>{content}</div>
     );
   const picture = (frame: string, sizes: string, imageClassName?: string) =>
     post.imageUrl && (
@@ -62,6 +65,7 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
                   <p
                     className={cn(
                       "pointer-events-none absolute right-5 bottom-4 left-5 font-display font-extrabold tracking-[0.14em] uppercase",
+                      cutTitle,
                       card ? "text-xl sm:text-[26px]" : "text-2xl sm:text-3xl",
                     )}
                   >
@@ -74,7 +78,8 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
             title && (
               <p
                 className={cn(
-                  "px-5 pt-5 font-display font-extrabold tracking-[0.14em] uppercase sm:px-6",
+                  "mx-5 mt-5 font-display font-extrabold tracking-[0.14em] uppercase sm:mx-6",
+                  cutTitle,
                   card ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl",
                 )}
               >
@@ -89,7 +94,8 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
                 <span
                   className={cn(
                     "mt-2 block font-script leading-relaxed whitespace-pre-line",
-                    card ? "line-clamp-6 text-[14.5px]" : "text-base",
+                    cut,
+                    card ? "text-[14.5px]" : "text-base",
                   )}
                 >
                   <Marked text={text} />
@@ -116,6 +122,7 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
                 <span
                   className={cn(
                     "block font-display leading-tight font-bold tracking-tight",
+                    cutTitle,
                     card ? "text-xl" : "text-2xl",
                   )}
                 >
@@ -125,7 +132,8 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
               <span
                 className={cn(
                   "mt-2 block leading-relaxed whitespace-pre-line text-ink-soft",
-                  card ? "line-clamp-[8] text-sm sm:text-[15px]" : "text-base",
+                  cut,
+                  card ? "text-sm sm:text-[15px]" : "text-base",
                 )}
               >
                 <Marked text={text} />
@@ -143,14 +151,15 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
           {linked(
             <>
               {title && (
-                <span className={cn("block font-display font-bold", card ? "text-[21px]" : "text-2xl")}>
+                <span className={cn("block font-display font-bold", cutTitle, card ? "text-[21px]" : "text-2xl")}>
                   <Marked text={title} />
                 </span>
               )}
               <span
                 className={cn(
                   "mt-1.5 block leading-relaxed whitespace-pre-line text-ink-soft",
-                  card ? "line-clamp-4 text-[15px]" : "text-base",
+                  cut,
+                  card ? "text-[15px]" : "text-base",
                 )}
               >
                 <Marked text={text} />
@@ -170,10 +179,7 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
           )}
           {linked(
             <span
-              className={cn(
-                "block leading-relaxed whitespace-pre-line",
-                card ? "line-clamp-4 text-[15px]" : "text-[17px]",
-              )}
+              className={cn("block leading-relaxed whitespace-pre-line", cut, card ? "text-[15px]" : "text-[17px]")}
             >
               <Marked text={text} />
             </span>,
@@ -184,18 +190,20 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
     case "haiku":
       return linked(
         <figure className={cn("m-0 rounded-[14px] bg-raised", card ? "px-6 py-5 sm:px-7" : "px-7 py-7 sm:px-9")}>
-          {haikuLines(post.body).map((line, index) => (
-            <span
-              key={index}
-              className={cn(
-                "block font-display leading-snug font-medium tracking-tight",
-                card ? "text-xl sm:text-2xl" : "text-2xl sm:text-[28px]",
-                index === 1 && "ps-6 sm:ps-7",
-              )}
-            >
-              <Marked text={line} />
-            </span>
-          ))}
+          <span className={cn("block", cut)}>
+            {haikuLines(post.body).map((line, index) => (
+              <span
+                key={index}
+                className={cn(
+                  "block font-display leading-snug font-medium tracking-tight",
+                  card ? "text-xl sm:text-2xl" : "text-2xl sm:text-[28px]",
+                  index === 1 && "ps-6 sm:ps-7",
+                )}
+              >
+                <Marked text={line} />
+              </span>
+            ))}
+          </span>
         </figure>,
       );
 
@@ -208,6 +216,7 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
           <span
             className={cn(
               "block font-display leading-tight font-semibold tracking-tight",
+              cut,
               card ? "text-[22px] sm:text-[26px]" : "text-3xl",
             )}
           >
@@ -221,6 +230,7 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
         <span
           className={cn(
             "block py-1 font-display leading-[1.15] font-bold tracking-[-0.025em]",
+            cut,
             card ? "text-[26px] sm:text-[30px]" : "text-4xl",
           )}
         >
@@ -232,11 +242,11 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
       return (
         <div className="flex flex-col gap-3">
           {linked(
-            <span className={cn("block leading-normal whitespace-pre-line", card ? "text-lg" : "text-xl")}>
+            <span className={cn("block leading-normal whitespace-pre-line", cut, card ? "text-lg" : "text-xl")}>
               <Marked text={text} />
             </span>,
           )}
-          {punchline && <Punchline text={punchline} large={!card} />}
+          {punchline && <Punchline text={punchline} large={!card} className={cn("wrap-anywhere", cut)} />}
           {picture("aspect-[4/3]", columnSizes)}
         </div>
       );
@@ -245,9 +255,7 @@ export function SparkContent({ post, variant, eagerImage = false, onDoubleTap }:
       return (
         <div className="flex flex-col gap-3">
           {linked(
-            <span
-              className={cn("block leading-relaxed whitespace-pre-line", card ? "line-clamp-6 text-[17px]" : "text-lg")}
-            >
+            <span className={cn("block leading-relaxed whitespace-pre-line", cut, card ? "text-[17px]" : "text-lg")}>
               <Marked text={text} />
             </span>,
           )}
@@ -381,7 +389,7 @@ function TapFrame({
   );
 }
 
-function Punchline({ text, large }: { text: string; large: boolean }) {
+function Punchline({ text, large, className }: { text: string; large: boolean; className: string }) {
   const [shown, setShown] = useState(false);
   const revealed = useRef<HTMLParagraphElement>(null);
 
@@ -408,6 +416,7 @@ function Punchline({ text, large }: { text: string; large: boolean }) {
       className={cn(
         "animate-pop font-display leading-tight font-semibold tracking-[-0.015em] whitespace-pre-line outline-none",
         large ? "text-3xl" : "text-2xl",
+        className,
       )}
     >
       <Marked text={text} />

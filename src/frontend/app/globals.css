@@ -105,6 +105,8 @@
 @layer base {
   body {
     @apply bg-canvas font-sans text-ink antialiased;
+    /* A pasted link wraps rather than run off the side. In a flex row it needs wrap-anywhere too. */
+    overflow-wrap: break-word;
   }
 
   :focus-visible {

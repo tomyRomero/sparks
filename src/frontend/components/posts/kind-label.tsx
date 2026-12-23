@@ -31,7 +31,7 @@ export function AiPrompt({ prompt }: { prompt: string }) {
   return (
     <p className="flex items-start gap-2 rounded-[10px] bg-raised px-3 py-2 font-mono text-xs leading-relaxed text-muted">
       <Zap className="mt-0.5 size-3.5 shrink-0 fill-current text-charge" aria-hidden />
-      <span>
+      <span className="wrap-anywhere">
         <span className="text-ink-soft">Prompt</span> {prompt}
       </span>
     </p>

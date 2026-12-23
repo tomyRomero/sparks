@@ -86,7 +86,7 @@ export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded =
         <div className="min-w-0 flex-1">
           <header className="flex items-start gap-2">
             <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-              <IntentLink href={profile} className="text-sm font-semibold hover:underline">
+              <IntentLink href={profile} className="text-sm font-semibold wrap-anywhere hover:underline">
                 {comment.author.displayName}
               </IntentLink>
               <span className="label-mono">@{comment.author.username}</span>
