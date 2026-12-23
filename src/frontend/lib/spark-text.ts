@@ -2,7 +2,7 @@ import type { SparkKind } from "@/lib/api/types";
 import { excerpt } from "@/lib/text";
 
 export type SparkText = {
-  /** A first line "Title: ...", for movie scripts, book plots and artworks. */
+  /** A first line "Title: ...", for the kinds that have one: scripts, plots and pictures. */
   title: string | null;
   /** The rest of the text; for a joke, the setup. */
   text: string;
@@ -10,7 +10,13 @@ export type SparkText = {
   punchline: string | null;
 };
 
-const titledKinds: ReadonlySet<SparkKind> = new Set<SparkKind>(["movieScript", "bookPlot", "artwork"]);
+const titledKinds: ReadonlySet<SparkKind> = new Set<SparkKind>([
+  "movieScript",
+  "bookPlot",
+  "artwork",
+  "fashion",
+  "photography",
+]);
 
 /** Splits a spark by its kind's layout (see SparkBriefs.cs). Text that doesn't follow it shows as written. */
 export function splitSpark(kind: SparkKind, body: string): SparkText {

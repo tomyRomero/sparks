@@ -46,6 +46,22 @@ export function timeAgo(iso: string, clock = deviceClock()): string {
   return shortDate(iso, clock);
 }
 
+/** The same in words, as a byline says it: "5 minutes ago", "yesterday", "2 days ago", then "Sep 12". */
+export function spokenAge(iso: string, clock = deviceClock()): string {
+  const elapsed = clock.now - Date.parse(iso);
+  if (elapsed < minute) return "just now";
+  if (elapsed < hour) return ago(elapsed / minute, "minute");
+  if (elapsed < day) return ago(elapsed / hour, "hour");
+  if (elapsed < 2 * day) return "yesterday";
+  if (isRecent(iso, clock.now)) return ago(elapsed / day, "day");
+  return shortDate(iso, clock);
+}
+
+function ago(amount: number, unit: string): string {
+  const whole = Math.floor(amount);
+  return `${whole} ${unit}${whole === 1 ? "" : "s"} ago`;
+}
+
 /** "Sep 30, 2026, 4:43 PM". */
 export function fullDate(iso: string, { timeZone } = deviceClock()): string {
   return format("full", iso, timeZone);

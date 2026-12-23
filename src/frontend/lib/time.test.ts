@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { agoPhrase, clockTime, dayLabel, fullDate, lastActive, monthAndYear, sameDay, timeAgo } from "./time";
+import {
+  agoPhrase,
+  clockTime,
+  dayLabel,
+  fullDate,
+  lastActive,
+  monthAndYear,
+  sameDay,
+  spokenAge,
+  timeAgo,
+} from "./time";
 
 const clock = { now: Date.parse("2026-09-30T12:00:00Z") };
 
@@ -13,6 +23,19 @@ describe("timeAgo", () => {
     ["2025-12-24T12:00:00Z", "Dec 24, 2025"],
   ])("shows %s as %s", (iso, expected) => {
     expect(timeAgo(iso, clock)).toBe(expected);
+  });
+});
+
+describe("spokenAge", () => {
+  it.each([
+    ["2026-09-30T11:59:30Z", "just now"],
+    ["2026-09-30T11:59:00Z", "1 minute ago"],
+    ["2026-09-30T09:00:00Z", "3 hours ago"],
+    ["2026-09-29T12:00:00Z", "yesterday"],
+    ["2026-09-28T12:00:00Z", "2 days ago"],
+    ["2026-09-12T12:00:00Z", "Sep 12"],
+  ])("says %s as %s", (iso, expected) => {
+    expect(spokenAge(iso, clock)).toBe(expected);
   });
 });
 

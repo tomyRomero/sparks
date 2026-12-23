@@ -19,6 +19,11 @@ describe("splitSpark", () => {
     });
   });
 
+  it("lifts the name off a photo or an outfit too", () => {
+    expect(splitSpark("photography", "Title: Blue hour\n\nThe pier before the lamps.").title).toBe("Blue hour");
+    expect(splitSpark("fashion", "A coat cut from a map.").title).toBeNull();
+  });
+
   it("leaves titles alone in kinds that don't have them", () => {
     expect(splitSpark("regular", "Title: not really\n\nJust a spark.").title).toBeNull();
   });
