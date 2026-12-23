@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Agbalumo, Bricolage_Grotesque, Courier_Prime, Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import { siteUrl } from "@/lib/api/config";
-import { THEME_COOKIE, toTheme } from "@/lib/preferences";
+import { barColor, THEME_COOKIE, toTheme } from "@/lib/preferences";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -27,15 +27,20 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f5fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#070c16" },
-  ],
-};
+const chosenTheme = async () => toTheme((await cookies()).get(THEME_COOKIE)?.value);
+
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await chosenTheme();
+  return {
+    themeColor: (["light", "dark"] as const).map((scheme) => ({
+      media: `(prefers-color-scheme: ${scheme})`,
+      color: barColor(theme, scheme),
+    })),
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = toTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const theme = await chosenTheme();
   return (
     <html
       lang="en"
