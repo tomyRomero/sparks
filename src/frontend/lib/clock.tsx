@@ -49,3 +49,8 @@ export function useClock(): Clock & { local: boolean } {
   );
   return useMemo(() => ({ now: moment, timeZone: local ? undefined : "UTC", local }), [moment, local]);
 }
+
+/** The reader's time zone, for what doesn't change as time passes: UTC until the page is hydrated, then their own. */
+export function useTimeZone(): Clock["timeZone"] {
+  return useHydrated() ? undefined : "UTC";
+}

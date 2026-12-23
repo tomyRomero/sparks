@@ -1,7 +1,7 @@
 import { LocalTime } from "@/components/ui/local-time";
 import type { Message, UserSummary } from "@/lib/api/types";
 import { groupChat } from "@/lib/chat";
-import { useClock } from "@/lib/clock";
+import { useTimeZone } from "@/lib/clock";
 import { fullDate } from "@/lib/time";
 import { ChatLine, chatRunStyle } from "./chat-line";
 
@@ -15,9 +15,9 @@ type ChatDaysProps = {
 
 /** What was said, by day, and by who said it in one go. */
 export function ChatDays({ messages, other, settled }: ChatDaysProps) {
-  const clock = useClock();
+  const timeZone = useTimeZone();
   const lastMine = messages.findLast((message) => message.senderId !== other.id);
-  return groupChat(messages, clock.timeZone).map(({ day, runs }) => (
+  return groupChat(messages, timeZone).map(({ day, runs }) => (
     <section key={day} aria-labelledby={`day-${day}`}>
       <h2 id={`day-${day}`} className="pt-4.5 pb-2 text-center text-by font-semibold text-soft [&+ol]:mt-1">
         <LocalTime at={day} format="day" />
@@ -33,7 +33,7 @@ export function ChatDays({ messages, other, settled }: ChatDaysProps) {
                 message={message}
                 from={theirs ? other : undefined}
                 last={message === last}
-                title={clock.local ? fullDate(message.createdAt, clock) : undefined}
+                title={timeZone ? undefined : fullDate(message.createdAt)}
                 under={
                   message === last && (
                     <>

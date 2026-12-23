@@ -6,7 +6,7 @@ import { TypingBubble } from "@/components/comments/bubble";
 import { useSnug } from "@/components/comments/use-snug";
 import { Empty } from "@/components/ui/empty";
 import type { Conversation, CurrentUser, CursorPage, Message, Post, SharedSpark } from "@/lib/api/types";
-import { useClock } from "@/lib/clock";
+import { useTimeZone } from "@/lib/clock";
 import { queryKeys } from "@/lib/queries/keys";
 import { usePresence } from "@/lib/queries/presence";
 import { usePagedList } from "@/lib/queries/use-paged-list";
@@ -53,7 +53,7 @@ export function Chat({ conversation: { id, with: other }, initial, viewer }: Cha
 
   const words = useRef<HTMLDivElement>(null);
   // The reader's own time zone can move a message to another day, and so to a new bubble.
-  const { timeZone } = useClock();
+  const timeZone = useTimeZone();
   useSnug(words, [timeZone, ...messages.map(({ id }) => id), ...outgoing.map(({ key }) => key)].join());
   const room = useRef<HTMLElement>(null);
   useAboveKeyboard(room);
