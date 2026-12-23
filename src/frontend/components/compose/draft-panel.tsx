@@ -59,11 +59,7 @@ export function DraftPanel({ viewer, spark }: DraftPanelProps) {
       {setAside && !waiting && (
         <p className="mt-2 text-small text-soft">
           What you wrote is set aside.{" "}
-          <button
-            type="button"
-            onClick={() => spark.dispatch({ type: "bring-back" })}
-            className="h-touch font-bold text-blue"
-          >
+          <button type="button" onClick={spark.bringBack} className="h-touch font-bold text-blue">
             Bring it back
           </button>
         </p>

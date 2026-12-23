@@ -13,7 +13,7 @@ export type SparkInProgress = ReturnType<typeof useComposer>;
 
 /** A spark being made, and everything that can happen to it on the way. */
 export function useComposer(viewerId: number) {
-  const { composition, dispatch, kept, forget } = useComposition(viewerId);
+  const { composition, dispatch, forget } = useComposition(viewerId);
   const { kind, idea, image } = composition;
   const { poured, pour, stop: stopPouring } = usePour();
   const drafting = useDrafting((from, draft) => {
@@ -37,8 +37,6 @@ export function useComposer(viewerId: number) {
     /** A new draft's text so far, until it's all there. */
     poured,
     picture,
-    /** The browser has it, should they leave. */
-    kept,
     forget,
     dispatch,
     draftIt: () => void drafting.draft(kind, idea),
@@ -46,6 +44,14 @@ export function useComposer(viewerId: number) {
     writeYourself() {
       drafting.stop();
       dispatch({ type: "use-ai", withAi: false });
+    },
+    startOver() {
+      picture.stop();
+      dispatch({ type: "start-over" });
+    },
+    bringBack() {
+      picture.stop();
+      dispatch({ type: "bring-back" });
     },
     pick(next: SparkKind) {
       drafting.stop();

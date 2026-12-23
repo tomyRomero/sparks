@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { canKeepDrafts, forgetDraft, hasContent, loadDraft, saveDraft } from "@/lib/compose-draft";
+import { useCallback, useEffect, useReducer, useRef } from "react";
+import { forgetDraft, hasContent, loadDraft, onDraftGone, saveDraft } from "@/lib/compose-draft";
 import { blank, compose, type Composition, fromDraft, toDraft } from "@/lib/composition";
 
 /** How long typing pauses before it's saved. */
@@ -22,8 +22,7 @@ export function useComposition(viewerId: number) {
     const saved = loadDraft(viewerId);
     return saved ? fromDraft(saved) : blank;
   });
-  const [kept] = useState(canKeepDrafts);
-  /** Null once it's posted, and no longer a draft. */
+  /** Null once it's posted, here or in another tab, or they've signed out there: it's no longer a draft. */
   const latest = useRef<Composition | null>(composition);
 
   const keepLatest = useCallback(() => {
@@ -45,10 +44,12 @@ export function useComposition(viewerId: number) {
     };
   }, [keepLatest]);
 
+  useEffect(() => onDraftGone(viewerId, () => (latest.current = null)), [viewerId]);
+
   const forget = useCallback(() => {
     latest.current = null;
     forgetDraft(viewerId);
   }, [viewerId]);
 
-  return { composition, dispatch, kept, forget };
+  return { composition, dispatch, forget };
 }

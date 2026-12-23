@@ -92,6 +92,20 @@ it("asks before it's closed over an idea, and has it again after Back", async ()
   expect(idea().value).toBe("A lighthouse nobody visits");
 });
 
+it("doesn't say an idea is saved when it couldn't be", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation((key) => {
+    if (key === `sparks:draft:${sampleViewer.id}`) throw new DOMException("Full", "QuotaExceededError");
+  });
+  stubApi({});
+  show();
+  open();
+  fireEvent.change(idea(), { target: { value: "A lighthouse nobody visits" } });
+  // Long enough for a pause in the typing to have tried.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("alertdialog", { name: "Discard what you wrote?" })).toBeDefined();
+});
+
 it("shows a new spark first on home, and stands there", async () => {
   const post = samplePost({ id: 70, body: "The bus was early.", author: sampleViewer, commentCount: 0, likeCount: 0 });
   stubApi({ "POST /posts": post });

@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useDiscard } from "@/components/ui/discard";
 import type { CurrentUser } from "@/lib/api/types";
-import { canKeepDrafts } from "@/lib/compose-draft";
+import { useDraftKept } from "@/lib/compose-draft";
 import { hasUnsent } from "@/lib/show-error";
 import { useHydrated } from "@/lib/use-hydrated";
 import { Composer } from "./composer";
@@ -24,8 +24,8 @@ export function ComposerPage({ viewer }: { viewer: CurrentUser }) {
 function ReadyComposer({ viewer }: { viewer: CurrentUser }) {
   const router = useRouter();
   const compose = useCompose()!;
-  const [kept] = useState(canKeepDrafts);
-  const { leave, question } = useDiscard(() => (window.history.length > 1 ? router.back() : router.push("/")), kept);
+  const goBack = () => (window.history.length > 1 ? router.back() : router.push("/"));
+  const { leave, question } = useDiscard(goBack, useDraftKept());
   const page = useRef<HTMLDivElement>(null);
   return (
     <div ref={page} className="flex flex-1 flex-col">

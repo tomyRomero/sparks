@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadDraft } from "@/lib/compose-draft";
+import { inAnotherTab } from "@/lib/testing/other-tab";
 import { samplePost, sampleViewer } from "@/lib/testing/samples";
 import { later, stubApi } from "@/lib/testing/stub-api";
 import { stubBrowser } from "@/lib/testing/stub-browser";
@@ -16,6 +17,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -206,5 +208,52 @@ describe("writing it yourself", () => {
     await waitFor(() => expect(container.querySelector("[inert]")).toBeNull());
     expect(field("Your note").textContent).toBe("The bus was early.");
     expect(onPosted).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Start over", () => {}],
+    ["Bring it back", () => press("Start over")],
+  ])("doesn't put a late picture on what stands there after %s", async (leave, before) => {
+    const picture = later();
+    stubApi({ "POST /ai/images": picture.answer });
+    show();
+    pick("Note");
+    write("Your note", "The 6:40 bus was early today.");
+    before();
+    write("Your note", "Another note.");
+    press("Paint one");
+    fireEvent.change(field("What should it show?"), { target: { value: "A bus at dawn" } });
+    press("Paint it");
+    await screen.findByText("Painting your picture…");
+
+    press(leave);
+    expect(screen.queryByText("Painting your picture…")).toBeNull();
+    picture.give({ key: "images/9/bus.png", url: "/files/images/9/bus.png" });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(screen.queryByRole("button", { name: "Remove the picture" })).toBeNull();
+  });
+
+  it("says it isn't saved when the browser has no room for it", async () => {
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation((key) => {
+      if (key === `sparks:draft:${sampleViewer.id}`) throw new DOMException("Full", "QuotaExceededError");
+    });
+    show();
+    pick("Note");
+    write("Your note", "The 6:40 bus was early today.");
+    await screen.findByText(/can’t keep drafts/);
+
+    full.mockRestore();
+    write("Your note", "The bus was early.");
+    await screen.findByText(/Saved in this browser/);
+  });
+
+  it("isn't kept again once another tab has posted it or signed out", async () => {
+    const { unmount } = show();
+    pick("Note");
+    write("Your note", "The 6:40 bus was early today.");
+    await waitFor(() => expect(loadDraft(sampleViewer.id)).not.toBeNull());
+    inAnotherTab(`sparks:draft:${sampleViewer.id}`, null);
+    unmount();
+    expect(loadDraft(sampleViewer.id)).toBeNull();
   });
 });

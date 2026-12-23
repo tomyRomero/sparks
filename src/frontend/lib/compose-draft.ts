@@ -1,4 +1,6 @@
+import { useSyncExternalStore } from "react";
 import type { SparkKind, UploadedImage } from "@/lib/api/types";
+import { forgetKept, keptUnder, onKeptElsewhere } from "@/lib/kept";
 import { isKind } from "@/lib/kinds";
 import { limits } from "@/lib/limits";
 
@@ -88,46 +90,65 @@ export function loadDraft(viewerId: number): ComposeDraft | null {
   }
 }
 
-/** Whether it was kept: storage can be full or blocked. */
-export function saveDraft(viewerId: number, draft: ComposeDraft): boolean {
+/** Whether the draft was kept last time; null before there's one. Storage can be full or blocked. */
+let kept: boolean | null = null;
+const watchers = new Set<() => void>();
+
+function setKept(next: boolean | null) {
+  kept = next;
+  watchers.forEach((tell) => tell());
+}
+
+function watch(tell: () => void) {
+  watchers.add(tell);
+  return () => watchers.delete(tell);
+}
+
+/** Whether what's being written is safe in this browser. */
+export function useDraftKept(): boolean {
+  return useSyncExternalStore(
+    watch,
+    () => (kept ??= canKeep()),
+    () => true,
+  );
+}
+
+function canKeep(): boolean {
+  const canStore = store("sparks:check", "");
+  forgetKept("sparks:check");
+  return canStore;
+}
+
+function store(key: string, value: string): boolean {
   try {
-    window.localStorage.setItem(PREFIX + viewerId, JSON.stringify(draft));
+    window.localStorage.setItem(key, value);
     return true;
   } catch {
     return false;
   }
 }
 
-/** Whether this browser keeps anything: storage can be blocked. */
-export function canKeepDrafts(): boolean {
-  try {
-    window.localStorage.setItem(`${PREFIX}check`, "");
-    window.localStorage.removeItem(`${PREFIX}check`);
-    return true;
-  } catch {
-    return false;
-  }
+export function saveDraft(viewerId: number, draft: ComposeDraft) {
+  setKept(store(PREFIX + viewerId, JSON.stringify(draft)));
 }
 
 export function forgetDraft(viewerId: number) {
-  try {
-    window.localStorage.removeItem(PREFIX + viewerId);
-  } catch {
-    // Nothing was kept, then.
-  }
+  forgetKept(PREFIX + viewerId);
+  setKept(null);
 }
+
+/** Calls back when another tab posts the draft, or signs out. Returns how to stop. */
+export function onDraftGone(viewerId: number, tell: () => void): () => void {
+  return onKeptElsewhere((key, value) => {
+    if (key === PREFIX + viewerId && value === null) tell();
+  });
+}
+
+export const hasDrafts = () => keptUnder(PREFIX).length > 0;
 
 /** Every member's draft in this browser, for signing out. */
 export function forgetAllDrafts() {
-  try {
-    const storage = window.localStorage;
-    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
-    for (const key of keys) {
-      if (key?.startsWith(PREFIX)) storage.removeItem(key);
-    }
-  } catch {
-    // Nothing was kept, then.
-  }
+  keptUnder(PREFIX).forEach(forgetKept);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 import type { CurrentUser, Post } from "@/lib/api/types";
+import { useDraftKept } from "@/lib/compose-draft";
 import { showError } from "@/lib/show-error";
 import { ComposeTools } from "./compose-tools";
 import { composerFrame } from "./composer-frame";
@@ -27,6 +28,7 @@ type ComposerProps = {
 export function Composer({ viewer, heading, onCancel, onPosted }: ComposerProps) {
   const spark = useComposer(viewer.id);
   const { byIdea, started, ready, writing, picture, dispatch } = spark;
+  const kept = useDraftKept();
   const drop = useFileDrop(picture.upload);
   const [describing, setDescribing] = useState(false);
   const [posting, setPosting] = useState(false);
@@ -122,12 +124,8 @@ export function Composer({ viewer, heading, onCancel, onPosted }: ComposerProps)
           )}
           {started && !writing && (
             <p className="px-gutter pt-3 text-[14.5px] text-soft @feed:px-6.5">
-              {spark.kept ? "Saved in this browser." : "This browser can’t keep drafts, so post before you leave."}{" "}
-              <button
-                type="button"
-                onClick={() => dispatch({ type: "start-over" })}
-                className="h-touch font-bold text-blue"
-              >
+              {kept ? "Saved in this browser." : "This browser can’t keep drafts, so post before you leave."}{" "}
+              <button type="button" onClick={spark.startOver} className="h-touch font-bold text-blue">
                 Start over
               </button>
             </p>

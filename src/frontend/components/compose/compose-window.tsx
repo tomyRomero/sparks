@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { useDiscard } from "@/components/ui/discard";
 import { veilStyle } from "@/components/ui/window";
 import type { CurrentUser, Post } from "@/lib/api/types";
-import { canKeepDrafts } from "@/lib/compose-draft";
+import { useDraftKept } from "@/lib/compose-draft";
 import { addressBeneath, BeneathProvider, openOver } from "@/lib/page-address";
 import { addCachedPost } from "@/lib/queries/cache";
 import { hasUnsent } from "@/lib/show-error";
@@ -57,8 +57,7 @@ export function ComposeWindowProvider({ viewer, children }: ComposeWindowProvide
 
 function ComposeWindow({ viewer }: { viewer: CurrentUser }) {
   const compose = useCompose()!;
-  const [kept] = useState(canKeepDrafts);
-  const { leave, question } = useDiscard(() => window.history.back(), kept);
+  const { leave, question } = useDiscard(() => window.history.back(), useDraftKept());
   const returnFocus = useReturnFocus(true);
   const frame = useRef<HTMLDivElement>(null);
   const close = () => leave(frame.current !== null && hasUnsent(frame.current));
