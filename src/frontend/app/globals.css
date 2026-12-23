@@ -14,6 +14,8 @@
   --ink: light-dark(#14161b, #f1f2f5);
   --soft: light-dark(#5a606c, #a5abb7);
   --line: light-dark(rgb(20 22 27 / 0.15), rgb(255 255 255 / 0.18));
+  /* The outline of a field, 3 to 1 on every ground one stands on. */
+  --edge: light-dark(rgb(20 22 27 / 0.48), rgb(255 255 255 / 0.36));
   --blue: light-dark(#0060d4, #4a92ff);
   --on-blue: light-dark(#ffffff, #07101f);
   /* The only red: a like, a mistake, a deletion. */
@@ -325,11 +327,11 @@
 
 /* The outline of a field: thin at rest, blue while it's written in, red when it's wrong. */
 @utility field-line {
-  box-shadow: inset 0 0 0 1.5px var(--line);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
   &:focus-within {
     box-shadow: inset 0 0 0 2.5px var(--blue);
   }
-  &:has([aria-invalid="true"]) {
+  &:is([aria-invalid="true"], :has([aria-invalid="true"])) {
     box-shadow: inset 0 0 0 2px var(--like);
   }
 }
