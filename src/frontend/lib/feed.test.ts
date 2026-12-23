@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { feedHref, feedPath, readFeedFilter, sameFilter, toggleKind, unfiltered } from "./feed";
+import { samplePost } from "@/lib/testing/samples";
+import { earlyPicture, feedHref, feedPath, readFeedFilter, sameFilter, toggleKind, unfiltered } from "./feed";
 
 describe("readFeedFilter", () => {
   it("reads nothing as the plain newest-first feed", () => {
@@ -62,5 +63,20 @@ describe("sameFilter", () => {
   it("compares by what the filter shows", () => {
     expect(sameFilter({ ...unfiltered, kinds: ["haiku"] }, { ...unfiltered, kinds: ["haiku"] })).toBe(true);
     expect(sameFilter(unfiltered, { ...unfiltered, sort: "top" })).toBe(false);
+  });
+});
+
+describe("earlyPicture", () => {
+  const words = samplePost({ id: 1 });
+  const picture = (id: number) => samplePost({ id, imageUrl: "/files/images/tide.webp" });
+
+  it("is the first one likely to be on screen", () => {
+    expect(earlyPicture([picture(1), picture(2)])).toBe(1);
+    expect(earlyPicture([words, picture(2)])).toBe(2);
+  });
+
+  it("is none when the first is further down", () => {
+    expect(earlyPicture([words, { ...words, id: 2 }, picture(3)])).toBeUndefined();
+    expect(earlyPicture([])).toBeUndefined();
   });
 });

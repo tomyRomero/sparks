@@ -9,9 +9,8 @@ import "./globals.css";
 const instrumentSans = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument-sans" });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" });
-// The wordmark only; not a variable font, so its one weight is named.
-const agbalumo = Agbalumo({ subsets: ["latin"], weight: "400", variable: "--font-agbalumo" });
-// Movie scripts only, so it isn't preloaded on every page.
+// The last two are for the wordmark and for movie scripts, too little to preload on every page.
+const agbalumo = Agbalumo({ subsets: ["latin"], weight: "400", variable: "--font-agbalumo", preload: false });
 const courierPrime = Courier_Prime({
   subsets: ["latin"],
   weight: ["400", "700"],

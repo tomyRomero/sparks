@@ -11,13 +11,16 @@ import type { OpaquePage, Post } from "@/lib/api/types";
 import { kindInfo } from "@/lib/kinds";
 import { queryKeys } from "@/lib/queries/keys";
 import { sparkPreview } from "@/lib/spark-text";
+import { RAIL_SHOWN, useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 const SHOWN = 5;
 
 /** The week's most liked sparks. Kept for a few minutes: it moves slowly. */
 export function Trending() {
+  const enabled = useMediaQuery(RAIL_SHOWN);
   const { data, isPending, isError } = useQuery({
+    enabled,
     queryKey: queryKeys.trending,
     queryFn: () => api<OpaquePage<Post>>(`/posts/top?limit=${SHOWN}`),
     staleTime: 5 * 60_000,

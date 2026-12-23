@@ -6,10 +6,11 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { LocalTime } from "@/components/ui/local-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMembersAround } from "@/lib/queries/presence";
+import { RAIL_SHOWN, useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 export function WhosAround() {
-  const { data: members, isPending } = useMembersAround(true);
+  const { data: members, isPending } = useMembersAround(useMediaQuery(RAIL_SHOWN));
   if (!isPending && !members?.length) return null;
 
   return (

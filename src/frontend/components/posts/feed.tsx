@@ -2,6 +2,7 @@
 
 import { ListFooter } from "@/components/ui/list-footer";
 import type { CursorPage, Post } from "@/lib/api/types";
+import { earlyPicture } from "@/lib/feed";
 import { type ListPaging, usePagedList } from "@/lib/queries/use-paged-list";
 import { cn } from "@/lib/utils";
 import { PostCard } from "./post-card";
@@ -35,13 +36,13 @@ export function PostList({ posts, paging, signedIn, empty, stale = false }: Post
     return <div className={cn("px-6 py-16 text-center", fade)}>{empty}</div>;
   }
 
-  const firstPicture = posts.find((post) => post.imageUrl)?.id;
+  const early = earlyPicture(posts);
   return (
     <div aria-busy={stale} className={fade}>
       <ul className="flex flex-col gap-4">
         {posts.map((post) => (
           <li key={post.id}>
-            <PostCard post={post} signedIn={signedIn} eagerImage={post.id === firstPicture} />
+            <PostCard post={post} signedIn={signedIn} eagerImage={post.id === early} />
           </li>
         ))}
       </ul>

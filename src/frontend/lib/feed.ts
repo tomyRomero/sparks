@@ -1,4 +1,4 @@
-import type { SparkKind } from "@/lib/api/types";
+import type { Post, SparkKind } from "@/lib/api/types";
 import { isKind, kinds } from "@/lib/kinds";
 import { type ParamSource, paramValues } from "@/lib/params";
 
@@ -71,4 +71,9 @@ export function toggleKind(selected: readonly SparkKind[], kind: SparkKind): Spa
 
 export function sameFilter(a: FeedFilter, b: FeedFilter): boolean {
   return feedHref(a) === feedHref(b);
+}
+
+/** The spark whose picture should load first: likely on screen at once, so in one of the first two cards. */
+export function earlyPicture(posts: readonly Post[]): number | undefined {
+  return posts.slice(0, 2).find((post) => post.imageUrl)?.id;
 }
