@@ -1,5 +1,5 @@
-import type { Locator, Page } from "@playwright/test";
-import { expect, shareSpark, signUp, test } from "./support";
+import type { Page } from "@playwright/test";
+import { expect, expectAbove, shareSpark, signUp, test } from "./support";
 
 const words = "A spark to open over the feed.";
 
@@ -15,11 +15,6 @@ async function openFromHome(page: Page, address = "/") {
   const spark = page.getByRole("dialog", { name });
   await expect(spark).toContainText(words);
   return { id, post, pressed, spark };
-}
-
-async function expectAbove(upper: Locator, lower: Locator) {
-  const [above, below] = await Promise.all([upper.boundingBox(), lower.boundingBox()]);
-  expect(above!.y + above!.height).toBeLessThan(below!.y);
 }
 
 test("a spark opens over the feed, which keeps its place", async ({ page }) => {

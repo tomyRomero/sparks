@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import type { SparkKind } from "@/lib/api/types";
 
 export { expect };
@@ -48,4 +48,10 @@ export async function shareSpark(page: Page, body: string, kind: SparkKind = "re
   const response = await page.request.post("/api/v1/posts", { data: { kind, body } });
   expect(response.ok(), await response.text()).toBe(true);
   return ((await response.json()) as { id: number }).id;
+}
+
+/** One is clear of the other below it, not behind it. */
+export async function expectAbove(upper: Locator, lower: Locator) {
+  const [above, below] = await Promise.all([upper.boundingBox(), lower.boundingBox()]);
+  expect(above!.y + above!.height).toBeLessThan(below!.y);
 }

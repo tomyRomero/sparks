@@ -1,16 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { ReplyField } from "@/components/comments/reply-field";
+import { SignInToTalk } from "@/components/comments/sign-in-to-talk";
 import { Thread } from "@/components/comments/thread";
 import { groundOf } from "@/components/objects/spark";
 import { EditForm } from "@/components/ui/edit-form";
 import { api } from "@/lib/api/client";
 import type { Comment, CursorPage, Post } from "@/lib/api/types";
-import { signInHref } from "@/lib/auth/return-path";
-import { useHere } from "@/lib/auth/use-here";
 import { useViewer } from "@/lib/auth/viewer-provider";
 import { kindInfo } from "@/lib/kinds";
 import { limits } from "@/lib/limits";
@@ -135,7 +133,7 @@ export function OpenSpark({ post, comments, startEditing = false, onDeleted, bac
             onTyping={signalTyping}
           />
         ) : (
-          <SignInToTalk />
+          <SignInToTalk>Sign in to say something</SignInToTalk>
         )}
       </footer>
     </article>
@@ -177,14 +175,5 @@ function Words({ post }: { post: Post }) {
       )}
       {aiPrompt && <Drafted author={author} className="mt-3 text-link font-normal" />}
     </>
-  );
-}
-
-function SignInToTalk() {
-  const here = useHere();
-  return (
-    <Link href={signInHref(here)} className="flex h-touch items-center text-control text-blue">
-      Sign in to say something
-    </Link>
   );
 }

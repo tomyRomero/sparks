@@ -387,6 +387,17 @@
   pointer-events: auto;
 }
 
+/* On a comment's page a phone has a line to write in above the bar: toasts and what's scrolled to stay clear of both. */
+@media (width < 73.75rem) {
+  html:has([data-foot-line]) {
+    scroll-padding-bottom: 2.5rem;
+
+    [data-sonner-toaster] {
+      --mobile-offset-bottom: 10.375rem !important;
+    }
+  }
+}
+
 /* What's missing while it loads. */
 @keyframes wait {
   to {

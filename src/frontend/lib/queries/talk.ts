@@ -32,6 +32,12 @@ export async function addReply(queryClient: QueryClient, to: Comment, body: stri
   return created;
 }
 
+/** Changes a comment's words wherever it's shown. */
+export async function editComment(queryClient: QueryClient, id: number, body: string) {
+  const updated = await api<Comment>(`/comments/${id}`, { method: "PATCH", json: { body } });
+  updateCachedComment(queryClient, id, () => updated);
+}
+
 /** The spark's live update may have counted it already. */
 function countIn(queryClient: QueryClient, { id, postId, body, author }: Comment) {
   updateCachedPost(queryClient, postId, (post) =>

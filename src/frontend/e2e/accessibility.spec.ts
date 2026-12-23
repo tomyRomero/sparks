@@ -9,6 +9,7 @@ type Member = {
   username: string;
   spark: number;
   chat: number;
+  comment: number;
   storageState: Awaited<ReturnType<BrowserContext["storageState"]>>;
 };
 
@@ -27,8 +28,11 @@ const test = base.extend<object, { member: Member }>({
         "movieScript",
       );
       const friend = await browser.newContext({ baseURL: workerInfo.project.use.baseURL });
-      const chat = await startChat(await friend.newPage(), username, spark);
-      await provide({ username, spark, chat, storageState: await context.storageState() });
+      const theirs = await friend.newPage();
+      const chat = await startChat(theirs, username, spark);
+      const comment = await answer(theirs, `posts/${spark}/comments`);
+      await answer(page, `comments/${comment}/replies`);
+      await provide({ username, spark, chat, comment, storageState: await context.storageState() });
       await friend.close();
       await context.close();
     },
@@ -48,6 +52,12 @@ async function startChat(page: Page, username: string, spark: number): Promise<n
   return id;
 }
 
+/** Says something under a spark or a comment. */
+async function answer(page: Page, path: string): Promise<number> {
+  const said = await page.request.post(`/api/v1/${path}`, { data: { body: "Every page, one at a time." } });
+  return ((await said.json()) as { id: number }).id;
+}
+
 const guestPages: Record<string, string> = {
   home: "/",
   "sign in": "/sign-in",
@@ -61,6 +71,7 @@ const memberPages: Record<string, (member: Member) => string> = {
   following: () => "/?feed=following",
   "new spark": () => "/create",
   spark: ({ spark }) => `/p/${spark}`,
+  comment: ({ comment }) => `/c/${comment}`,
   activity: () => "/activity",
   messages: () => "/messages",
   conversation: ({ chat }) => `/messages/${chat}`,
