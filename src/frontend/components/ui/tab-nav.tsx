@@ -11,14 +11,14 @@ export const tabRowStyle =
 /** One tab of the row, underlined when it's the current one. */
 export function tabStyle(current: boolean) {
   return cn(
-    "relative inline-flex h-12 shrink-0 items-center gap-1.5 text-lead before:absolute before:-inset-x-2.75 before:inset-y-0",
+    "relative inline-flex h-12 shrink-0 items-baseline gap-1.5 text-lead/12 before:absolute before:-inset-x-2.75 before:inset-y-0",
     current ? "font-heavy shadow-[inset_0_-3px_0_var(--ink)]" : "font-semibold text-soft hover:text-ink",
   );
 }
 
 /** How many a tab holds. */
 export function TabCount({ count }: { count: number }) {
-  return <span className="text-label font-medium text-soft">{shortCount(count)}</span>;
+  return <span className="text-label/12 font-medium text-soft">{shortCount(count)}</span>;
 }
 
 type TabNavProps = { label: string; tabs: Tab[]; className?: string };

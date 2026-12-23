@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /** People on a page, with more room to a row than in a window. */
 export function PersonRows({ className, ...props }: React.ComponentProps<"ul">) {
-  return <ul className={cn("grid *:min-h-18 *:py-3 wide:*:py-3.25", className)} {...props} />;
+  return <ul className={cn("grid grid-cols-1 *:min-h-18 *:py-3 wide:*:py-3.25", className)} {...props} />;
 }
 
 type PersonRowProps = {
