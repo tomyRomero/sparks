@@ -77,7 +77,10 @@ export function ReplyField({ label, placeholder, onSend, onTyping, onClose, clas
           onKeyDown={(event) => {
             if (event.key === "Escape" && opened) leave(words !== "");
           }}
-          className="min-w-0 flex-1 bg-transparent pl-4 outline-none placeholder:text-soft"
+          className={cn(
+            "min-w-0 flex-1 bg-transparent pl-4 outline-none placeholder:text-soft",
+            opened && "scroll-mb-24",
+          )}
         />
         <button
           type="submit"

@@ -62,3 +62,18 @@ test("a comment half written isn't lost by closing the spark", async ({ page }) 
   await expect(spark).toBeHidden();
   await expect(post).toContainText("Half a thought");
 });
+
+test("a reply opens clear of the line pinned under it", async ({ page }) => {
+  // A phone with its keyboard up.
+  await page.setViewportSize({ width: 390, height: 360 });
+  const { spark } = await openFromHome(page);
+  const pinned = spark.getByRole("textbox", { name: "Say something about it" });
+  await pinned.fill("Half a thought");
+  await pinned.press("Enter");
+  await spark.getByRole("button", { name: "Reply" }).click();
+
+  const reply = spark.getByRole("textbox", { name: /^Reply to / });
+  await expect(reply).toBeFocused();
+  const [above, below] = await Promise.all([reply.boundingBox(), pinned.boundingBox()]);
+  expect(above!.y + above!.height).toBeLessThan(below!.y);
+});
