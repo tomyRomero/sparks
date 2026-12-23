@@ -9,12 +9,12 @@ import { MemberLine, MemberPicker } from "@/components/messages/member-picker";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { api } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/problem";
 import type { Conversation, OpaquePage, Post } from "@/lib/api/types";
 import { signInHref } from "@/lib/auth/return-path";
 import { useHere } from "@/lib/auth/use-here";
 import { kindInfo } from "@/lib/kinds";
 import { queryKeys } from "@/lib/queries/keys";
+import { showError } from "@/lib/show-error";
 import { sparkPreview } from "@/lib/spark-text";
 
 type ShareDialogProps = {
@@ -56,7 +56,7 @@ export function ShareDialog({ post, open, onOpenChange, signedIn }: ShareDialogP
       void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
     } catch (error) {
       setDeliveries((all) => ({ ...all, [username]: { state: "failed" } }));
-      toast.error(errorMessage(error));
+      showError(error);
     }
   }
 

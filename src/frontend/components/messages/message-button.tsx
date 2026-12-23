@@ -3,11 +3,10 @@
 import { MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/problem";
 import type { Conversation } from "@/lib/api/types";
+import { showError } from "@/lib/show-error";
 import { cn } from "@/lib/utils";
 
 type MessageButtonProps = {
@@ -28,7 +27,7 @@ export function MessageButton({ username, compact = false, iconOnPhones = false 
         const conversation = await api<Conversation>("/conversations", { method: "POST", json: { username } });
         router.push(`/messages/${conversation.id}`);
       } catch (error) {
-        toast.error(errorMessage(error));
+        showError(error);
       }
     });
   }

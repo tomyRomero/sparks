@@ -3,11 +3,10 @@
 import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
 import { api } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/problem";
 import type { Conversation } from "@/lib/api/types";
+import { showError } from "@/lib/show-error";
 import { MemberLine, MemberPicker } from "./member-picker";
 
 export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -21,7 +20,7 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
       onOpenChange(false);
       router.push(`/messages/${conversation.id}`);
     } catch (error) {
-      toast.error(errorMessage(error));
+      showError(error);
     } finally {
       setOpening(null);
     }

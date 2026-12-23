@@ -13,11 +13,11 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { IntentLink } from "@/components/ui/intent-link";
 import { LocalTime } from "@/components/ui/local-time";
 import { api } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/problem";
 import type { Comment, CurrentUser } from "@/lib/api/types";
 import { limits } from "@/lib/limits";
 import { updateCachedComment, updateCachedPost } from "@/lib/queries/cache";
 import { queryKeys } from "@/lib/queries/keys";
+import { showError } from "@/lib/show-error";
 import { cn } from "@/lib/utils";
 import { CommentList } from "./comment-list";
 
@@ -67,7 +67,7 @@ export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded =
     try {
       await api(`/comments/${comment.id}`, { method: "DELETE" });
     } catch (error) {
-      toast.error(errorMessage(error));
+      showError(error);
       return;
     }
     if (comment.parentCommentId !== null) {

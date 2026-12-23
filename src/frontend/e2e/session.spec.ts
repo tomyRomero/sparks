@@ -1,4 +1,33 @@
-import { expect, newAccount, signUp, test } from "./support";
+import { expect, newAccount, shareSpark, signUp, test } from "./support";
+
+const signedOut = "You've been signed out";
+
+test("a member whose session ended is told once, with the way back in", async ({ page }) => {
+  await signUp(page);
+  const spark = await shareSpark(page, "A spark to like too late.");
+  await page.goto(`/p/${spark}?from=feed`);
+  await page.context().clearCookies();
+
+  await page.getByRole("button", { name: /^Like/ }).click();
+  await expect(page.getByText(signedOut)).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(`/p/${spark}?from=feed`)}`);
+});
+
+test("an unsent comment stays when the session has ended", async ({ page }) => {
+  await signUp(page);
+  const spark = await shareSpark(page, "A spark to answer too late.");
+  await page.goto(`/p/${spark}`);
+  const box = page.getByRole("textbox", { name: "Write a comment" });
+  await box.fill("Half an hour of thought");
+  await page.context().clearCookies();
+
+  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(page.getByText("Copy what you wrote, then sign in again.")).toBeVisible();
+  await expect(box).toHaveValue("Half an hour of thought");
+});
 
 test("a signed-in member can still use a reset link, and skips the sign-in page", async ({ page }) => {
   await signUp(page);

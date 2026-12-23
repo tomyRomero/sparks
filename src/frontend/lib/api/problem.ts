@@ -42,6 +42,7 @@ export class ApiError extends Error {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.status === 401 && !error.code) return "You've been signed out. Sign in again to carry on.";
     if (error.status === 429) return "That's a lot of requests. Wait a moment and try again.";
     if (error.status >= 500 && !error.code) return "Something went wrong on our side. Try again in a moment.";
     return error.message;

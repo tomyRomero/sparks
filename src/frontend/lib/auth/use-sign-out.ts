@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api/client";
+import { expectSessionEnd } from "@/lib/auth/session-end";
 import { forgetAllDrafts } from "@/lib/compose-draft";
 import { forgetAllSearches } from "@/lib/recent-searches";
 
@@ -24,6 +25,7 @@ export function useSignOut() {
       toast.error("Couldn't sign out. Try again.");
       return;
     }
+    expectSessionEnd();
     // Nothing of theirs stays for whoever uses this browser next.
     queryClient.clear();
     forgetAllSearches();

@@ -4,14 +4,13 @@ import { type Query, useQueryClient } from "@tanstack/react-query";
 import { Check, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/problem";
 import type { FollowState } from "@/lib/api/types";
 import { signInHref } from "@/lib/auth/return-path";
 import { here } from "@/lib/auth/use-here";
 import { queryKeys } from "@/lib/queries/keys";
+import { showError } from "@/lib/show-error";
 import { cn } from "@/lib/utils";
 
 export type FollowControl = ReturnType<typeof useFollow>;
@@ -49,7 +48,7 @@ export function useFollow(username: string, initial: FollowState, signedIn: bool
       void queryClient.invalidateQueries({ queryKey: queryKeys.people, refetchType: "none" });
     } catch (error) {
       setState(server.current);
-      toast.error(errorMessage(error));
+      showError(error);
     } finally {
       wanted.current = null;
       syncing.current = false;

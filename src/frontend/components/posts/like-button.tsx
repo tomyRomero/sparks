@@ -4,13 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
 import { api } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/problem";
 import type { LikeState } from "@/lib/api/types";
 import { signInHref } from "@/lib/auth/return-path";
 import { here } from "@/lib/auth/use-here";
 import { updateCachedComment, updateCachedPost } from "@/lib/queries/cache";
+import { showError } from "@/lib/show-error";
 import { cn } from "@/lib/utils";
 
 type LikeTarget = { kind: "post" | "comment"; id: number };
@@ -51,7 +50,7 @@ export function useLike(target: LikeTarget, initial: LikeState, signedIn: boolea
       }
     } catch (error) {
       setState(server.current);
-      toast.error(errorMessage(error));
+      showError(error);
     } finally {
       wanted.current = null;
       syncing.current = false;

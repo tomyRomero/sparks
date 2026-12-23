@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { MobileNav } from "@/components/shell/mobile-nav";
 import { SearchShortcut } from "@/components/shell/search-shortcut";
+import { SessionWatch } from "@/components/shell/session-watch";
 import { Sidebar } from "@/components/shell/sidebar";
 import { getViewer } from "@/lib/auth/viewer";
 import { SIDEBAR_COOKIE } from "@/lib/preferences";
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return viewer ? (
     <LiveProvider key={viewer.id} viewerId={viewer.id}>
       {page}
+      <SessionWatch />
     </LiveProvider>
   ) : (
     page

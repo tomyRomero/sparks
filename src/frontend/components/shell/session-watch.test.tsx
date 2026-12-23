@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { render } from "@testing-library/react";
+import { toast } from "sonner";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onSessionEnd, sessionEnded } from "@/lib/auth/session-end";
+import { SessionWatch } from "./session-watch";
+
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { dismiss: vi.fn(), error: vi.fn() }) }));
+
+beforeEach(() => vi.clearAllMocks());
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+it("says so and shows the page as a guest sees it", () => {
+  const watch = render(<SessionWatch />);
+  sessionEnded();
+  sessionEnded();
+  expect(toast).toHaveBeenCalledOnce();
+  expect(router.refresh).toHaveBeenCalledOnce();
+  watch.unmount();
+});
+
+it("leaves the page alone while something on it is unsent", () => {
+  const watch = render(
+    <>
+      <textarea defaultValue="Half an hour of thought" />
+      <SessionWatch />
+    </>,
+  );
+  sessionEnded();
+  expect(toast).toHaveBeenCalledWith(
+    "You've been signed out",
+    expect.objectContaining({ description: "Copy what you wrote, then sign in again." }),
+  );
+  expect(router.refresh).not.toHaveBeenCalled();
+  watch.unmount();
+});
+
+it("takes the message away once a member is back, and stops listening when they go", () => {
+  const watch = render(<SessionWatch />);
+  expect(toast.dismiss).toHaveBeenCalledOnce();
+  watch.unmount();
+  sessionEnded();
+  expect(toast).not.toHaveBeenCalled();
+});
+
+it("isn't undone by the frame before it going away", () => {
+  const tell = vi.fn();
+  const stopEarlier = onSessionEnd(vi.fn());
+  const stop = onSessionEnd(tell);
+  stopEarlier();
+  sessionEnded();
+  expect(tell).toHaveBeenCalledOnce();
+  stop();
+});

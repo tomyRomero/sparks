@@ -1,3 +1,4 @@
+import { sessionEnded } from "@/lib/auth/session-end";
 import { ApiError } from "./problem";
 
 type RequestOptions = Omit<RequestInit, "body"> & {
@@ -16,7 +17,9 @@ export function refreshSession(): Promise<RefreshResult> {
   refreshing ??= fetch("/api/v1/auth/refresh", { method: "POST" })
     .then((response): RefreshResult => {
       if (response.ok) return "refreshed";
-      return response.status === 401 ? "signed-out" : "unavailable";
+      if (response.status !== 401) return "unavailable";
+      sessionEnded();
+      return "signed-out";
     })
     .catch((): RefreshResult => "unavailable")
     .finally(() => {
@@ -36,8 +39,11 @@ export async function api<T = void>(path: string, options: RequestOptions = {}):
     });
 
   let response = await send();
-  if (response.status === 401 && !path.startsWith("/auth/") && (await refreshSession()) === "refreshed") {
-    response = await send();
+  if (response.status === 401 && !path.startsWith("/auth/")) {
+    const session = await refreshSession();
+    if (session === "refreshed") response = await send();
+    // The session may be fine; it's the API that couldn't say.
+    if (session === "unavailable") throw new ApiError({ status: 503 });
   }
 
   if (!response.ok) {

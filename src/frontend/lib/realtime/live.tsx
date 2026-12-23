@@ -145,12 +145,8 @@ export function LiveProvider({ viewerId, children }: { viewerId: number; childre
         catchUp();
       } catch {
         if (stopped) return;
-        if ((await refreshSession()) === "signed-out") {
-          // The session is over (signed out elsewhere, or a password reset):
-          // show the page as a guest rather than retrying forever.
-          here.current.router.refresh();
-          return;
-        }
+        // Over for good (signed out elsewhere, or a password reset), and SessionWatch says so.
+        if ((await refreshSession()) === "signed-out") return;
         retry = window.setTimeout(start, Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt++));
       }
     };

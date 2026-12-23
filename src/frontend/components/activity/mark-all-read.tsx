@@ -3,11 +3,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCheck, LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/api/problem";
 import { markAllActivityRead } from "@/lib/queries/activity";
 import { useUnreadActivity } from "@/lib/queries/unread";
+import { showError } from "@/lib/show-error";
 import { useHydrated } from "@/lib/use-hydrated";
 
 /** Shown while anything is unread: activity that arrived live while the page was open. */
@@ -26,7 +25,7 @@ export function MarkAllRead() {
     try {
       await markAllActivityRead(queryClient);
     } catch (error) {
-      toast.error(errorMessage(error));
+      showError(error);
     } finally {
       setMarking(false);
     }
