@@ -60,14 +60,21 @@ public sealed class CommentService(
             ct);
     }
 
-    /// <summary>One member's comments and replies, newest first, for their profile.</summary>
-    public Task<CursorPage<CommentResponse>> GetByAuthorAsync(
-        long authorId, PageRequest page, long? viewerId, CancellationToken ct) =>
-        ToPageAsync(
+    /// <summary>One member's comments and replies, newest first, each with the post it's on.</summary>
+    public async Task<CursorPage<CommentResponse>> GetByAuthorAsync(
+        long authorId, PageRequest page, long? viewerId, CancellationToken ct)
+    {
+        var comments = await ToPageAsync(
             db.Comments.AsNoTracking().Where(comment => comment.AuthorId == authorId).NewestFirst(page),
             page,
             viewerId,
             ct);
+        var posts = await db.ReadSharedAsync(comments.Items.Select(comment => comment.PostId).Distinct().ToArray(), ct);
+        return comments with
+        {
+            Items = [.. comments.Items.Select(comment => comment with { Post = posts.GetValueOrDefault(comment.PostId) })],
+        };
+    }
 
     public async Task<CommentResponse> CommentOnPostAsync(
         long postId, long authorId, CommentRequest request, CancellationToken ct)

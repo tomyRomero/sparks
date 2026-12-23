@@ -35,6 +35,21 @@ internal static class PostReading
         });
     }
 
+    /// <summary>Reads posts to stand small beside something about them, by id.</summary>
+    public static Task<Dictionary<long, SharedSparkResponse>> ReadSharedAsync(
+        this SparksDbContext db, IEnumerable<long> postIds, CancellationToken ct) =>
+        db.Posts.AsNoTracking()
+            .Where(post => postIds.Contains(post.Id))
+            .Select(post => new SharedSparkResponse(
+                post.Id,
+                post.Kind,
+                post.Body.Substring(0, SharedSparkResponse.ExcerptLength),
+                FileUrls.Of(post.ImageKey),
+                new UserSummary(
+                    post.Author.Id, post.Author.Username, post.Author.DisplayName, FileUrls.Of(post.Author.AvatarKey)),
+                post.CreatedAt))
+            .ToDictionaryAsync(post => post.Id, ct);
+
     /// <summary>A post with its counts, computed in SQL.</summary>
     private static Expression<Func<PostEntity, PostResponse>> ToResponse(long? viewerId) => post => new PostResponse(
         post.Id,

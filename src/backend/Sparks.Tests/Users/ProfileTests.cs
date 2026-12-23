@@ -104,6 +104,23 @@ public sealed class ProfileTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task A_members_comments_carry_the_post_each_is_on()
+    {
+        var (member, user) = await factory.SignedInClientAsync(Ct);
+        var (other, author) = await factory.SignedInClientAsync(Ct);
+        var haiku = await other.CreatePostAsync("One\nTwo\nThree", SparkKind.Haiku, Ct);
+        var comment = await member.CommentAsync(haiku.Id, "Counted them", Ct);
+        await member.ReplyAsync(comment.Id, "Twice", Ct);
+
+        var comments = await member.GetJsonAsync<CursorPage<CommentResponse>>($"{UsersPath}/{user.Username}/comments", Ct);
+        var thread = await member.GetJsonAsync<CursorPage<CommentResponse>>($"/api/v1/posts/{haiku.Id}/comments", Ct);
+
+        comments.Items.Should().HaveCount(2).And.AllSatisfy(item => item.Post.Should().BeEquivalentTo(
+            new { haiku.Id, Kind = SparkKind.Haiku, haiku.Body, Author = new { author.Username } }));
+        thread.Items.Should().ContainSingle().Which.Post.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Members_edit_their_own_name_and_bio()
     {
         var (member, user) = await factory.SignedInClientAsync(Ct);

@@ -5,6 +5,7 @@ using Sparks.Api.Chat.Data;
 using Sparks.Api.Chat.Models;
 using Sparks.Api.Common.Data;
 using Sparks.Api.Common.Models;
+using Sparks.Api.Posts.Models;
 using Sparks.Api.Posts.Services;
 using Sparks.Api.Realtime;
 using Sparks.Api.Storage.Services;

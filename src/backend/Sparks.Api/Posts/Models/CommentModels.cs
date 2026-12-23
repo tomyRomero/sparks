@@ -17,7 +17,11 @@ public sealed record CommentResponse(
     UserSummary Author,
     int LikeCount,
     int ReplyCount,
-    bool LikedByMe);
+    bool LikedByMe)
+{
+    /// <summary>The spark it's on, in a list of one member's comments. Null under the spark itself.</summary>
+    public SharedSparkResponse? Post { get; init; }
+}
 
 /// <summary>The text of a new comment or reply, or a comment's new text.</summary>
 public sealed record CommentRequest

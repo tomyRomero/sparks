@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using Sparks.Api.Common.Constants;
 using Sparks.Api.Common.Models;
-using Sparks.Api.Posts.Data;
+using Sparks.Api.Posts.Models;
 using Sparks.Api.Users.Models;
 
 namespace Sparks.Api.Chat.Models;
@@ -34,19 +34,6 @@ public sealed record MessageResponse(
     SharedSparkResponse? SharedPost,
     DateTime CreatedAt,
     DateTime? ReadAt);
-
-/// <summary>A spark shared in a message: enough for a preview that links to it.</summary>
-/// <param name="Body">The start of its text, up to <see cref="ExcerptLength"/> characters.</param>
-public sealed record SharedSparkResponse(
-    long Id,
-    SparkKind Kind,
-    string Body,
-    string? ImageUrl,
-    UserSummary Author,
-    DateTime CreatedAt)
-{
-    public const int ExcerptLength = 300;
-}
 
 /// <summary>The inbox, or only the conversations with a member being looked for.</summary>
 public sealed record InboxQuery : OpaquePageRequest

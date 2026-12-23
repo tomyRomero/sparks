@@ -4,6 +4,7 @@ using FluentAssertions;
 using Sparks.Api.Chat.Models;
 using Sparks.Api.Common.Models;
 using Sparks.Api.Posts.Data;
+using Sparks.Api.Posts.Models;
 using Sparks.Api.Users.Models;
 using Sparks.Tests.Infrastructure;
 
