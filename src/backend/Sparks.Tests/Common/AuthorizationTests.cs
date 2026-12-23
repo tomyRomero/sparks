@@ -24,6 +24,8 @@ public sealed class AuthorizationTests(SparksApiFactory factory)
         "POST api/v1/auth/signup",
         "GET api/v1/auth/username-available",
         "POST api/v1/auth/login",
+        "GET api/v1/auth/demo",
+        "POST api/v1/auth/demo",
         "POST api/v1/auth/refresh",
         "POST api/v1/auth/logout",
         "POST api/v1/auth/forgot-password",
