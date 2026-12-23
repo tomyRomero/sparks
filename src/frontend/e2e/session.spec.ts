@@ -43,6 +43,26 @@ test("an unsent comment stays when the session has ended", async ({ page }) => {
   await expect(box).toHaveValue("Half an hour of thought");
 });
 
+test("a message sent as the session ends is kept, and goes after signing in again", async ({ page, otherPage }) => {
+  const sender = await signUp(page);
+  const recipient = await signUp(otherPage);
+  await page.goto(`/u/${recipient.username}`);
+  await page.getByRole("button", { name: "Message", exact: true }).click();
+  await page.getByRole("textbox", { name: `Message ${recipient.displayName}` }).fill("Half an hour of thought");
+  await page.context().clearCookies();
+
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Not sent.")).toBeVisible();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Email or username").fill(sender.username);
+  await page.getByLabel("Password", { exact: true }).fill(sender.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("list", { name: "You" })).toContainText("Half an hour of thought");
+  await expect(page.getByText("Not sent.")).toHaveCount(0);
+});
+
 test("a signed-in member can still use a reset link, and skips the sign-in page", async ({ page }) => {
   await signUp(page);
   await page.goto("/reset-password?token=from-the-email");

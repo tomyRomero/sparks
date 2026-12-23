@@ -8,6 +8,7 @@ const rules = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-pra
 type Member = {
   username: string;
   spark: number;
+  chat: number;
   storageState: Awaited<ReturnType<BrowserContext["storageState"]>>;
 };
 
@@ -25,12 +26,27 @@ const test = base.extend<object, { member: Member }>({
         "Title: The Last Spark\n\nA projectionist finds a reel that plays a different film every night.",
         "movieScript",
       );
-      await provide({ username, spark, storageState: await context.storageState() });
+      const friend = await browser.newContext({ baseURL: workerInfo.project.use.baseURL });
+      const chat = await startChat(await friend.newPage(), username, spark);
+      await provide({ username, spark, chat, storageState: await context.storageState() });
+      await friend.close();
       await context.close();
     },
     { scope: "worker" },
   ],
 });
+
+/** Someone new writes to them and shares a spark. */
+async function startChat(page: Page, username: string, spark: number): Promise<number> {
+  await signUp(page);
+  const { id } = (await (await page.request.post("/api/v1/conversations", { data: { username } })).json()) as {
+    id: number;
+  };
+  for (const message of [{ body: "Is this one yours?" }, { body: "", sharedPostId: spark }]) {
+    expect((await page.request.post(`/api/v1/conversations/${id}/messages`, { data: message })).ok()).toBe(true);
+  }
+  return id;
+}
 
 const guestPages: Record<string, string> = {
   home: "/",
@@ -46,6 +62,7 @@ const memberPages: Record<string, (member: Member) => string> = {
   spark: ({ spark }) => `/p/${spark}`,
   activity: () => "/activity",
   messages: () => "/messages",
+  conversation: ({ chat }) => `/messages/${chat}`,
   profile: ({ username }) => `/u/${username}`,
   followers: ({ username }) => `/u/${username}/followers`,
   settings: () => "/settings/profile",
