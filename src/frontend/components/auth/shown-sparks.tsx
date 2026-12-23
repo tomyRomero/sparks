@@ -1,5 +1,6 @@
 import type { Spark } from "@/components/objects/spark";
 import { SparkObject } from "@/components/objects/spark-object";
+import { TurningJoke } from "@/components/objects/turning-joke";
 import lighthouse from "./last-signal.jpg";
 
 const nova = { displayName: "Nova Reyes" };
@@ -30,17 +31,23 @@ const columns: Spark[][] = [
 /** A wall beside the form on a computer, to show what gets made here. Its picture loads only where it's shown. */
 export function ShownSparks() {
   return (
-    <div
-      aria-hidden
+    <aside
+      aria-label="Made on Sparks"
       className="sticky top-6 hidden h-[calc(100dvh-3rem)] items-center justify-center gap-12 overflow-hidden rounded-window wall-lit wide:flex"
     >
       {columns.map((sparks, index) => (
         <div key={index} className="grid w-59 shrink-0 gap-14">
-          {sparks.map((spark) => (
-            <SparkObject key={spark.kind} spark={spark} size="hung" sizes="236px" />
-          ))}
+          {sparks.map((spark) =>
+            spark.kind === "joke" ? (
+              <TurningJoke key={spark.kind} spark={spark} size="hung" className="text-left" />
+            ) : (
+              <div key={spark.kind} aria-hidden>
+                <SparkObject spark={spark} size="hung" sizes="236px" />
+              </div>
+            ),
+          )}
         </div>
       ))}
-    </div>
+    </aside>
   );
 }

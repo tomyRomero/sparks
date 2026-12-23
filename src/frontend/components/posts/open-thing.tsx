@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SparkObject } from "@/components/objects/spark-object";
+import { TurningJoke } from "@/components/objects/turning-joke";
 import { HeartIcon } from "@/components/ui/icons";
 import type { Post } from "@/lib/api/types";
 import { splitSpark } from "@/lib/spark-text";
@@ -17,7 +18,6 @@ type OpenThingProps = {
 
 /** The spark itself, taken down to look at. A joke turns over; a picture opens whole. */
 export function OpenThing({ post, onDoubleTap, className }: OpenThingProps) {
-  const [turned, setTurned] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [hearts, setHearts] = useState(0);
   const tap = useTap(
@@ -27,21 +27,11 @@ export function OpenThing({ post, onDoubleTap, className }: OpenThingProps) {
       onDoubleTap();
     },
   );
-  const { punchline } = splitSpark(post.kind, post.body);
-  const thing = <SparkObject spark={post} size="open" turned={turned} eager className="size-full" />;
+  const thing = <SparkObject spark={post} size="open" eager className="size-full" />;
   const style = cn("block w-full overflow-hidden rounded-(--round) text-left", className);
 
-  if (punchline) {
-    return (
-      <>
-        <button type="button" data-thing={post.id} onClick={() => setTurned(!turned)} className={style}>
-          {thing}
-        </button>
-        <span role="status" className="sr-only">
-          {turned && punchline}
-        </span>
-      </>
-    );
+  if (splitSpark(post.kind, post.body).punchline) {
+    return <TurningJoke spark={post} size="open" eager data-thing={post.id} className={style} />;
   }
   if (!post.imageUrl) {
     return (
