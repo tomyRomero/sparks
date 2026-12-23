@@ -45,12 +45,13 @@ const comment: ActivityItem = {
 };
 const read = "POST /activity/read";
 
-function open(filter: ActivityFilter | undefined, items: ActivityItem[]) {
+function open(filter: ActivityFilter | undefined, items: ActivityItem[], answers = {}) {
   window.history.replaceState(null, "", filter ? `/activity?filter=${filter}` : "/activity");
   const calls = stubApi({
     [read]: () => new Response(null, { status: 204 }),
     "GET /activity": { items: [like, comment], nextCursor: null },
     "GET /activity?filter=likes": { items: [like], nextCursor: null },
+    ...answers,
   });
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: false } } });
   render(
@@ -69,7 +70,15 @@ function open(filter: ActivityFilter | undefined, items: ActivityItem[]) {
 describe("activity is marked read", () => {
   it("when all of it is on screen", async () => {
     const calls = open(undefined, [like, comment]);
-    await waitFor(() => expect(calls).toEqual([read]));
+    await waitFor(() => expect(calls).toEqual(["GET /activity", read]));
+    expect(screen.getAllByText("New:", { exact: false })).toHaveLength(2);
+  });
+
+  it("by what is there now, not by a page that was kept from before", async () => {
+    const seen = { items: [{ ...like, unread: false }], nextCursor: null };
+    const calls = open(undefined, [like], { "GET /activity": seen });
+    await waitFor(() => expect(screen.queryByText("New:", { exact: false })).toBeNull());
+    expect(calls).not.toContain(read);
   });
 
   it("not by a filter, which leaves the rest unseen", async () => {

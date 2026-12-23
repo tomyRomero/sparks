@@ -43,9 +43,10 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
     activityPath(filter),
     queryKeys.activityList(filter),
     filter === initialFilter ? initial : undefined,
+    { keptByRouter: true },
   );
 
-  // Always start from the server's first page so the read state is current.
+  // Nothing loaded here is kept for the next visit, by when it's been read.
   useEffect(() => () => queryClient.removeQueries({ queryKey: queryKeys.activity }), [queryClient]);
 
   function change(next: ActivityFilter | undefined) {
@@ -56,7 +57,7 @@ export function ActivityList({ initialFilter, initial, now, viewerUsername }: Ac
   const stale = query.isPlaceholderData;
 
   // Not from a filtered list: the read mark is a moment, so it would take in what the filter leaves out.
-  const everything = filter === undefined && !stale ? query.data : undefined;
+  const everything = filter === undefined && !stale && query.isFetchedAfterMount ? query.data : undefined;
   const marked = useRef(false);
   useEffect(() => {
     if (!everything || marked.current) return;

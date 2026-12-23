@@ -30,7 +30,9 @@ import { useOutbox } from "./use-outbox";
 type ChatProps = { conversation: Conversation; initial: CursorPage<Message>; viewer: CurrentUser };
 
 export function Chat({ conversation: { id, with: other }, initial, viewer }: ChatProps) {
-  const { query, items: newestFirst } = usePagedList(`/conversations/${id}/messages`, queryKeys.messages(id), initial);
+  const { query, items: newestFirst } = usePagedList(`/conversations/${id}/messages`, queryKeys.messages(id), initial, {
+    keptByRouter: true,
+  });
   const messages = newestFirst.toReversed();
   const presence = usePresence([other.id])?.get(other.id);
   const typing = useTheirTyping(id, other.id);
@@ -38,7 +40,7 @@ export function Chat({ conversation: { id, with: other }, initial, viewer }: Cha
   const outbox = useOutbox({ chat, conversationId: id, viewerId: viewer.id, messages });
   const { outgoing } = outbox;
 
-  // Each visit starts from the server's latest messages, never an old cache.
+  // Nothing loaded here is kept for the next visit, which asks for what's there by then.
   const queryClient = useQueryClient();
   useEffect(() => () => queryClient.removeQueries({ queryKey: queryKeys.messages(id) }), [queryClient, id]);
 

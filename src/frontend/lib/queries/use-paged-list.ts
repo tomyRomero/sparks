@@ -9,6 +9,14 @@ type Page<T, Cursor> = { items: T[]; nextCursor: Cursor | null };
 
 const nextOf = <Cursor>(last: { nextCursor: Cursor | null }) => last.nextCursor;
 
+type PagedListOptions = {
+  /**
+   * The router shows a page again on Back just as the server first made it.
+   * For a list that's out of date by then: `initial` shows while it's asked for again.
+   */
+  keptByRouter?: boolean;
+};
+
 /**
  * A paged list in the browser, continuing a server-rendered first page when
  * there is one. When the key changes (a new filter or search), the old list
@@ -18,9 +26,9 @@ export function usePagedList<T, Cursor extends number | string = number>(
   path: string,
   queryKey: readonly unknown[],
   initial: Page<T, Cursor> | undefined,
+  { keptByRouter = false }: PagedListOptions = {},
 ) {
-  // Server data is as old as the page; once it's stale, a revisit refetches it.
-  const [renderedAt] = useState(() => Date.now());
+  const [openedAt] = useState(() => Date.now());
   const query = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => {
@@ -31,7 +39,7 @@ export function usePagedList<T, Cursor extends number | string = number>(
     initialPageParam: null as Cursor | null,
     getNextPageParam: nextOf,
     initialData: initial && { pages: [initial], pageParams: [null] },
-    initialDataUpdatedAt: renderedAt,
+    initialDataUpdatedAt: keptByRouter ? 0 : openedAt,
     placeholderData: keepPreviousData,
   });
   return { query, items: query.data?.pages.flatMap((page) => page.items) ?? [] };
