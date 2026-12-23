@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
+import { LocalTime } from "@/components/ui/local-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/problem";
@@ -10,7 +11,6 @@ import type { CursorPage, Post } from "@/lib/api/types";
 import { kindInfo } from "@/lib/kinds";
 import { queryKeys } from "@/lib/queries/keys";
 import { sparkPreview } from "@/lib/spark-text";
-import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 type SparkPickerProps = {
@@ -90,7 +90,7 @@ export function SparkPicker({ open, onOpenChange, username, recipient, onPick }:
                     <span className="block truncate text-sm font-medium">{sparkPreview(post.kind, post.body, 90)}</span>
                     <span className="block label-mono">
                       {list === "liked" && `${post.author.displayName} · `}
-                      {label} · {timeAgo(post.createdAt)}
+                      {label} · <LocalTime at={post.createdAt} />
                     </span>
                   </span>
                 </button>

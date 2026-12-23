@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { agoPhrase, dayLabel, lastActive, sameDay, timeAgo } from "./time";
+import { agoPhrase, clockTime, dayLabel, fullDate, lastActive, monthAndYear, sameDay, timeAgo } from "./time";
 
-const now = new Date("2026-09-30T12:00:00Z");
+const clock = { now: Date.parse("2026-09-30T12:00:00Z") };
 
 describe("timeAgo", () => {
   it.each([
@@ -12,7 +12,7 @@ describe("timeAgo", () => {
     ["2026-09-12T12:00:00Z", "Sep 12"],
     ["2025-12-24T12:00:00Z", "Dec 24, 2025"],
   ])("shows %s as %s", (iso, expected) => {
-    expect(timeAgo(iso, now)).toBe(expected);
+    expect(timeAgo(iso, clock)).toBe(expected);
   });
 });
 
@@ -24,20 +24,20 @@ describe("agoPhrase", () => {
     ["2026-09-23T12:00:01Z", "6d ago"],
     ["2026-09-23T12:00:00Z", "on Sep 23"],
   ])("puts %s as %s", (iso, expected) => {
-    expect(agoPhrase(iso, "a moment ago", now)).toBe(expected);
+    expect(agoPhrase(iso, "a moment ago", clock)).toBe(expected);
   });
 });
 
 describe("lastActive", () => {
   it("is agoPhrase after Active, with just now for under a minute", () => {
-    expect(lastActive("2026-09-30T11:59:30Z", now)).toBe("Active just now");
-    expect(lastActive("2026-09-12T12:00:00Z", now)).toBe("Active on Sep 12");
+    expect(lastActive("2026-09-30T11:59:30Z", clock)).toBe("Active just now");
+    expect(lastActive("2026-09-12T12:00:00Z", clock)).toBe("Active on Sep 12");
   });
 });
 
 // Built from local times, as the reader's clock sees them, so the tests pass in any time zone.
 describe("dayLabel", () => {
-  const noon = new Date(2026, 8, 30, 12, 0);
+  const noon = { now: new Date(2026, 8, 30, 12, 0).getTime() };
   const at = (month: number, date: number, hours = 9, year = 2026) => new Date(year, month, date, hours).toISOString();
 
   it.each([
@@ -55,5 +55,28 @@ describe("sameDay", () => {
   it("compares calendar days, not 24-hour spans", () => {
     expect(sameDay(new Date(2026, 8, 30, 0, 5).toISOString(), new Date(2026, 8, 30, 23, 55).toISOString())).toBe(true);
     expect(sameDay(new Date(2026, 8, 29, 23, 55).toISOString(), new Date(2026, 8, 30, 0, 5).toISOString())).toBe(false);
+  });
+
+  it("goes by the reader's zone", () => {
+    const [evening, morning] = ["2026-09-30T02:00:00Z", "2026-09-30T14:00:00Z"];
+    expect(sameDay(evening, morning, "UTC")).toBe(true);
+    expect(sameDay(evening, morning, "America/New_York")).toBe(false);
+  });
+});
+
+describe("a time zone", () => {
+  const iso = "2027-01-01T02:30:00Z";
+  const newYork = { now: Date.parse("2027-01-01T04:00:00Z"), timeZone: "America/New_York" };
+
+  it("sets the date, the time and the year", () => {
+    expect(fullDate(iso, newYork)).toBe("Dec 31, 2026, 9:30 PM");
+    expect(clockTime(iso, newYork)).toBe("9:30 PM");
+    expect(monthAndYear(iso, newYork)).toBe("December 2026");
+  });
+
+  it("sets which day is today, and which year is this one", () => {
+    expect(dayLabel(iso, newYork)).toBe("Today");
+    expect(dayLabel(iso, { ...newYork, now: Date.parse("2027-01-01T06:00:00Z") })).toBe("Yesterday");
+    expect(timeAgo("2026-03-02T12:00:00Z", newYork)).toBe("Mar 2");
   });
 });

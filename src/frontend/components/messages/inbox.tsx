@@ -7,12 +7,12 @@ import { Avatar } from "@/components/ui/avatar";
 import { Hint } from "@/components/ui/hint";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ListFooter } from "@/components/ui/list-footer";
+import { LocalTime } from "@/components/ui/local-time";
 import type { Conversation, OpaquePage } from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";
 import { messagePreview } from "@/lib/queries/messages";
 import { usePresenceByGroup } from "@/lib/queries/presence";
 import { usePagedList } from "@/lib/queries/use-paged-list";
-import { fullDate, timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { NewMessageDialog } from "./new-message-dialog";
 
@@ -121,14 +121,10 @@ export function Inbox({ initial, viewerId }: { initial: OpaquePage<Conversation>
                           {other.displayName}
                           {online && <span className="sr-only">, online</span>}
                         </span>
-                        <time
-                          dateTime={conversation.lastMessageAt}
-                          title={fullDate(conversation.lastMessageAt)}
+                        <LocalTime
+                          at={conversation.lastMessageAt}
                           className={cn("shrink-0 label-mono", unread && "font-semibold text-brand")}
-                          suppressHydrationWarning
-                        >
-                          {timeAgo(conversation.lastMessageAt)}
-                        </time>
+                        />
                       </span>
                       <span className="flex items-center gap-2">
                         <span

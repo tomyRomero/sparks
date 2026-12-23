@@ -4,12 +4,11 @@ import Link from "next/link";
 import { MessageButton } from "@/components/messages/message-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { LocalTime } from "@/components/ui/local-time";
 import type { Profile } from "@/lib/api/types";
 import { PresenceLine } from "./presence-line";
 import { ProfileFollow, ProfileFollowButton } from "./profile-follow";
 import { ProfileStats } from "./profile-stats";
-
-const joined = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 
 type ProfileHeaderProps = {
   profile: Profile;
@@ -52,7 +51,7 @@ export function ProfileHeader({ profile, viewer }: ProfileHeaderProps) {
           {profile.bio && <p className="mt-3 max-w-prose leading-relaxed whitespace-pre-line">{profile.bio}</p>}
           <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
             <CalendarDays className="size-4" aria-hidden />
-            Joined {joined.format(new Date(profile.joinedAt))}
+            Joined <LocalTime at={profile.joinedAt} format="month" />
           </p>
           <ProfileStats profile={profile} />
         </div>

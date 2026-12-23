@@ -3,9 +3,9 @@
 import { MessageButton } from "@/components/messages/message-button";
 import { Avatar } from "@/components/ui/avatar";
 import { IntentLink } from "@/components/ui/intent-link";
+import { LocalTime } from "@/components/ui/local-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMembersAround } from "@/lib/queries/presence";
-import { lastActive } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export function WhosAround() {
@@ -40,11 +40,8 @@ export function WhosAround() {
                 <Avatar name={user.displayName} src={user.avatarUrl} size={38} online={online} />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-[14.5px] font-semibold">{user.displayName}</span>
-                  <span
-                    className={cn("font-mono text-[11px]", online ? "text-success" : "text-muted")}
-                    suppressHydrationWarning
-                  >
-                    {online ? "Online" : lastSeenAt ? lastActive(lastSeenAt) : ""}
+                  <span className={cn("font-mono text-[11px]", online ? "text-success" : "text-muted")}>
+                    {online ? "Online" : lastSeenAt && <LocalTime at={lastSeenAt} format="active" />}
                   </span>
                 </span>
               </IntentLink>

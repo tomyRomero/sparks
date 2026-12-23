@@ -3,9 +3,9 @@
 import { CornerDownRight, Heart, MessageCircle } from "lucide-react";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ListFooter } from "@/components/ui/list-footer";
+import { LocalTime } from "@/components/ui/local-time";
 import type { Comment, CursorPage } from "@/lib/api/types";
 import { usePagedList } from "@/lib/queries/use-paged-list";
-import { fullDate, timeAgo } from "@/lib/time";
 
 type CommentFeedProps = {
   initial: CursorPage<Comment>;
@@ -29,9 +29,7 @@ export function CommentFeed({ initial, path, queryKey, empty }: CommentFeedProps
               <CornerDownRight className="size-3.5" aria-hidden />
               {comment.parentCommentId === null ? "Commented on a spark" : "Replied in a thread"}
               <span aria-hidden>·</span>
-              <time dateTime={comment.createdAt} title={fullDate(comment.createdAt)} suppressHydrationWarning>
-                {timeAgo(comment.createdAt)}
-              </time>
+              <LocalTime at={comment.createdAt} />
             </p>
             <IntentLink
               href={`/c/${comment.id}`}

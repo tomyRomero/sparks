@@ -29,6 +29,13 @@ describe("groupChat", () => {
     expect(days.map((day) => day.runs.length)).toEqual([1, 1]);
   });
 
+  it("splits days where the reader's midnight falls", () => {
+    const messages = [from(1, "2026-09-30T02:00:00Z"), from(1, "2026-09-30T14:00:00Z")];
+
+    expect(groupChat(messages, "UTC")).toHaveLength(1);
+    expect(groupChat(messages, "America/New_York")).toHaveLength(2);
+  });
+
   it("has nothing to group in an empty conversation", () => {
     expect(groupChat([])).toEqual([]);
   });

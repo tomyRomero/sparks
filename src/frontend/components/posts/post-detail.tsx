@@ -8,13 +8,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { LocalTime } from "@/components/ui/local-time";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/problem";
 import type { CurrentUser, Post } from "@/lib/api/types";
 import { limits } from "@/lib/limits";
 import { forgetPostLists, updateCachedPost } from "@/lib/queries/cache";
 import { queryKeys } from "@/lib/queries/keys";
-import { fullDate } from "@/lib/time";
 import { ItemMenu } from "./item-menu";
 import { AiChip, KindChip } from "./kind-label";
 import { useLike } from "./like-button";
@@ -103,14 +103,12 @@ export function PostDetail({ initial, viewer }: { initial: Post; viewer: Current
       )}
 
       <p className="label-mono">
-        <time dateTime={post.createdAt} suppressHydrationWarning>
-          {fullDate(post.createdAt)}
-        </time>
+        <LocalTime at={post.createdAt} format="full" />
         {post.editedAt && (
-          <span title={`Edited ${fullDate(post.editedAt)}`} suppressHydrationWarning>
+          <>
             {" "}
-            · edited
-          </span>
+            · edited <LocalTime at={post.editedAt} />
+          </>
         )}
       </p>
 

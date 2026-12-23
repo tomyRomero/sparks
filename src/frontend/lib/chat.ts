@@ -9,12 +9,12 @@ export type Run<T extends Sent> = { senderId: number; messages: T[] };
 
 export type ChatDay<T extends Sent> = { day: string; runs: Run<T>[] };
 
-/** Days, then runs; a run breaks on a new sender, a five-minute gap or midnight. */
-export function groupChat<T extends Sent>(messages: T[]): ChatDay<T>[] {
+/** Days in the reader's zone, then runs; a run breaks on a new sender, a five-minute gap or midnight. */
+export function groupChat<T extends Sent>(messages: T[], timeZone?: string): ChatDay<T>[] {
   const days: ChatDay<T>[] = [];
   for (const message of messages) {
     let day = days.at(-1);
-    if (!day || !sameDay(day.day, message.createdAt)) {
+    if (!day || !sameDay(day.day, message.createdAt, timeZone)) {
       day = { day: message.createdAt, runs: [] };
       days.push(day);
     }

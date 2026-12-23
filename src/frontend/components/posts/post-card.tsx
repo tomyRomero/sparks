@@ -1,9 +1,9 @@
 import { Marked } from "@/components/search/highlight";
 import { Avatar } from "@/components/ui/avatar";
 import { IntentLink } from "@/components/ui/intent-link";
+import { LocalTime } from "@/components/ui/local-time";
 import type { Post } from "@/lib/api/types";
 import { kindInfo } from "@/lib/kinds";
-import { fullDate, timeAgo } from "@/lib/time";
 import { AiChip, AiPrompt, KindChip } from "./kind-label";
 import { PostActions } from "./post-actions";
 import { SparkContent } from "./spark-content";
@@ -34,9 +34,7 @@ export function PostCard({ post, signedIn, eagerImage = false }: PostCardProps) 
           <span className="truncate font-mono text-xs text-muted">
             @<Marked text={post.author.username} /> ·{" "}
             <IntentLink href={href} className="hover:underline">
-              <time dateTime={post.createdAt} title={fullDate(post.createdAt)} suppressHydrationWarning>
-                {timeAgo(post.createdAt)}
-              </time>
+              <LocalTime at={post.createdAt} />
             </IntentLink>
           </span>
         </div>

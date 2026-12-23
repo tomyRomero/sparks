@@ -44,7 +44,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${instrumentSans.variable} ${bricolage.variable} ${jetbrainsMono.variable} ${agbalumo.variable} ${courierPrime.variable}`}
     >
       <body>
-        <Providers theme={theme}>{children}</Providers>
+        <Providers theme={theme} renderedAt={new Date().getTime()}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

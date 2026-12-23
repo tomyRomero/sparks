@@ -6,15 +6,17 @@ import Link from "next/link";
 import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { LocalTime } from "@/components/ui/local-time";
 import { api } from "@/lib/api/client";
 import type { Conversation, CurrentUser, CursorPage, Message, Post, Presence, SharedSpark } from "@/lib/api/types";
 import { groupChat } from "@/lib/chat";
+import { useClock } from "@/lib/clock";
 import { queryKeys } from "@/lib/queries/keys";
 import { addCachedMessage, markCachedMessagesRead, messagePreview } from "@/lib/queries/messages";
 import { usePresence } from "@/lib/queries/presence";
 import { usePagedList } from "@/lib/queries/use-paged-list";
 import { useLive } from "@/lib/realtime/live";
-import { clockTime, dayLabel, fullDate, lastActive } from "@/lib/time";
+import { fullDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ChatComposer } from "./chat-composer";
 import { SharedSparkCard } from "./shared-spark-card";
@@ -167,7 +169,8 @@ export function Chat({ conversation, initial, viewer }: ChatProps) {
     setOutbox((items) => items.filter((queued) => queued.key !== item.key));
   }
 
-  const days = groupChat(messages);
+  const clock = useClock();
+  const days = groupChat(messages, clock.timeZone);
   const lastMine = newestFirst.find((message) => message.senderId === viewer.id);
   const status = chatStatus(typing, presence);
 
@@ -186,11 +189,7 @@ export function Chat({ conversation, initial, viewer }: ChatProps) {
           <h1 id="chat-title" className="truncate font-display text-lg leading-tight font-bold">
             {other.displayName}
           </h1>
-          {status && (
-            <p className={cn("truncate font-mono text-[11.5px] leading-4", status.tone)} suppressHydrationWarning>
-              {status.text}
-            </p>
-          )}
+          {status && <p className={cn("truncate font-mono text-[11.5px] leading-4", status.tone)}>{status.text}</p>}
         </div>
         <Button asChild variant="secondary" size="sm" className="h-[38px] rounded-[11px] max-sm:hidden">
           <Link href={`/u/${other.username}`}>View profile</Link>
@@ -233,12 +232,12 @@ export function Chat({ conversation, initial, viewer }: ChatProps) {
           )}
 
           {days.map((day) => (
-            <section key={day.day} aria-label={dayLabel(day.day)} suppressHydrationWarning>
+            <section key={day.day} aria-labelledby={`day-${day.day}`}>
               <h2
+                id={`day-${day.day}`}
                 className="my-4 flex items-center gap-3.5 font-mono text-[11px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line"
-                suppressHydrationWarning
               >
-                {dayLabel(day.day)}
+                <LocalTime at={day.day} format="day" />
               </h2>
               {day.runs.map((run) => {
                 const mine = run.senderId === viewer.id;
@@ -252,8 +251,7 @@ export function Chat({ conversation, initial, viewer }: ChatProps) {
                       {run.messages.map((message, index) => (
                         <li
                           key={message.id}
-                          title={fullDate(message.createdAt)}
-                          suppressHydrationWarning
+                          title={clock.local ? fullDate(message.createdAt, clock) : undefined}
                           className={cn(
                             "flex max-w-[88%] items-end gap-2.5 sm:max-w-[75%]",
                             !mine && index < run.messages.length - 1 && "ps-10",
@@ -272,9 +270,7 @@ export function Chat({ conversation, initial, viewer }: ChatProps) {
                       ))}
                     </ol>
                     <p className={cn("mt-1 mb-1.5 label-mono", mine ? "text-right" : "ps-10")}>
-                      <time dateTime={last.createdAt} suppressHydrationWarning>
-                        {clockTime(last.createdAt)}
-                      </time>
+                      <LocalTime at={last.createdAt} format="clock" />
                       {last.id === lastMine?.id && outbox.length === 0 && (last.readAt ? " · Seen" : " · Sent")}
                     </p>
                   </Fragment>
@@ -392,10 +388,10 @@ function MessageContent({ message, mine, first, who }: MessageContentProps) {
 }
 
 /** Under the name: typing, online, or when they were last around. */
-function chatStatus(typing: boolean, presence: Presence | undefined): { text: string; tone: string } | null {
+function chatStatus(typing: boolean, presence: Presence | undefined): { text: React.ReactNode; tone: string } | null {
   if (typing) return { text: "typing…", tone: "text-brand" };
   if (presence?.online) return { text: "Online", tone: "text-success" };
-  if (presence?.lastSeenAt) return { text: lastActive(presence.lastSeenAt), tone: "text-muted" };
+  if (presence?.lastSeenAt) return { text: <LocalTime at={presence.lastSeenAt} format="active" />, tone: "text-muted" };
   return null;
 }
 

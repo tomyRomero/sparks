@@ -2,10 +2,10 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { Avatar } from "@/components/ui/avatar";
 import { IntentLink } from "@/components/ui/intent-link";
+import { LocalTime } from "@/components/ui/local-time";
 import type { SharedSpark } from "@/lib/api/types";
 import { kindInfo } from "@/lib/kinds";
 import { splitSpark } from "@/lib/spark-text";
-import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 type SharedSparkCardProps = {
@@ -34,10 +34,7 @@ export function SharedSparkCard({ spark, mine, className }: SharedSparkCardProps
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{spark.author.displayName}</span>
         <span className="inline-flex shrink-0 items-center gap-1 label-mono">
           <Icon className="size-3.5" aria-hidden />
-          {label} ·{" "}
-          <time dateTime={spark.createdAt} suppressHydrationWarning>
-            {timeAgo(spark.createdAt)}
-          </time>
+          {label} · <LocalTime at={spark.createdAt} />
         </span>
       </span>
       {spark.imageUrl && (

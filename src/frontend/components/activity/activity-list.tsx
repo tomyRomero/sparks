@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ListFooter } from "@/components/ui/list-footer";
+import { LocalTime } from "@/components/ui/local-time";
 import { Panel } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
 import {
@@ -26,7 +27,6 @@ import { markActivityRead } from "@/lib/queries/activity";
 import { queryKeys } from "@/lib/queries/keys";
 import { usePagedList, useShownFor } from "@/lib/queries/use-paged-list";
 import { excerpt } from "@/lib/text";
-import { fullDate, timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ActivitySkeleton } from "./activity-skeleton";
 
@@ -190,9 +190,7 @@ function ActivityRow({ item, viewerUsername }: { item: ActivityItem; viewerUsern
           {/* Joined to the last word, so the time never wraps onto a line of its own. */}
           <span className="label-mono whitespace-nowrap">
             {"\u00a0· "}
-            <time dateTime={item.at} title={fullDate(item.at)} suppressHydrationWarning>
-              {timeAgo(item.at)}
-            </time>
+            <LocalTime at={item.at} />
           </span>
         </span>
         {item.excerpt !== null && (

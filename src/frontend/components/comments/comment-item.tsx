@@ -11,13 +11,13 @@ import { TextForm } from "@/components/posts/text-form";
 import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { IntentLink } from "@/components/ui/intent-link";
+import { LocalTime } from "@/components/ui/local-time";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/problem";
 import type { Comment, CurrentUser } from "@/lib/api/types";
 import { limits } from "@/lib/limits";
 import { updateCachedComment, updateCachedPost } from "@/lib/queries/cache";
 import { queryKeys } from "@/lib/queries/keys";
-import { fullDate, timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { CommentList } from "./comment-list";
 
@@ -97,9 +97,7 @@ export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded =
               </IntentLink>
               <span className="label-mono">@{comment.author.username}</span>
               <IntentLink href={`/c/${comment.id}`} className="label-mono hover:underline">
-                <time dateTime={comment.createdAt} title={fullDate(comment.createdAt)} suppressHydrationWarning>
-                  {timeAgo(comment.createdAt)}
-                </time>
+                <LocalTime at={comment.createdAt} />
               </IntentLink>
               {comment.editedAt && <span className="label-mono">· edited</span>}
             </p>
