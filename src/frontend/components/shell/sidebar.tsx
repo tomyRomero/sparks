@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import { PendingIcon } from "@/components/ui/pending-icon";
 import type { CurrentUser } from "@/lib/api/types";
+import { signInHref, signUpHref } from "@/lib/auth/return-path";
+import { useHere } from "@/lib/auth/use-here";
 import { SIDEBAR_COOKIE, savePreference } from "@/lib/preferences";
 import { useUnreadActivity, useUnreadMessages } from "@/lib/queries/unread";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -27,6 +29,7 @@ type SidebarProps = {
 
 export function Sidebar({ viewer, collapsed: initiallyCollapsed }: SidebarProps) {
   const pathname = usePathname();
+  const here = useHere();
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const wide = useMediaQuery("(min-width: 1024px)");
   const iconsOnly = collapsed || !wide;
@@ -128,16 +131,16 @@ export function Sidebar({ viewer, collapsed: initiallyCollapsed }: SidebarProps)
             <div className="hidden gap-2 rounded-[18px] border border-line bg-surface p-4 shadow-card lg:group-data-[expanded=true]/nav:grid">
               <p className="text-sm text-ink-soft">Join to post, like, comment and chat.</p>
               <Button asChild size="sm">
-                <Link href="/sign-up">Create account</Link>
+                <Link href={signUpHref(here)}>Create account</Link>
               </Button>
               <Button asChild size="sm" variant="secondary">
-                <Link href={`/sign-in?next=${encodeURIComponent(pathname)}`}>Sign in</Link>
+                <Link href={signInHref(here)}>Sign in</Link>
               </Button>
               <ThemeSwitch className="mt-1 self-start" />
             </div>
             <Hint label="Sign in" disabled={!iconsOnly}>
               <Link
-                href={`/sign-in?next=${encodeURIComponent(pathname)}`}
+                href={signInHref(here)}
                 aria-label="Sign in"
                 className="inline-flex size-12 items-center justify-center self-center rounded-[14px] text-ink-soft hover:bg-raised hover:text-ink lg:group-data-[expanded=true]/nav:hidden"
               >

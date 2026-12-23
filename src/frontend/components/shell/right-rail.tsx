@@ -1,6 +1,7 @@
 import { Zap } from "lucide-react";
 import Link from "next/link";
 import type { CurrentUser } from "@/lib/api/types";
+import { signUpHref } from "@/lib/auth/return-path";
 import { Trending } from "./trending";
 import { WhosAround } from "./whos-around";
 
@@ -22,7 +23,7 @@ export function RightRail({ viewer }: { viewer: CurrentUser | null }) {
             Give it one line and a kind: a movie pitch, a book plot, a haiku or a painting, with a picture to match.
           </p>
           <Link
-            href="/sign-up"
+            href={signUpHref("/create")}
             className="inline-flex h-[42px] items-center justify-center rounded-xl bg-charge px-4 text-[14.5px] font-semibold text-brand-ink transition-colors hover:bg-charge-bright"
           >
             Join to try it

@@ -2,12 +2,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/problem";
 import type { LikeState } from "@/lib/api/types";
+import { signInHref } from "@/lib/auth/return-path";
+import { here } from "@/lib/auth/use-here";
 import { updateCachedComment, updateCachedPost } from "@/lib/queries/cache";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +24,6 @@ export type LikeControl = ReturnType<typeof useLike>;
  */
 export function useLike(target: LikeTarget, initial: LikeState, signedIn: boolean) {
   const router = useRouter();
-  const pathname = usePathname();
   const queryClient = useQueryClient();
   const [state, setState] = useState(initial);
   // Bumped on every like, to replay the animation.
@@ -59,7 +60,7 @@ export function useLike(target: LikeTarget, initial: LikeState, signedIn: boolea
 
   function setLiked(liked: boolean) {
     if (!signedIn) {
-      router.push(`/sign-in?next=${encodeURIComponent(pathname)}`);
+      router.push(signInHref(here()));
       return;
     }
     if (liked === state.liked) return;

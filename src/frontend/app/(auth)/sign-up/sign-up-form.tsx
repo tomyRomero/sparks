@@ -27,7 +27,7 @@ type State = {
 
 const empty: State = { values: { email: "", username: "", displayName: "" }, fieldErrors: {} };
 
-export function SignUpForm() {
+export function SignUpForm({ returnTo }: { returnTo: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const displayName = useField("", displayNameProblem);
@@ -66,7 +66,7 @@ export function SignUpForm() {
     }
 
     queryClient.clear();
-    router.replace("/");
+    router.replace(returnTo);
     router.refresh();
     return { values, fieldErrors: {}, signedIn: true };
   }, empty);

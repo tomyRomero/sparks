@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PendingIcon } from "@/components/ui/pending-icon";
 import type { CurrentUser } from "@/lib/api/types";
+import { signInHref } from "@/lib/auth/return-path";
+import { useHere } from "@/lib/auth/use-here";
 import { useUnreadActivity, useUnreadMessages } from "@/lib/queries/unread";
 import { cn } from "@/lib/utils";
 import { isActive, navItems } from "./nav-items";
@@ -11,6 +13,7 @@ import { UnreadBadge, unreadLabel } from "./unread-badge";
 
 export function MobileNav({ viewer }: { viewer: CurrentUser | null }) {
   const pathname = usePathname();
+  const here = useHere();
   const signedIn = viewer !== null;
   const { data: unreadActivity } = useUnreadActivity(signedIn);
   const { data: unreadMessages } = useUnreadMessages(signedIn);
@@ -42,10 +45,7 @@ export function MobileNav({ viewer }: { viewer: CurrentUser | null }) {
         })}
         {!viewer && (
           <li>
-            <Link
-              href={`/sign-in?next=${encodeURIComponent(pathname)}`}
-              className="flex h-14 items-center px-3 text-sm font-medium text-brand"
-            >
+            <Link href={signInHref(here)} className="flex h-14 items-center px-3 text-sm font-medium text-brand">
               Sign in
             </Link>
           </li>

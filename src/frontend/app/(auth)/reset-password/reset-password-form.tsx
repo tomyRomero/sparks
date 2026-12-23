@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,7 @@ type State = { error?: string; passwordError?: string; linkExpired?: boolean; do
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const password = useField("", passwordProblem);
   const [state, reset, pending] = useActionState<State, FormData>(async (_, form) => {
     try {
@@ -31,7 +33,10 @@ export function ResetPasswordForm({ token }: { token: string }) {
       return { error: errorMessage(error) };
     }
 
+    // It signs them out here too.
+    queryClient.clear();
     router.replace("/sign-in?reset=1");
+    router.refresh();
     return { done: true };
   }, {});
 

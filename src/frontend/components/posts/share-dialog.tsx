@@ -3,7 +3,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Link2, LoaderCircle, Send } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { MemberLine, MemberPicker } from "@/components/messages/member-picker";
@@ -12,6 +11,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/problem";
 import type { Conversation, OpaquePage, Post } from "@/lib/api/types";
+import { signInHref } from "@/lib/auth/return-path";
+import { useHere } from "@/lib/auth/use-here";
 import { kindInfo } from "@/lib/kinds";
 import { queryKeys } from "@/lib/queries/keys";
 import { sparkPreview } from "@/lib/spark-text";
@@ -27,7 +28,7 @@ type Delivery = { state: "sending" } | { state: "sent"; conversationId: number }
 
 export function ShareDialog({ post, open, onOpenChange, signedIn }: ShareDialogProps) {
   const queryClient = useQueryClient();
-  const pathname = usePathname();
+  const here = useHere();
   const [deliveries, setDeliveries] = useState<Record<string, Delivery>>({});
   const [copied, setCopied] = useState(false);
   const recent = useQuery({
@@ -132,10 +133,7 @@ export function ShareDialog({ post, open, onOpenChange, signedIn }: ShareDialogP
         </section>
       ) : (
         <p className="text-center text-sm text-muted">
-          <Link
-            href={`/sign-in?next=${encodeURIComponent(pathname)}`}
-            className="font-semibold text-brand hover:underline"
-          >
+          <Link href={signInHref(here)} className="font-semibold text-brand hover:underline">
             Sign in
           </Link>{" "}
           to send it to someone in a message.

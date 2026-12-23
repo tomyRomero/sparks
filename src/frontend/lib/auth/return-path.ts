@@ -10,3 +10,13 @@ export function safeReturnPath(next: string | null | undefined): string {
   // "/.//evil.example" stays on the site as an address but not as a path.
   return path.startsWith("//") ? "/" : path;
 }
+
+function withWayBack(page: "/sign-in" | "/sign-up", next: string) {
+  return next === "/" ? page : `${page}?next=${encodeURIComponent(next)}`;
+}
+
+/** The sign-in page, coming back to `next` after. */
+export const signInHref = (next: string) => withWayBack("/sign-in", next);
+
+/** The sign-up page, coming back to `next` after. */
+export const signUpHref = (next: string) => withWayBack("/sign-up", next);

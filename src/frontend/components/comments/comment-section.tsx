@@ -2,12 +2,13 @@
 
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { TextForm } from "@/components/posts/text-form";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 import type { Comment, CurrentUser, CursorPage } from "@/lib/api/types";
+import { signInHref } from "@/lib/auth/return-path";
+import { useHere } from "@/lib/auth/use-here";
 import { limits } from "@/lib/limits";
 import { updateCachedPost } from "@/lib/queries/cache";
 import { queryKeys } from "@/lib/queries/keys";
@@ -20,7 +21,7 @@ type CommentSectionProps = {
 };
 
 export function CommentSection({ postId, initial, viewer }: CommentSectionProps) {
-  const pathname = usePathname();
+  const here = useHere();
   const queryClient = useQueryClient();
 
   async function comment(body: string) {
@@ -66,7 +67,7 @@ export function CommentSection({ postId, initial, viewer }: CommentSectionProps)
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <p className="text-muted">Sign in to join the conversation.</p>
             <Button asChild size="sm">
-              <Link href={`/sign-in?next=${encodeURIComponent(pathname)}`}>Sign in</Link>
+              <Link href={signInHref(here)}>Sign in</Link>
             </Button>
           </div>
         )}

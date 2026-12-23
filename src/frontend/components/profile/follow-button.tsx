@@ -2,13 +2,15 @@
 
 import { type Query, useQueryClient } from "@tanstack/react-query";
 import { Check, UserPlus } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/problem";
 import type { FollowState } from "@/lib/api/types";
+import { signInHref } from "@/lib/auth/return-path";
+import { here } from "@/lib/auth/use-here";
 import { queryKeys } from "@/lib/queries/keys";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +29,6 @@ function isFollowingFeed(query: Query) {
  */
 export function useFollow(username: string, initial: FollowState, signedIn: boolean) {
   const router = useRouter();
-  const pathname = usePathname();
   const queryClient = useQueryClient();
   const [state, setState] = useState(initial);
   const server = useRef(initial);
@@ -57,7 +58,7 @@ export function useFollow(username: string, initial: FollowState, signedIn: bool
 
   function setFollowing(following: boolean) {
     if (!signedIn) {
-      router.push(`/sign-in?next=${encodeURIComponent(pathname)}`);
+      router.push(signInHref(here()));
       return;
     }
     if (following === state.following) return;
