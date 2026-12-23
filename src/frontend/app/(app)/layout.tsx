@@ -1,32 +1,31 @@
-import { cookies } from "next/headers";
-import { MobileNav } from "@/components/shell/mobile-nav";
+import { BottomBar } from "@/components/shell/bottom-bar";
+import { ScrollEdge } from "@/components/shell/scroll-edge";
 import { SearchShortcut } from "@/components/shell/search-shortcut";
 import { SessionWatch } from "@/components/shell/session-watch";
-import { Sidebar } from "@/components/shell/sidebar";
+import { SideMenu } from "@/components/shell/side-menu";
 import { getViewer } from "@/lib/auth/viewer";
-import { SIDEBAR_COOKIE } from "@/lib/preferences";
 import { LiveProvider } from "@/lib/realtime/live";
 
 /**
  * One frame for every page, so moving between sections never rebuilds the
- * navigation. Each group fills the space beside it: (main) with a column and
- * the right rail, messages with the inbox and a conversation.
+ * navigation. Each group fills the space beside the menu its own way.
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const [viewer, cookieStore] = await Promise.all([getViewer(), cookies()]);
+  const viewer = await getViewer();
   const page = (
     <>
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-brand px-4 py-2 text-brand-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-full bg-blue px-5 py-3 text-control text-on-blue focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
-      <div className="flex min-h-dvh">
-        <Sidebar viewer={viewer} collapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "collapsed"} />
-        <div className="flex min-w-0 flex-1">{children}</div>
+      <div className="min-h-dvh wide:grid wide:grid-cols-[var(--spacing-menu)_minmax(0,var(--spacing-page))] wide:justify-center wide:gap-x-13.5 wide:px-8">
+        <SideMenu viewer={viewer} />
+        {children}
       </div>
-      <MobileNav viewer={viewer} />
+      {viewer && <BottomBar viewer={viewer} />}
+      <ScrollEdge />
       <SearchShortcut />
     </>
   );

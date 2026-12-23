@@ -10,7 +10,6 @@ export async function deletePost(queryClient: QueryClient, id: number) {
   dropCachedPost(queryClient, id);
   dropCachedComments(queryClient, (comment) => comment.postId === id);
   queryClient.removeQueries({ queryKey: queryKeys.post(id), type: "inactive" });
-  void queryClient.invalidateQueries({ queryKey: queryKeys.trending });
   // Chats that shared it say it's gone, and activity about it goes, next time they're opened.
   void queryClient.invalidateQueries({ queryKey: queryKeys.allMessages, refetchType: "none" });
   void queryClient.invalidateQueries({ queryKey: queryKeys.activity, refetchType: "none" });

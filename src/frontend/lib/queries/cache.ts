@@ -5,7 +5,7 @@ import { queryKeys } from "./keys";
 /** One page of a list, by id or with an opaque cursor. */
 type Page<T> = { items: T[]; nextCursor: unknown };
 
-/** A cache entry: a paged list, a single page (Trending), a plain list (suggestions), or one item on its own page. */
+/** A cache entry: a paged list, a single page, a plain list (suggestions), or one item on its own page. */
 type Cached<T> = InfiniteData<Page<T>> | Page<T> | T[] | T;
 
 function isPages<T>(data: Cached<T>): data is InfiniteData<Page<T>> {

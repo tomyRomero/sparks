@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { BackIcon } from "@/components/ui/icons";
 
 /** Goes back, or to `fallback` when there's no history (a shared link). */
 export function BackButton({ fallback }: { fallback: string }) {
@@ -10,9 +10,9 @@ export function BackButton({ fallback }: { fallback: string }) {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? router.back() : router.push(fallback))}
-      className="-ml-2 inline-flex size-9 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-raised hover:text-ink"
+      className="ml-0.5 grid size-control shrink-0 place-items-center rounded-full hover:bg-say md:-ml-3 wide:absolute wide:-left-13 wide:ml-0"
     >
-      <ArrowLeft className="size-5" aria-hidden />
+      <BackIcon />
       <span className="sr-only">Back</span>
     </button>
   );

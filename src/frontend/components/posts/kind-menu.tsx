@@ -1,72 +1,60 @@
 "use client";
 
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Check, ChevronDown, Shapes } from "lucide-react";
+import { KindSign } from "@/components/objects/kind-sign";
 import { chipStyle } from "@/components/ui/chip";
-import { menuContentStyle, menuItemStyle } from "@/components/ui/menu";
+import { DownIcon } from "@/components/ui/icons";
+import { MenuContent, MenuLabel } from "@/components/ui/menu";
 import type { SparkKind } from "@/lib/api/types";
 import { toggleKind } from "@/lib/feed";
 import { kindInfo, kinds } from "@/lib/kinds";
-import { cn } from "@/lib/utils";
 
-type KindMenuProps = {
+type KindChoice = {
   selected: SparkKind[];
   onChange: (kinds: SparkKind[]) => void;
 };
 
-/** Picks any number of kinds. The menu stays open, so the list behind it changes as you pick. */
-export function KindMenu({ selected, onChange }: KindMenuProps) {
-  const only = selected.length === 1 ? kindInfo(selected[0]) : null;
-  const Icon = only?.icon ?? Shapes;
-  const summary = selected.length === 0 ? "All kinds" : (only?.label ?? `${selected.length} kinds`);
-  const item = cn(menuItemStyle, "data-[state=checked]:text-ink [&_svg]:size-4 [&_svg]:shrink-0");
+/** The one kind chosen, or how many; null when it's all of them. */
+export function kindSummary(selected: SparkKind[]): string | null {
+  if (selected.length === 0) return null;
+  return selected.length === 1 ? kindInfo(selected[0]).label : `${selected.length} kinds`;
+}
 
+/** Picks any number of kinds. The menu stays open, so the list behind it changes as you pick. */
+export function KindMenu({ selected, onChange }: KindChoice) {
+  const summary = kindSummary(selected) ?? "All kinds";
   return (
     <Menu.Root>
       <Menu.Trigger className={chipStyle(selected.length > 0)} aria-label={`Kinds: ${summary}`}>
-        <Icon aria-hidden />
         {summary}
-        <ChevronDown className="-me-1 opacity-60" aria-hidden />
+        <DownIcon className="-me-1" />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content
-          align="start"
-          sideOffset={8}
-          collisionPadding={12}
-          className={cn(menuContentStyle, "w-[min(23rem,calc(100vw-1.5rem))]")}
-        >
-          <Menu.CheckboxItem
-            checked={selected.length === 0}
-            onCheckedChange={() => onChange([])}
-            onSelect={(event) => event.preventDefault()}
-            className={item}
-          >
-            <Shapes aria-hidden />
-            <span className="flex-1">All kinds</span>
-            <Menu.ItemIndicator>
-              <Check className="text-brand" aria-hidden />
-            </Menu.ItemIndicator>
-          </Menu.CheckboxItem>
-          <Menu.Separator className="my-1 h-px bg-line" />
-          <Menu.Group className="grid grid-cols-2 gap-0.5">
-            {kinds.map(({ kind, label, icon: KindIcon }) => (
-              <Menu.CheckboxItem
-                key={kind}
-                checked={selected.includes(kind)}
-                onCheckedChange={() => onChange(toggleKind(selected, kind))}
-                onSelect={(event) => event.preventDefault()}
-                className={item}
-              >
-                <KindIcon aria-hidden />
-                <span className="flex-1 truncate">{label}</span>
-                <Menu.ItemIndicator>
-                  <Check className="text-brand" aria-hidden />
-                </Menu.ItemIndicator>
-              </Menu.CheckboxItem>
-            ))}
-          </Menu.Group>
-        </Menu.Content>
-      </Menu.Portal>
+      <MenuContent align="start" className="md:w-100 md:px-5 md:py-4">
+        <KindRows selected={selected} onChange={onChange} />
+      </MenuContent>
     </Menu.Root>
+  );
+}
+
+/** The ten kinds of a menu, as their signs. */
+export function KindRows({ selected, onChange }: KindChoice) {
+  return (
+    <Menu.Group>
+      <MenuLabel>Kinds</MenuLabel>
+      <div className="-mx-1.5 mt-1 mb-2 grid grid-cols-5 gap-y-1">
+        {kinds.map(({ kind, label }) => (
+          <Menu.CheckboxItem
+            key={kind}
+            checked={selected.includes(kind)}
+            onCheckedChange={() => onChange(toggleKind(selected, kind))}
+            onSelect={(event) => event.preventDefault()}
+            className="grid cursor-pointer justify-items-center gap-2 rounded-2xl py-2 text-[13.5px]/[1.45] font-medium text-soft outline-none data-highlighted:bg-say data-[state=checked]:font-heavy data-[state=checked]:text-blue"
+          >
+            <KindSign kind={kind} />
+            {label}
+          </Menu.CheckboxItem>
+        ))}
+      </div>
+    </Menu.Group>
   );
 }

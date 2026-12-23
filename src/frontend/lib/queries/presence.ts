@@ -44,7 +44,7 @@ export function usePresenceByGroup(groups: number[][], enabled = true) {
 export function useMembersAround(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.presenceAround,
-    queryFn: () => api<MemberPresence[]>("/presence/around?limit=5"),
+    queryFn: () => api<MemberPresence[]>("/presence/around?limit=7"),
     enabled,
     staleTime: 5 * 60_000,
   });

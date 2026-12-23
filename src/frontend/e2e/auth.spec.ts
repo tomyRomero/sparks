@@ -2,7 +2,7 @@ import { expect, newAccount, signUp, test } from "./support";
 
 test("a visitor signs up, signs out and signs back in", async ({ page }) => {
   const account = newAccount();
-  const accountMenu = page.getByRole("button", { name: `${account.displayName} @${account.username}: account menu` });
+  const wall = page.getByRole("link", { name: `${account.displayName} Your wall` });
 
   await page.goto("/sign-up");
   await page.getByLabel("Name", { exact: true }).fill(account.displayName);
@@ -12,14 +12,13 @@ test("a visitor signs up, signs out and signs back in", async ({ page }) => {
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL("/");
-  await expect(accountMenu).toBeVisible();
+  await expect(wall).toBeVisible();
 
-  await accountMenu.click();
-  await page.getByRole("menuitem", { name: "Sign out" }).click();
-  // The open menu hides the rest of the page from assistive tech, so wait
-  // for the sign-out itself rather than for the menu button to go.
+  await wall.click();
+  await page.getByRole("link", { name: "Edit profile" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByText("Signed out. See you soon.")).toBeVisible();
-  await expect(accountMenu).toBeHidden();
+  await expect(wall).toBeHidden();
 
   await page.goto("/sign-in");
   await page.getByLabel("Email or username").fill(account.username);
@@ -27,7 +26,7 @@ test("a visitor signs up, signs out and signs back in", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page).toHaveURL("/");
-  await expect(accountMenu).toBeVisible();
+  await expect(wall).toBeVisible();
 });
 
 test("a wrong password keeps the visitor on the sign-in page with a message", async ({ page }) => {
@@ -57,7 +56,7 @@ test("a crafted sign-in link can't send the member to another site", async ({ pa
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page.getByRole("button", { name: /account menu/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Your wall$/ })).toBeVisible();
   await expect(page).toHaveURL("/");
   expect(elsewhere).toEqual([]);
 });

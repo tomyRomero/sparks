@@ -1,7 +1,7 @@
-/** Writing gets the width the feed's column and rail share, for the form and its preview side by side. */
+/** Writing takes the page's whole width, for the form and its preview side by side. */
 export default function ComposeLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main id="main" className="mx-auto w-full max-w-[1180px] min-w-0 px-3 pb-24 sm:px-4 md:px-6 md:pb-12 lg:px-8">
+    <main id="main" className="mx-auto w-full pb-22.5 md:w-column wide:mx-0 wide:w-auto wide:pt-6">
       {children}
     </main>
   );

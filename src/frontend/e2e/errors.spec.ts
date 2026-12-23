@@ -35,7 +35,7 @@ test("a member gets a page that recovers when even the frame can't load", async 
   outage.fails = () => false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("The lights came back on.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mira Vale @mira_vale: account menu" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mira Vale Your wall" })).toBeVisible();
 });
 
 test("messages keep the navigation when the inbox can't load", async ({ page, context }) => {

@@ -176,11 +176,11 @@ export function Chat({ conversation, initial, viewer }: ChatProps) {
 
   return (
     <section aria-labelledby="chat-title" className="flex h-dvh min-w-0 flex-1 flex-col bg-canvas">
-      <header className="flex items-center gap-3 border-b border-line bg-surface py-3 ps-2 pe-3 sm:ps-6 sm:pe-6 lg:ps-6">
+      <header className="flex items-center gap-3 border-b border-line bg-surface py-3 ps-2 pe-3 sm:ps-6 sm:pe-6 wide:ps-6">
         <Link
           href="/messages"
           aria-label="Back to messages"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-ink-soft hover:bg-raised lg:hidden"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-ink-soft hover:bg-raised wide:hidden"
         >
           <ArrowLeft className="size-[22px]" aria-hidden />
         </Link>

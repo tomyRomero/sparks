@@ -37,21 +37,16 @@ describe("deletePost", () => {
     const feed = queryKeys.feed({});
     const wall = queryKeys.profilePosts("mira_vale", "posts");
     const picker = queryKeys.sparkPicker("mira_vale", "posts");
-    queryClient.setQueryData(queryKeys.trending, { items: [gone, kept], nextCursor: null });
     queryClient.setQueryData(picker, { items: [gone, kept], nextCursor: null });
     queryClient.setQueryData(feed, pages(gone, kept));
     queryClient.setQueryData(wall, pages(kept, gone));
-    // The rail beside the page the spark is deleted from.
-    look(queryKeys.trending, async () => ({ items: [kept, samplePost({ id: 9 })], nextCursor: null }));
     const calls = stubApi({ "DELETE /posts/7": () => new Response(null, { status: 204 }) });
 
     await deletePost(queryClient, 7);
 
     expect(calls).toEqual(["DELETE /posts/7"]);
-    for (const list of [queryKeys.trending, picker, feed, wall]) expect(ids(list)).not.toContain(7);
+    for (const list of [picker, feed, wall]) expect(ids(list)).not.toContain(7);
     expect(ids(feed)).toEqual([8]);
-    // The rail fills the place it left.
-    await vi.waitFor(() => expect(ids(queryKeys.trending)).toEqual([8, 9]));
   });
 
   it("takes the comments on it off the member's own page", async () => {

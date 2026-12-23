@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-/** Where the right rail shows (Tailwind's xl). Narrower screens hide it, so what's in it needn't be fetched. */
-export const RAIL_SHOWN = "(min-width: 80rem)";
+/** Tailwind's `wide`: the side menu shows, and a spark's talk stands beside it. */
+export const WIDE = "(min-width: 73.75rem)";
 
 /** False on the server and during hydration, then the real answer. */
 export function useMediaQuery(query: string) {

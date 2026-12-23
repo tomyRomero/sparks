@@ -114,7 +114,7 @@ export function HomeFeed({ initialFilter, initial, signedIn }: HomeFeedProps) {
       {query.isPending ? (
         <FeedSkeleton />
       ) : query.isLoadingError ? (
-        <LoadError as="h2" title="These sparks didn't load" retry={query.refetch} className="py-16" />
+        <LoadError as="h2" title="These sparks didn't load." retry={query.refetch} className="py-16" />
       ) : (
         <PostList
           posts={items}

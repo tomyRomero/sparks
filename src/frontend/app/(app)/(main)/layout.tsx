@@ -1,14 +1,8 @@
-import { RightRail } from "@/components/shell/right-rail";
-import { getViewer } from "@/lib/auth/viewer";
-
-export default async function MainLayout({ children }: { children: React.ReactNode }) {
-  const viewer = await getViewer();
+/** One column, for the pages about people and what they said. */
+export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-1 justify-center gap-8 px-3 sm:px-4 md:px-6 lg:px-8 2xl:gap-12">
-      <main id="main" className="w-full max-w-[680px] min-w-0 pb-24 md:pb-12 2xl:max-w-[720px]">
-        {children}
-      </main>
-      <RightRail viewer={viewer} />
-    </div>
+    <main id="main" className="mx-auto w-full pb-22.5 md:w-column wide:mx-0 wide:w-auto wide:max-w-[680px] wide:pt-6">
+      {children}
+    </main>
   );
 }

@@ -17,15 +17,16 @@ test("only members download the live connection", async ({ page }) => {
   await expect.poll(loadsSignalR).toBe(true);
 });
 
-test("a phone doesn't fetch the rail it never shows", async ({ page }) => {
+test("a phone doesn't fetch who's around where it never shows them", async ({ page }) => {
+  await signUp(page);
   const asked: string[] = [];
   page.on("request", (request) => asked.push(new URL(request.url()).pathname));
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/activity");
   await page.waitForLoadState("networkidle");
-  expect(asked).not.toContain("/api/v1/posts/top");
+  expect(asked).not.toContain("/api/v1/presence/around");
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect.poll(() => asked).toContain("/api/v1/posts/top");
+  await expect.poll(() => asked).toContain("/api/v1/presence/around");
 });

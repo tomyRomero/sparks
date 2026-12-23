@@ -17,17 +17,17 @@ export function ThemeSwitch({ withLabels = false, className }: { withLabels?: bo
   const { theme, setTheme } = useTheme();
   const name = useId();
   return (
-    <fieldset className={cn("inline-flex rounded-full border border-line bg-canvas p-[3px]", className)}>
+    <fieldset className={cn("inline-flex rounded-full bg-say p-1", className)}>
       <legend className="sr-only">Theme</legend>
       {themeOptions.map(({ value, label, icon: Icon }) => (
         <label
           key={value}
           title={withLabels ? undefined : label}
           className={cn(
-            "inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-muted transition-colors hover:text-ink",
-            "has-checked:bg-surface has-checked:text-ink has-checked:shadow-[0_1px_3px_var(--shadow-far)]",
-            "has-focus-visible:ring-2 has-focus-visible:ring-focus",
-            withLabels ? "flex-1 px-3 text-sm font-medium" : "w-9",
+            "relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-soft before:absolute before:inset-x-0 before:-inset-y-1 hover:text-ink",
+            "has-checked:bg-wall has-checked:text-ink",
+            "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue",
+            withLabels ? "flex-1 px-3 text-[15px] font-medium" : "w-9",
           )}
         >
           <input

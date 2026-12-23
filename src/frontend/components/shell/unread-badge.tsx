@@ -12,7 +12,7 @@ export function UnreadBadge({ count, spoken = false, className }: UnreadBadgePro
   return (
     <span
       className={cn(
-        "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1.5 font-mono text-[10px] font-semibold text-brand-ink",
+        "h-4.75 min-w-4.75 rounded-full bg-blue px-1.25 text-center text-badge text-on-blue tabular-nums",
         className,
       )}
     >

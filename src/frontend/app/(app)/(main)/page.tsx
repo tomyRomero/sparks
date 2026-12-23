@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { FeedScope } from "@/components/posts/feed-scope";
 import { HomeFeed } from "@/components/posts/home-feed";
 import { FeedBarSkeleton, FeedSkeleton } from "@/components/posts/post-skeletons";
 import { PageHeader } from "@/components/shell/page-header";
@@ -16,7 +15,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // filter does, and gets a fresh feed under its own key.
   return (
     <>
-      <PageHeader title="Home">{viewer && <FeedScope />}</PageHeader>
+      <PageHeader title="Home" />
       <Suspense
         key={feedHref(filter)}
         fallback={
