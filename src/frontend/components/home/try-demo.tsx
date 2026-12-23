@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 import { showError } from "@/lib/show-error";
@@ -13,26 +13,25 @@ type TryDemoProps = Pick<React.ComponentProps<typeof Button>, "size" | "classNam
 export function TryDemo({ size, className }: TryDemoProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [opening, setOpening] = useState(false);
-
-  async function open() {
-    setOpening(true);
+  const [, open, opening] = useActionState(async () => {
     try {
       await api("/auth/demo", { method: "POST" });
     } catch (error) {
       showError(error);
-      setOpening(false);
       return;
     }
     // A member starts from an empty cache, never a guest's.
     queryClient.clear();
     router.replace("/");
     router.refresh();
-  }
+  }, undefined);
 
+  // A form, because React answers one sent before the page woke up. A press on a plain button is lost.
   return (
-    <Button size={size} onClick={open} disabled={opening} aria-busy={opening} className={className}>
-      {opening ? "Opening the demo…" : "Try the demo"}
-    </Button>
+    <form action={open} className="contents">
+      <Button type="submit" size={size} disabled={opening} aria-busy={opening} className={className}>
+        {opening ? "Opening the demo…" : "Try the demo"}
+      </Button>
+    </form>
   );
 }

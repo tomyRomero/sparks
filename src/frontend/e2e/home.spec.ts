@@ -11,6 +11,25 @@ test("a visitor tries the demo with one press", async ({ page }) => {
   await expect(page.getByRole("link", { name: /^Messages/ })).toBeVisible();
 });
 
+test("pressing for the demo counts before the page has woken up", async ({ page }) => {
+  const { available } = await (await page.request.get("/api/v1/auth/demo")).json();
+  test.skip(!available, "This API has no demo (Demo__SignIn).");
+
+  let wake = () => {};
+  const awake = new Promise<void>((resolve) => (wake = resolve));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await awake;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  // Until its styles are in, the phone's button shows too.
+  const demo = page.getByRole("button", { name: "Try the demo" });
+  await expect(demo).toHaveCount(1);
+  await demo.click();
+  wake();
+  await expect(page.getByRole("link", { name: "What’s the idea, Nova?" })).toBeVisible();
+});
+
 test("a like and a comment arrive under a spark while it's on screen", async ({ page, otherPage }) => {
   const { displayName } = await signUp(page);
   const visitor = await signUp(otherPage);
