@@ -14,7 +14,9 @@ export async function addComment(queryClient: QueryClient, postId: number, body:
   const created = await api<Comment>(`/posts/${postId}/comments`, { method: "POST", json: { body } });
   countIn(queryClient, created);
   // The thread reads oldest first, so on a long one the new comment belongs
-  // pages beyond what's loaded. It shows at the end of those for now.
+  // pages beyond what's loaded. It shows at the end of those for now, and
+  // `said` still has it when they're fetched again.
+  queryClient.setQueryData<Comment[]>(queryKeys.said(postId), (said = []) => [...said, created]);
   changeCached<InfiniteData<CursorPage<Comment>>>(queryClient, queryKeys.thread(postId), (thread) => {
     const last = thread.pages.at(-1);
     if (!last || thread.pages.some(({ items }) => items.some(({ id }) => id === created.id))) return thread;

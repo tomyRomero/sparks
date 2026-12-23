@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Comment } from "@/lib/api/types";
 import { ViewerProvider } from "@/lib/auth/viewer-provider";
 import { queryKeys } from "@/lib/queries/keys";
+import { deleteComment } from "@/lib/queries/deletes";
+import { addComment } from "@/lib/queries/talk";
 import { hasUnsent } from "@/lib/show-error";
 import { mira, sampleComment, samplePost, sampleViewer } from "@/lib/testing/samples";
 import { later, stubApi } from "@/lib/testing/stub-api";
@@ -23,12 +25,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(comments: Comment[], viewer: typeof sampleViewer | null = sampleViewer) {
+function show(
+  comments: Comment[],
+  viewer: typeof sampleViewer | null = sampleViewer,
+  nextCursor: number | null = null,
+) {
   const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
       <ViewerProvider viewer={viewer} demo={false}>
-        <Thread post={samplePost()} initial={{ items: comments, nextCursor: null }} />
+        <Thread post={samplePost()} initial={{ items: comments, nextCursor }} />
       </ViewerProvider>
     </QueryClientProvider>,
   );
@@ -78,6 +84,26 @@ describe("what's said under a spark", () => {
       expect(said[1]).toContain("In between.");
       expect(said[2]).toContain("Mine too.");
     });
+  });
+
+  it("keeps what they just said in view when a long talk loads again", async () => {
+    const page = { items: [sampleComment()], nextCursor: 40 };
+    stubApi({
+      "GET /posts/7/comments": page,
+      "POST /posts/7/comments": own,
+      "DELETE /comments/41": () => new Response(null, { status: 204 }),
+    });
+    const queryClient = show(page.items, sampleViewer, page.nextCursor);
+    await addComment(queryClient, 7, own.body);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.thread(7) });
+    await waitFor(() => {
+      const said = screen.getAllByRole("listitem").map((item) => item.textContent);
+      expect(said).toHaveLength(2);
+      expect(said[1]).toContain("Mine too.");
+    });
+
+    await deleteComment(queryClient, own);
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
   });
 
   it("shows an answer under what it answers", async () => {

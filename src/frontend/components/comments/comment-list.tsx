@@ -14,6 +14,8 @@ type CommentListProps = {
   queryKey: readonly unknown[];
   /** The first page, when the server rendered it. */
   initial?: CursorPage<Comment>;
+  /** What the reader just said, which may belong on a page further on. */
+  said?: Comment[];
   /** Who wrote the spark they're under. */
   authorId?: number;
   /** These answer another comment. */
@@ -22,19 +24,27 @@ type CommentListProps = {
 };
 
 /** Comments, oldest first, as they were said. */
-export function CommentList({ path, queryKey, initial, authorId, answers = false, empty = null }: CommentListProps) {
+export function CommentList({
+  path,
+  queryKey,
+  initial,
+  said = [],
+  authorId,
+  answers = false,
+  empty = null,
+}: CommentListProps) {
   const { query, items } = usePagedList<Comment>(path, queryKey, initial);
   const [openedAt] = useState(() => Date.now());
-  const said = answers ? "answers" : "comments";
+  const noun = answers ? "answers" : "comments";
 
   // Before the first page arrives. A later failure (the next page) keeps what's shown.
   if (!query.data) {
     return query.isError ? (
-      <Failed line={`These ${said} didn’t load.`} retry={query.refetch} />
+      <Failed line={`These ${noun} didn’t load.`} retry={query.refetch} />
     ) : (
       <>
         <p role="status" className="sr-only">
-          Loading {said}
+          Loading {noun}
         </p>
         <BubbleSkeleton />
       </>
@@ -43,11 +53,13 @@ export function CommentList({ path, queryKey, initial, authorId, answers = false
   if (items.length === 0) return empty;
 
   // One just written stands at the end of what's loaded, and again where it belongs once that page is.
-  const lastAt = new Map(items.map(({ id }, index) => [id, index]));
+  const loaded = new Set(items.map(({ id }) => id));
+  const shown = query.hasNextPage ? [...items, ...said.filter(({ id }) => !loaded.has(id))] : items;
+  const lastAt = new Map(shown.map(({ id }, index) => [id, index]));
   return (
     <>
       <ul className={cn("grid", answers ? "gap-2" : "gap-2.5")}>
-        {items
+        {shown
           .filter(({ id }, index) => lastAt.get(id) === index)
           .map((comment) => (
             <li key={comment.id}>
@@ -61,7 +73,7 @@ export function CommentList({ path, queryKey, initial, authorId, answers = false
           ))}
       </ul>
       {query.isFetchNextPageError ? (
-        <Failed line={`The other ${said} didn’t load.`} retry={query.fetchNextPage} />
+        <Failed line={`The other ${noun} didn’t load.`} retry={query.fetchNextPage} />
       ) : (
         query.hasNextPage && (
           <Button
@@ -71,7 +83,7 @@ export function CommentList({ path, queryKey, initial, authorId, answers = false
             onClick={() => void query.fetchNextPage()}
             disabled={query.isFetchingNextPage}
           >
-            {query.isFetchingNextPage ? "Loading…" : `See more ${said}`}
+            {query.isFetchingNextPage ? "Loading…" : `See more ${noun}`}
           </Button>
         )
       )}

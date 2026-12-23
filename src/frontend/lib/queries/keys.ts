@@ -16,6 +16,8 @@ export const queryKeys = {
   comments: ["comments"] as const,
   comment: (id: number) => ["comments", "detail", id] as const,
   thread: (postId: number) => ["comments", "thread", postId] as const,
+  /** What the reader said under a spark while they've been here. */
+  said: (postId: number) => ["comments", "said", postId] as const,
   replies: (commentId: number) => ["comments", "replies", commentId] as const,
   profileComments: (username: string) => ["comments", "profile", username] as const,
 
