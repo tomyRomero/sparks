@@ -1,9 +1,9 @@
-import type { Post } from "@/lib/api/types";
+import type { Post, UserSummary } from "@/lib/api/types";
 import { haikuLines, sparkTitle } from "@/lib/spark-text";
 import type { Field } from "./printed";
 
 /** What an object is made from. */
-export type Spark = Pick<Post, "kind" | "body" | "imageUrl" | "author">;
+export type Spark = Pick<Post, "kind" | "body" | "imageUrl"> & { author: Pick<UserSummary, "displayName"> };
 
 export type ObjectProps = {
   spark: Spark;

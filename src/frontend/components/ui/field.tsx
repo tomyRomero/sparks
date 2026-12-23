@@ -9,17 +9,17 @@ type FieldProps = {
   hint?: string;
   /** Beside the label, at the end of its row: a character count, say. */
   aside?: React.ReactNode;
+  /** The message changes while they type, so a screen reader hears it then. */
+  live?: boolean;
   className?: string;
   children: React.ReactNode;
 };
-
-const messageStyle = "flex items-start gap-1.75 text-label text-pretty";
 
 /**
  * Label, control, and one message: error, else success, else hint. The input
  * should take aria-invalid and aria-describedby from `fieldDescription`.
  */
-export function Field({ id, label, error, success, hint, aside, className, children }: FieldProps) {
+export function Field({ id, label, error, success, hint, aside, live, className, children }: FieldProps) {
   return (
     <div className={cn("grid gap-2", className)}>
       <div className="flex items-baseline justify-between gap-3">
@@ -29,21 +29,24 @@ export function Field({ id, label, error, success, hint, aside, className, child
         {aside}
       </div>
       {children}
-      {error ? (
-        <p id={`${id}-message`} className={cn(messageStyle, "text-like")}>
-          <WarningIcon className="mt-px size-[19px]" />
-          {error}
-        </p>
-      ) : success ? (
-        <p id={`${id}-message`} className={messageStyle}>
-          <CheckIcon className="mt-px size-[19px] text-here" />
-          {success}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-message`} className={cn(messageStyle, "text-soft")}>
-          {hint}
-        </p>
-      ) : null}
+      <div aria-live={live ? "polite" : undefined} className="empty:hidden">
+        {(error || success || hint) && (
+          <p
+            id={`${id}-message`}
+            className={cn(
+              "flex items-start gap-1.75 text-label text-pretty",
+              error ? "text-like" : !success && "text-soft",
+            )}
+          >
+            {error ? (
+              <WarningIcon className="mt-px size-[19px]" />
+            ) : (
+              success && <CheckIcon className="mt-px size-[19px] text-here" />
+            )}
+            <span className="min-w-0 wrap-anywhere">{error || success || hint}</span>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

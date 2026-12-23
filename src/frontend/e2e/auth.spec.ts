@@ -35,10 +35,14 @@ test("a wrong password keeps the visitor on the sign-in page with a message", as
   await page.getByLabel("Password", { exact: true }).fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  // Next's route announcer is an alert too, so look for the one saying why.
-  const problem = page.getByRole("alert").filter({ hasText: "Email, username or password is incorrect." });
-  await expect(problem).toBeVisible();
+  const password = page.getByLabel("Password", { exact: true });
+  await expect(password).toBeFocused();
+  await expect(password).toHaveAccessibleDescription("Those two don’t match. Check them both.");
+  await expect(password).toHaveAttribute("aria-invalid", "true");
   await expect(page).toHaveURL(/\/sign-in/);
+
+  await password.fill("another-try");
+  await expect(page.getByText("Those two don’t match.")).toBeHidden();
 });
 
 test("a crafted sign-in link can't send the member to another site", async ({ page }) => {

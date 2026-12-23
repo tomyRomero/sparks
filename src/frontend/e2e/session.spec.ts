@@ -26,7 +26,7 @@ test("a member whose session ended is told once, with the way back in", async ({
 test("the sign-in page doesn't tell them again", async ({ page }) => {
   await likeTooLate(page);
   await page.getByRole("link", { name: "Sign in" }).first().click();
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page.getByText(signedOut)).toHaveCount(0);
 });
 
@@ -68,7 +68,7 @@ test("a signed-in member can still use a reset link, and skips the sign-in page"
   await page.goto("/reset-password?token=from-the-email");
   await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
   await page.goto("/forgot-password");
-  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
 
   await page.goto("/sign-in?next=/search?q=tide");
   await expect(page).toHaveURL("/search?q=tide");

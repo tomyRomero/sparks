@@ -62,6 +62,9 @@ const guestPages: Record<string, string> = {
   home: "/",
   "sign in": "/sign-in",
   "sign up": "/sign-up",
+  "forgotten password": "/forgot-password",
+  "new password": "/reset-password?token=abc",
+  "old link": "/reset-password",
   search: "/search?q=spark",
   "empty search": "/search",
 };
