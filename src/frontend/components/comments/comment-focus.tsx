@@ -5,11 +5,11 @@ import { ArrowUpLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
-import type { Comment, CurrentUser } from "@/lib/api/types";
+import type { Comment } from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";
 import { CommentItem } from "./comment-item";
 
-export function CommentFocus({ initial, viewer }: { initial: Comment; viewer: CurrentUser | null }) {
+export function CommentFocus({ initial }: { initial: Comment }) {
   const router = useRouter();
   const { data: comment } = useQuery({
     queryKey: queryKeys.comment(initial.id),
@@ -37,13 +37,12 @@ export function CommentFocus({ initial, viewer }: { initial: Comment; viewer: Cu
           </Link>
         )}
       </nav>
-      <CommentItem
-        comment={comment}
-        viewer={viewer}
-        depth={0}
-        startExpanded
-        onDeleted={() => router.replace(parent !== null ? `/c/${parent}` : `/p/${comment.postId}`)}
-      />
+      <div className="p-gutter">
+        <CommentItem
+          comment={comment}
+          onDeleted={() => router.replace(parent !== null ? `/c/${parent}` : `/p/${comment.postId}`)}
+        />
+      </div>
     </>
   );
 }

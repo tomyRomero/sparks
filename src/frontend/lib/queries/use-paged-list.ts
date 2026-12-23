@@ -1,11 +1,13 @@
 "use client";
 
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
 
 /** A page of any list: by id (most lists) or with an opaque cursor (activity, the inbox, top sparks). */
 type Page<T, Cursor> = { items: T[]; nextCursor: Cursor | null };
+
+const nextOf = <Cursor>(last: { nextCursor: Cursor | null }) => last.nextCursor;
 
 /**
  * A paged list in the browser, continuing a server-rendered first page when
@@ -27,12 +29,22 @@ export function usePagedList<T, Cursor extends number | string = number>(
       return api<Page<T, Cursor>>(`${path}${path.includes("?") ? "&" : "?"}cursor=${cursor}`);
     },
     initialPageParam: null as Cursor | null,
-    getNextPageParam: (last) => last.nextCursor,
+    getNextPageParam: nextOf,
     initialData: initial && { pages: [initial], pageParams: [null] },
     initialDataUpdatedAt: renderedAt,
     placeholderData: keepPreviousData,
   });
   return { query, items: query.data?.pages.flatMap((page) => page.items) ?? [] };
+}
+
+/** Asks for a list's first page before the list is on screen, unless it's known already. */
+export function prefetchPagedList(queryClient: QueryClient, path: string, queryKey: readonly unknown[]) {
+  return queryClient.prefetchInfiniteQuery({
+    queryKey,
+    queryFn: () => api<Page<unknown, number | string>>(path),
+    initialPageParam: null as number | string | null,
+    getNextPageParam: nextOf,
+  });
 }
 
 /**

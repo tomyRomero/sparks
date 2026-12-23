@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils";
 export const actionStyle =
   "flex h-control min-w-touch items-center justify-center gap-1.75 rounded-full px-2.25 font-semibold tabular-nums";
 
+/** The same under a comment: small words in a low line, each still as big as a finger. */
+export const deedStyle =
+  "-my-2.25 flex h-touch min-w-touch items-center justify-center gap-1 px-2 font-bold tabular-nums hover:text-ink";
+
 type LikeButtonProps = {
   target: LikeTarget;
   liked: boolean;
@@ -28,10 +32,7 @@ export function LikeToggle({ like, small = false }: { like: LikeControl; small?:
       data-like
       onClick={like.toggle}
       aria-pressed={liked}
-      className={cn(
-        small ? "flex h-touch min-w-touch items-center justify-center gap-1 px-2" : actionStyle,
-        liked && "text-like",
-      )}
+      className={cn(small ? deedStyle : actionStyle, liked && "text-like")}
     >
       <HeartIcon
         className={cn(

@@ -16,6 +16,10 @@ type BubbleProps = {
   children: React.ReactNode;
 };
 
+/** The faces beside what's said, as large as the talk they're in says (`--talk-face`). */
+export const talkFace = "size-(--talk-face) wide:size-(--talk-face)";
+const FACE = 38;
+
 const bubbleStyle = "w-fit rounded-bubble px-3.75 pt-2.25 pb-2.5 text-bubble wrap-anywhere";
 
 /** Something someone said. Put it in a list that calls useSnug. */
@@ -25,15 +29,13 @@ export function Bubble({ from, mine = false, isAuthor = false, arriving = false,
     <div
       className={cn(
         "grid max-w-[94%] gap-x-2",
-        mine
-          ? "ml-auto justify-items-end"
-          : "grid-cols-[34px_minmax(0,auto)] justify-start wide:grid-cols-[38px_minmax(0,auto)]",
+        mine ? "ml-auto justify-items-end" : "grid-cols-[var(--talk-face)_minmax(0,auto)] justify-start",
         arriving && (mine ? "origin-bottom-right animate-pop" : "origin-bottom-left animate-pop"),
       )}
     >
       {!mine && (
         <IntentLink href={wall} className="self-end rounded-full" tabIndex={-1} aria-hidden>
-          <Avatar name={from.displayName} src={from.avatarUrl} size={[34, 38]} className="block" />
+          <Avatar name={from.displayName} src={from.avatarUrl} size={FACE} className={cn("block", talkFace)} />
         </IntentLink>
       )}
       <div
@@ -62,8 +64,8 @@ export function Bubble({ from, mine = false, isAuthor = false, arriving = false,
 /** Three dots where someone's words are about to be. */
 export function TypingBubble({ from }: { from: UserSummary }) {
   return (
-    <div className="grid origin-bottom-left animate-pop grid-cols-[34px_auto] justify-start gap-x-2 wide:grid-cols-[38px_auto]">
-      <Avatar name={from.displayName} src={from.avatarUrl} size={[34, 38]} className="self-end" />
+    <div className="grid origin-bottom-left animate-pop grid-cols-[var(--talk-face)_auto] justify-start gap-x-2">
+      <Avatar name={from.displayName} src={from.avatarUrl} size={FACE} className={cn("self-end", talkFace)} />
       <TypingDots />
       <span className="sr-only">{from.displayName} is typing</span>
     </div>

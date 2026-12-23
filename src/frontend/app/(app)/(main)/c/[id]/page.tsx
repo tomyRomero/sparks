@@ -6,7 +6,6 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { serverGetOrNull } from "@/lib/api/server";
 import type { Comment } from "@/lib/api/types";
-import { getViewer } from "@/lib/auth/viewer";
 import { isId } from "@/lib/ids";
 import { excerpt } from "@/lib/text";
 
@@ -21,14 +20,14 @@ export async function generateMetadata({ params }: PageProps<"/c/[id]">): Promis
 
 export default async function CommentPage({ params }: PageProps<"/c/[id]">) {
   const { id } = await params;
-  const [viewer, comment] = await Promise.all([getViewer(), getComment(id)]);
+  const comment = await getComment(id);
   if (!comment) notFound();
 
   return (
     <>
       <PageHeader title="Thread" back={`/p/${comment.postId}`} />
       <Panel>
-        <CommentFocus initial={comment} viewer={viewer} />
+        <CommentFocus initial={comment} />
       </Panel>
     </>
   );

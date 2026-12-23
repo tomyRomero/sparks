@@ -33,7 +33,7 @@ export function FeedTalk({ post, className }: { post: Post; className?: string }
   const more = commentCount > lastComments.length;
   const known = first.split(",");
   return (
-    <div className={cn("flex flex-col", className)}>
+    <div className={cn("flex flex-col wide:[--talk-face:2.375rem]", className)}>
       <ul ref={list} className="grid min-h-0 flex-1 slide content-start gap-2 overflow-y-auto">
         <li className={cn("text-link text-soft", !more && "hidden @feed:block")}>
           {commentCount === 0 ? (

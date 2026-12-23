@@ -1,12 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { useDiscard } from "@/components/ui/discard";
 import { SendIcon } from "@/components/ui/icons";
 import { useViewer } from "@/lib/auth/viewer-provider";
 import { limits } from "@/lib/limits";
 import { showError } from "@/lib/show-error";
+import { useReturnFocus } from "@/lib/use-return-focus";
 import { cn } from "@/lib/utils";
+import { talkFace } from "./bubble";
 
 type ReplyFieldProps = {
   /** The field's name for a screen reader; the placeholder says it to everyone else. */
@@ -15,20 +18,31 @@ type ReplyFieldProps = {
   /** Sends it. When it fails, the words stay in the field and a message says why. */
   onSend: (words: string) => Promise<unknown>;
   onTyping?: () => void;
+  /** For a field that opened to be written in: it takes the focus, and Esc closes it. */
+  onClose?: () => void;
   className?: string;
 };
 
 /** The viewer's face and one line to say something in. The way to send it shows up with the first letter. */
-export function ReplyField({ label, placeholder, onSend, onTyping, className }: ReplyFieldProps) {
+export function ReplyField({ label, placeholder, onSend, onTyping, onClose, className }: ReplyFieldProps) {
   const viewer = useViewer();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  const opened = onClose !== undefined;
+  const { leave, question } = useDiscard(() => onClose?.());
+  const returnFocus = useReturnFocus(opened);
+  useEffect(() => {
+    if (!opened) return;
+    field.current?.focus();
+    return returnFocus;
+  }, [opened, returnFocus]);
   if (!viewer) return null;
+
+  const words = text.trim();
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
-    const words = text.trim();
     if (!words || sending) return;
     setSending(true);
     try {
@@ -44,11 +58,12 @@ export function ReplyField({ label, placeholder, onSend, onTyping, className }: 
 
   return (
     <form onSubmit={send} aria-busy={sending} className={cn("flex items-center gap-2", className)}>
-      <Avatar name={viewer.displayName} src={viewer.avatarUrl} size={[34, 38]} />
+      <Avatar name={viewer.displayName} src={viewer.avatarUrl} size={38} className={talkFace} />
       <div className="flex h-touch min-w-0 flex-1 rounded-full bg-wall field-line">
         <input
           ref={field}
-          data-writing
+          data-closes={opened || undefined}
+          data-unsent={words !== "" || undefined}
           aria-label={label}
           placeholder={placeholder}
           enterKeyHint="send"
@@ -59,17 +74,21 @@ export function ReplyField({ label, placeholder, onSend, onTyping, className }: 
             setText(event.target.value);
             onTyping?.();
           }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && opened) leave(words !== "");
+          }}
           className="min-w-0 flex-1 bg-transparent pl-4 outline-none placeholder:text-soft"
         />
         <button
           type="submit"
           aria-label="Send"
-          disabled={!text.trim() || sending}
+          disabled={!words || sending}
           className="grid size-touch shrink-0 place-items-center rounded-full transition duration-200 ease-[cubic-bezier(.3,1.5,.5,1)] disabled:scale-50 disabled:opacity-0"
         >
           <SendIcon className="size-8 rounded-full bg-blue stroke-[2.8] p-1.5 text-on-blue" />
         </button>
       </div>
+      {question}
     </form>
   );
 }

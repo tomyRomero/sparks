@@ -1,75 +1,91 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { errorMessage } from "@/lib/api/problem";
-import type { Comment, CurrentUser, CursorPage } from "@/lib/api/types";
+import type { Comment, CursorPage } from "@/lib/api/types";
 import { usePagedList } from "@/lib/queries/use-paged-list";
+import { cn } from "@/lib/utils";
 import { CommentItem } from "./comment-item";
+import { BubbleSkeleton } from "./comment-skeletons";
 
 type CommentListProps = {
   /** The API path of the list: "/posts/12/comments" or "/comments/40/replies". */
   path: string;
   queryKey: readonly unknown[];
+  /** The first page, when the server rendered it. */
   initial?: CursorPage<Comment>;
-  viewer: CurrentUser | null;
-  /** How deeply this list is nested under the spark; replies past a limit move to their own page. */
-  depth: number;
+  /** Who wrote the spark they're under. */
+  authorId?: number;
+  /** These answer another comment. */
+  answers?: boolean;
   empty?: React.ReactNode;
 };
 
-export function CommentList({ path, queryKey, initial, viewer, depth, empty }: CommentListProps) {
+/** Comments, oldest first, as they were said. */
+export function CommentList({ path, queryKey, initial, authorId, answers = false, empty = null }: CommentListProps) {
   const { query, items } = usePagedList<Comment>(path, queryKey, initial);
+  const [openedAt] = useState(() => Date.now());
+  const said = answers ? "answers" : "comments";
 
   // Before the first page arrives. A later failure (the next page) keeps what's shown.
   if (!query.data) {
     return query.isError ? (
-      <div className="flex items-center gap-3 py-3 text-sm text-muted">
-        <p>{errorMessage(query.error)}</p>
-        <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
-          Try again
-        </Button>
-      </div>
+      <Failed line={`These ${said} didn’t load.`} retry={query.refetch} />
     ) : (
-      <div className="py-3">
-        <Spinner label="Loading replies" />
-      </div>
+      <>
+        <p role="status" className="sr-only">
+          Loading {said}
+        </p>
+        <BubbleSkeleton />
+      </>
     );
   }
+  if (items.length === 0) return empty;
 
-  // A comment just written can show at the top and again where it belongs.
-  const seen = new Set<number>();
-  const comments = items.filter((comment) => {
-    if (seen.has(comment.id)) return false;
-    seen.add(comment.id);
-    return true;
-  });
-  if (comments.length === 0) {
-    return empty ?? null;
-  }
-
+  // One just written stands at the end of what's loaded, and again where it belongs once that page is.
+  const lastAt = new Map(items.map(({ id }, index) => [id, index]));
   return (
-    <div>
-      <ul>
-        {comments.map((comment) => (
-          <li key={comment.id}>
-            <CommentItem comment={comment} viewer={viewer} depth={depth} />
-          </li>
-        ))}
+    <>
+      <ul className={cn("grid", answers ? "gap-2" : "gap-2.5")}>
+        {items
+          .filter(({ id }, index) => lastAt.get(id) === index)
+          .map((comment) => (
+            <li key={comment.id}>
+              <CommentItem
+                comment={comment}
+                authorId={authorId}
+                answer={answers}
+                arriving={Date.parse(comment.createdAt) > openedAt}
+              />
+            </li>
+          ))}
       </ul>
-      {query.hasNextPage && (
-        <div className="py-2">
+      {query.isFetchNextPageError ? (
+        <Failed line={`The other ${said} didn’t load.`} retry={query.fetchNextPage} />
+      ) : (
+        query.hasNextPage && (
           <Button
             variant="ghost"
             size="sm"
+            className="px-0 text-link"
             onClick={() => void query.fetchNextPage()}
             disabled={query.isFetchingNextPage}
           >
-            {query.isFetchingNextPage ? "Loading…" : depth === 0 ? "Show more comments" : "Show more replies"}
+            {query.isFetchingNextPage ? "Loading…" : `See more ${said}`}
           </Button>
-          {query.isFetchNextPageError && <p className="text-sm text-danger">{errorMessage(query.error)}</p>}
-        </div>
+        )
       )}
+    </>
+  );
+}
+
+function Failed({ line, retry }: { line: string; retry: () => unknown }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-x-4 text-body text-soft">
+      <p>{line}</p>
+      <Button variant="ghost" className="px-0 text-blue" onClick={() => void retry()}>
+        Try again
+      </Button>
     </div>
   );
 }

@@ -1,68 +1,67 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, CornerDownRight } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ItemMenu } from "@/components/posts/item-menu";
-import { LikeButton } from "@/components/posts/like-button";
-import { TextForm } from "@/components/posts/text-form";
-import { Avatar } from "@/components/ui/avatar";
+import { deedStyle, LikeButton } from "@/components/posts/like-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EditForm } from "@/components/ui/edit-form";
 import { IntentLink } from "@/components/ui/intent-link";
 import { LocalTime } from "@/components/ui/local-time";
 import { api } from "@/lib/api/client";
-import type { Comment, CurrentUser } from "@/lib/api/types";
+import type { Comment } from "@/lib/api/types";
+import { useViewer } from "@/lib/auth/viewer-provider";
 import { limits } from "@/lib/limits";
-import { updateCachedComment, updateCachedPost } from "@/lib/queries/cache";
+import { updateCachedComment } from "@/lib/queries/cache";
 import { deleteComment } from "@/lib/queries/deletes";
-import { queryKeys } from "@/lib/queries/keys";
+import { addReply } from "@/lib/queries/talk";
 import { showError } from "@/lib/show-error";
 import { cn } from "@/lib/utils";
-import { CommentList } from "./comment-list";
+import { Answers } from "./answers";
+import { Bubble } from "./bubble";
+import { ReplyField } from "./reply-field";
+import { useSnug } from "./use-snug";
 
-/** Replies nest this deep on a page; deeper ones continue on the reply's own page. */
-const MAX_DEPTH = 3;
-
-type CommentItemProps = {
+export type CommentItemProps = {
   comment: Comment;
-  viewer: CurrentUser | null;
-  depth: number;
+  /** Who wrote the spark it's under, where that's known. */
+  authorId?: number;
+  /** An answer to another comment. It stands one step in, and what answers it is on its own page. */
+  answer?: boolean;
+  /** It came while the list was on screen. */
+  arriving?: boolean;
   /** After it's gone, for a page that was about it. */
   onDeleted?: () => void;
-  /** Open the replies straight away, for a comment shown on its own page. */
-  startExpanded?: boolean;
 };
 
-export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded = false }: CommentItemProps) {
-  const router = useRouter();
+/** What someone said, what can be done about it, and what was answered. */
+export function CommentItem({ comment, authorId, answer = false, arriving = false, onDeleted }: CommentItemProps) {
+  const { id, author, body, createdAt, editedAt, replyCount } = comment;
+  const viewer = useViewer();
   const queryClient = useQueryClient();
-  const repliesId = useId();
-  const [replying, setReplying] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [showReplies, setShowReplies] = useState(startExpanded);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const mine = viewer?.id === comment.author.id;
-  const nestsHere = depth < MAX_DEPTH;
+  const [open, setOpen] = useState<"edit" | "reply" | "delete" | null>(null);
+  const [answered, setAnswered] = useState(false);
+  const mine = viewer?.id === author.id;
+  const close = () => setOpen(null);
 
-  async function reply(body: string) {
-    await api<Comment>(`/comments/${comment.id}/replies`, { method: "POST", json: { body } });
-    setReplying(false);
-    updateCachedComment(queryClient, comment.id, (current) => ({ ...current, replyCount: current.replyCount + 1 }));
-    updateCachedPost(queryClient, comment.postId, (post) => ({ ...post, commentCount: post.commentCount + 1 }));
-    await queryClient.invalidateQueries({ queryKey: queryKeys.replies(comment.id) });
-    if (nestsHere) {
-      setShowReplies(true);
-    } else {
-      router.push(`/c/${comment.id}`);
-    }
+  const said = useRef<HTMLDivElement>(null);
+  useSnug(said, `${open === "edit"} ${body}`);
+  // Your own words are worth following down to; someone else's shouldn't move what you're reading.
+  const [follow] = useState(arriving && mine);
+  useEffect(() => {
+    if (follow) said.current?.scrollIntoView({ block: "nearest" });
+  }, [follow]);
+
+  async function reply(words: string) {
+    await addReply(queryClient, comment, words);
+    setAnswered(true);
+    close();
   }
 
-  async function save(body: string) {
-    const updated = await api<Comment>(`/comments/${comment.id}`, { method: "PATCH", json: { body } });
-    updateCachedComment(queryClient, comment.id, () => updated);
-    setEditing(false);
+  async function save(words: string) {
+    const updated = await api<Comment>(`/comments/${id}`, { method: "PATCH", json: { body: words } });
+    updateCachedComment(queryClient, id, () => updated);
+    close();
   }
 
   async function remove() {
@@ -76,133 +75,87 @@ export function CommentItem({ comment, viewer, depth, onDeleted, startExpanded =
     onDeleted?.();
   }
 
-  const profile = `/u/${comment.author.username}`;
+  const deeds = (
+    <div
+      className={cn(
+        "flex flex-wrap items-center px-3.75 pt-px pb-0.75 text-tiny text-soft",
+        mine && "-mr-2 justify-end",
+      )}
+    >
+      <IntentLink href={`/c/${id}`} className="mr-2 hover:text-ink">
+        <LocalTime at={createdAt} format="spoken" />
+        {editedAt && ", edited"}
+      </IntentLink>
+      <LikeButton target={{ kind: "comment", id }} liked={comment.likedByMe} count={comment.likeCount} small />
+      {viewer && (
+        <button type="button" onClick={() => setOpen("reply")} aria-expanded={open === "reply"} className={deedStyle}>
+          Reply
+        </button>
+      )}
+      {mine && (
+        <>
+          <button type="button" onClick={() => setOpen("edit")} className={deedStyle}>
+            Edit
+          </button>
+          <button type="button" onClick={() => setOpen("delete")} className={deedStyle}>
+            Delete
+          </button>
+        </>
+      )}
+    </div>
+  );
+
   return (
-    <div className={cn(depth === 0 ? "border-b border-line px-4 py-4 sm:px-6" : "pt-4")}>
-      <div className="flex gap-3">
-        <IntentLink href={profile} className="shrink-0" tabIndex={-1} aria-hidden>
-          <Avatar name={comment.author.displayName} src={comment.author.avatarUrl} size={depth === 0 ? 36 : 30} />
-        </IntentLink>
-        <div className="min-w-0 flex-1">
-          <header className="flex items-start gap-2">
-            <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-              <IntentLink href={profile} className="text-sm font-semibold wrap-anywhere hover:underline">
-                {comment.author.displayName}
-              </IntentLink>
-              <span className="label-mono">@{comment.author.username}</span>
-              <IntentLink href={`/c/${comment.id}`} className="label-mono hover:underline">
-                <LocalTime at={comment.createdAt} />
-              </IntentLink>
-              {comment.editedAt && <span className="label-mono">· edited</span>}
-            </p>
-            {mine && (
-              <ItemMenu
-                // Hangs into the margin so it doesn't push the text down.
-                className="-my-1.5 -mr-1.5"
-                label="Comment options"
-                onEdit={() => setEditing(true)}
-                onDelete={() => setConfirmingDelete(true)}
-              />
-            )}
-          </header>
-
-          {editing ? (
-            <TextForm
-              className="mt-2"
-              label="Edit your comment"
-              placeholder="Your comment"
-              maxLength={limits.commentBodyMax}
-              submitLabel="Save"
-              initialValue={comment.body}
-              focusOnOpen
-              onSubmit={save}
-              onCancel={() => setEditing(false)}
-            />
-          ) : (
-            <p className="mt-1 leading-relaxed whitespace-pre-line">{comment.body}</p>
-          )}
-
-          <div className="mt-1 -ml-2 flex items-center gap-1">
-            <LikeButton
-              target={{ kind: "comment", id: comment.id }}
-              liked={comment.likedByMe}
-              count={comment.likeCount}
-              small
-            />
-            {viewer && (
-              <button
-                type="button"
-                onClick={() => setReplying(true)}
-                aria-expanded={replying}
-                className="rounded-md px-2 py-1 font-mono text-[11px] text-muted transition-colors hover:bg-brand/10 hover:text-brand"
-              >
-                Reply
-              </button>
-            )}
-          </div>
-
-          {replying && (
-            <TextForm
-              className="mt-2"
-              label={`Reply to ${comment.author.displayName}`}
-              placeholder={`Reply to ${comment.author.displayName}…`}
-              maxLength={limits.commentBodyMax}
-              submitLabel="Reply"
-              focusOnOpen
-              onSubmit={reply}
-              onCancel={() => setReplying(false)}
-            />
-          )}
-
-          {comment.replyCount > 0 &&
-            (nestsHere ? (
-              <button
-                type="button"
-                onClick={() => setShowReplies((open) => !open)}
-                aria-expanded={showReplies}
-                aria-controls={showReplies ? repliesId : undefined}
-                className="mt-1 -ml-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-brand hover:bg-brand/10"
-              >
-                <ChevronDown className={cn("size-4 transition-transform", !showReplies && "-rotate-90")} aria-hidden />
-                {showReplies
-                  ? "Hide replies"
-                  : `${comment.replyCount} ${comment.replyCount === 1 ? "reply" : "replies"}`}
-              </button>
-            ) : (
-              <IntentLink
-                href={`/c/${comment.id}`}
-                className="mt-1 -ml-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-brand hover:bg-brand/10"
-              >
-                <CornerDownRight className="size-4" aria-hidden />
-                Continue this thread
-              </IntentLink>
-            ))}
-
-          {showReplies && nestsHere && (
-            <div id={repliesId} className="mt-1 border-l border-line pl-4">
-              <CommentList
-                path={`/comments/${comment.id}/replies`}
-                queryKey={queryKeys.replies(comment.id)}
-                viewer={viewer}
-                depth={depth + 1}
-              />
-            </div>
-          )}
-        </div>
+    <div className="grid gap-2">
+      <div ref={said} className="scroll-mt-20 scroll-mb-24">
+        {open === "edit" ? (
+          <EditForm
+            label="Edit your comment"
+            words={body}
+            maxLength={limits.commentBodyMax}
+            onSave={save}
+            onCancel={close}
+          />
+        ) : (
+          <Bubble from={author} mine={mine} isAuthor={author.id === authorId} arriving={arriving} under={deeds}>
+            {body}
+          </Bubble>
+        )}
       </div>
-
+      {open === "reply" && (
+        <ReplyField
+          label={`Reply to ${author.displayName}`}
+          placeholder={`Reply to ${author.displayName.split(" ")[0]}`}
+          onSend={reply}
+          onClose={close}
+          className={cn(!answer && "ml-10.5")}
+        />
+      )}
+      {replyCount > 0 &&
+        // One you've just written shows where you wrote it, however deep that is.
+        (answer && !answered ? (
+          <IntentLink
+            href={`/c/${id}`}
+            className="flex h-10 items-center justify-self-start text-link text-soft hover:text-ink"
+          >
+            See {replyCount} more {replyCount === 1 ? "reply" : "replies"}
+          </IntentLink>
+        ) : (
+          <Answers comment={comment} authorId={authorId} className={cn(!answer && "ml-10.5")} />
+        ))}
       <ConfirmDialog
-        open={confirmingDelete}
-        onOpenChange={setConfirmingDelete}
+        open={open === "delete"}
+        onOpenChange={(asking) => setOpen(asking ? "delete" : null)}
         title="Delete this comment?"
-        description={
-          comment.replyCount > 0
-            ? "The replies beneath it are deleted too. This can't be undone."
-            : "This can't be undone."
-        }
+        description={`${goesWithIt(replyCount)}This can’t be undone.`}
         confirmLabel="Delete comment"
         onConfirm={remove}
       />
     </div>
   );
+}
+
+function goesWithIt(answers: number) {
+  if (answers === 0) return "";
+  return answers === 1 ? "The answer under it goes with it. " : `The ${answers} answers under it go with it. `;
 }
