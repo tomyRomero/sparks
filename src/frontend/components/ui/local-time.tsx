@@ -2,6 +2,7 @@
 
 import { useClock } from "@/lib/clock";
 import {
+  briefAge,
   type Clock,
   clockTime,
   dayLabel,
@@ -19,6 +20,8 @@ const formats = {
   ago: timeAgo,
   /** "5 minutes ago", "yesterday", then "Sep 12". */
   spoken: spokenAge,
+  /** "5 minutes", "Yesterday", then "Sep 12". */
+  brief: briefAge,
   /** "Active 5 minutes ago", then "Active on Sep 12". */
   active: lastActive,
   /** "Sep 30, 2026, 4:43 PM". */
@@ -32,7 +35,7 @@ const formats = {
 } satisfies Record<string, (iso: string, clock: Clock) => string>;
 
 /** These read the same in every zone while a time is recent. */
-const ages: ReadonlySet<string> = new Set(["ago", "spoken", "active"]);
+const ages: ReadonlySet<string> = new Set(["ago", "spoken", "brief", "active"]);
 
 type LocalTimeProps = { at: string; format?: keyof typeof formats; className?: string };
 

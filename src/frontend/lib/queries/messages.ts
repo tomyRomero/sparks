@@ -1,16 +1,28 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { CursorPage, Message, MessagesReadEvent } from "@/lib/api/types";
-import { sparkPreview } from "@/lib/spark-text";
+import { kindInfo } from "@/lib/kinds";
+import { sparkTitle } from "@/lib/spark-text";
 import { excerpt } from "@/lib/text";
 import { queryKeys } from "./keys";
 
-/** One-line preview for the inbox and toasts. */
-export function messagePreview(message: Pick<Message, "body" | "sharedPost">, max: number): string {
-  if (message.body) return excerpt(message.body, max);
-  if (message.sharedPost) {
-    return excerpt(`Shared a spark: ${sparkPreview(message.sharedPost.kind, message.sharedPost.body, max)}`, max);
-  }
-  return "Shared a spark that's since been deleted";
+type Said = Pick<Message, "body" | "sharedPost">;
+
+/** A message in one line under its sender's name, for toasts and screen readers. */
+export function messagePreview(message: Said, max: number): string {
+  const line = message.body || sharing(message);
+  return excerpt(line[0].toUpperCase() + line.slice(1), max);
+}
+
+/** A message in one line that says whose it is when that isn't plain: "You: See you there", "Mira shared a film: Low Tide". */
+export function inboxPreview(message: Said, sender: string, mine: boolean, max: number): string {
+  if (message.body) return excerpt(mine ? `You: ${message.body}` : message.body, max);
+  return excerpt(`${mine ? "You" : sender} ${sharing(message)}`, max);
+}
+
+function sharing({ sharedPost }: Said): string {
+  if (!sharedPost) return "shared a spark that was deleted";
+  const { noun } = kindInfo(sharedPost.kind);
+  return `shared ${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}: ${sparkTitle(sharedPost.kind, sharedPost.body)}`;
 }
 
 /** A conversation's messages as cached: pages newest first, each page newest first. */
@@ -42,4 +54,10 @@ export function markCachedMessagesRead(queryClient: QueryClient, read: MessagesR
         }
       : data,
   );
+}
+
+/** Every message of a conversation that's loaded. */
+export function cachedMessages(queryClient: QueryClient, conversationId: number): Message[] {
+  const data = queryClient.getQueryData<MessagePages>(queryKeys.messages(conversationId));
+  return data?.pages.flatMap((page) => page.items) ?? [];
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clockTime, dayLabel, fullDate, lastActive, monthAndYear, sameDay, spokenAge, timeAgo } from "./time";
+import { briefAge, clockTime, dayLabel, fullDate, lastActive, monthAndYear, sameDay, spokenAge, timeAgo } from "./time";
 
 const clock = { now: Date.parse("2026-09-30T12:00:00Z") };
 
@@ -26,6 +26,18 @@ describe("spokenAge", () => {
     ["2026-09-12T12:00:00Z", "Sep 12"],
   ])("says %s as %s", (iso, expected) => {
     expect(spokenAge(iso, clock)).toBe(expected);
+  });
+});
+
+describe("briefAge", () => {
+  it.each([
+    ["2026-09-30T11:59:30Z", "Now"],
+    ["2026-09-30T11:00:00Z", "1 hour"],
+    ["2026-09-29T12:00:00Z", "Yesterday"],
+    ["2026-09-26T12:00:00Z", "4 days"],
+    ["2026-09-12T12:00:00Z", "Sep 12"],
+  ])("puts %s as %s", (iso, expected) => {
+    expect(briefAge(iso, clock)).toBe(expected);
   });
 });
 

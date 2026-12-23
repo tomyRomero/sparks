@@ -57,6 +57,12 @@ export function spokenAge(iso: string, clock = deviceClock()): string {
   return shortDate(iso, clock);
 }
 
+/** The same without "ago", for the end of a row: "Now", "5 hours", "Yesterday", "4 days", then "Sep 12". */
+export function briefAge(iso: string, clock = deviceClock()): string {
+  const age = spokenAge(iso, clock).replace(/^just | ago$/g, "");
+  return age[0].toUpperCase() + age.slice(1);
+}
+
 function ago(amount: number, unit: string): string {
   const whole = Math.floor(amount);
   return `${whole} ${unit}${whole === 1 ? "" : "s"} ago`;
