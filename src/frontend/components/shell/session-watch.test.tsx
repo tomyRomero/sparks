@@ -32,7 +32,7 @@ it("leaves the page alone while something on it is unsent", () => {
   );
   sessionEnded();
   expect(toast).toHaveBeenCalledWith(
-    "You've been signed out",
+    "You’ve been signed out",
     expect.objectContaining({ description: "Copy what you wrote, then sign in again." }),
   );
   expect(router.refresh).not.toHaveBeenCalled();

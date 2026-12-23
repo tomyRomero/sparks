@@ -34,7 +34,7 @@ export function WhosAround({ viewer, className }: WhosAroundProps) {
   if (!member) return null;
   return (
     <nav
-      aria-label="Who's around"
+      aria-label="Who’s around"
       className={cn(
         "flex slide gap-2.5 px-2.75 pt-2 pb-3 md:px-0 wide:gap-0.5 wide:overflow-visible wide:p-0",
         !viewer && "max-wide:hidden",
@@ -59,7 +59,7 @@ export function WhosAround({ viewer, className }: WhosAroundProps) {
         ? [0, 1, 2, 3].map((index) => (
             <span key={index} aria-hidden className={cellStyle}>
               <Skeleton className={cn(faceStyle, "size-15 rounded-full wide:size-11")} />
-              <Skeleton className="h-3 w-9 rounded-md" />
+              <Skeleton className="h-3 w-9 rounded-word" />
             </span>
           ))
         : members?.map(({ user, online }) => (

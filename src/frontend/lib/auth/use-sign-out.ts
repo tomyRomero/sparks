@@ -24,7 +24,7 @@ export function useSignOut() {
       await api("/auth/logout", { method: "POST" });
     } catch {
       setSigningOut(false);
-      showFailure("Couldn't sign out. Try again.");
+      showFailure("Couldn’t sign out. Try again.");
       return;
     }
     expectSessionEnd();

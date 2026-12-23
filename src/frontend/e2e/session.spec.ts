@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, newAccount, shareSpark, signUp, test } from "./support";
 
-const signedOut = "You've been signed out";
+const signedOut = "You’ve been signed out";
 
 /** A member on their own spark whose session is gone, and who only finds out by liking it. */
 async function likeTooLate(page: Page) {

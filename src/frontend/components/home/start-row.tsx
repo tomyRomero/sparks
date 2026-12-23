@@ -11,7 +11,7 @@ export function StartRow({ viewer }: { viewer: CurrentUser }) {
       <h1 className="sr-only">Home</h1>
       <ComposeLink className="mr-6 hidden h-18.5 items-center gap-3.5 rounded-full bg-room pr-4.5 pl-3.5 text-intro text-soft wide:flex">
         <Avatar name={viewer.displayName} src={viewer.avatarUrl} size={46} />
-        What&rsquo;s the idea, {firstName(viewer.displayName)}?
+        What’s the idea, {firstName(viewer.displayName)}?
       </ComposeLink>
       <WhosAround viewer={viewer} />
     </div>

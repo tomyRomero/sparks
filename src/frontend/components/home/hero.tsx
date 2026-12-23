@@ -12,7 +12,7 @@ export function Hero({ children }: { children: React.ReactNode }) {
         {children}
         <TypingDots className="ml-1.5" />
       </div>
-      <h1 className="text-display text-balance">Share an idea before it&rsquo;s finished.</h1>
+      <h1 className="text-display text-balance">Share an idea before it’s finished.</h1>
       <div className="wide:pl-4">
         <p className="mt-3 text-intro text-pretty text-soft wide:mt-0 wide:mb-5">
           A film, a book, a joke, a haiku. Say it in one sentence and Sparks drafts the rest.

@@ -44,7 +44,7 @@ export function ListFooter({
     <div ref={sentinel}>
       {failed ? (
         <div role="alert" className="flex flex-wrap items-center gap-x-4 px-gutter py-2 text-body text-soft md:px-0">
-          <p>Couldn&apos;t load more.</p>
+          <p>Couldn’t load more.</p>
           <Button variant="ghost" className="px-0 text-blue" onClick={() => void fetchNextPage()}>
             Try again
           </Button>

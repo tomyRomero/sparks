@@ -53,7 +53,7 @@ export function Drafted({ author, className }: { author: UserSummary; className?
   return (
     <p className={cn("flex gap-1.5 text-small/[1.42] text-soft", className)}>
       <BoltIcon className="mt-0.75 size-3.75 text-blue" />
-      Drafted with AI from {name}&rsquo;s idea
+      Drafted with AI from {name}’s idea
     </p>
   );
 }

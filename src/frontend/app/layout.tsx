@@ -28,7 +28,8 @@ const fonts = [instrumentSans, bricolage, newsreader, agbalumo, courierPrime].ma
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "Sparks", template: "%s · Sparks" },
-  description: "Share short creative sparks, write them with AI, and talk them over.",
+  description:
+    "Share an idea before it’s finished. A film, a book, a joke, a haiku: say it in one sentence and Sparks drafts the rest.",
   openGraph: { siteName: "Sparks", type: "website" },
   // The preview images are wide, so X shows them large.
   twitter: { card: "summary_large_image" },

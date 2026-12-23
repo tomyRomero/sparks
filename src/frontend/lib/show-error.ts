@@ -22,7 +22,7 @@ export function showError(error: unknown) {
 /** Stays until they sign in or dismiss it. A full page load, so nothing of the ended session is left behind. */
 export function showSessionEnded() {
   const href = signInHref(here());
-  toast("You've been signed out", {
+  toast("You’ve been signed out", {
     id: SESSION_TOAST,
     duration: Infinity,
     description: isWriting() ? "Copy what you wrote, then sign in again." : "Sign in again to carry on.",

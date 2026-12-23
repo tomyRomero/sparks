@@ -52,7 +52,7 @@ describe("a call after the session has ended", () => {
     server.mockImplementation(refusal);
 
     const failure = await api("/posts/7/like", { method: "PUT" }).catch((error: unknown) => error);
-    expect(errorMessage(failure)).toBe("You've been signed out. Sign in again to carry on.");
+    expect(errorMessage(failure)).toBe("You’ve been signed out. Sign in again to carry on.");
     expect(ended).toHaveBeenCalledOnce();
   });
 
