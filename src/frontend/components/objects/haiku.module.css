@@ -7,7 +7,7 @@
   padding: 43cqw 5cqw 13cqw 6.6cqw;
   background:
     radial-gradient(circle at var(--sun), var(--orb) 0 6.4cqw, transparent 6.7cqw),
-    linear-gradient(var(--high), var(--low) 25cqw, #fbfbf8 44cqw);
+    linear-gradient(var(--high), var(--low) 25cqw, var(--strip) 44cqw);
   color: #17213a;
   font: 450 var(--size) / 1.88 var(--font-page);
 }

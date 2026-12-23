@@ -29,24 +29,39 @@
   /* Ink on a colour that stays light in both themes. */
   --print: #14161b;
   --mark: #fbe8b1;
+  /* An aphorism's block, a haiku's paper and the dark around a photo, which run on past the thing when it's open. */
+  --block: #0060d4;
+  --strip: #fbfbf8;
+  --surround: #0b0d10;
 
   --shadow-thing:
     0 1px 1px light-dark(rgb(20 24 34 / 0.12), rgb(0 0 0 / 0.5)),
     0 3px 6px light-dark(rgb(20 24 34 / 0.12), rgb(0 0 0 / 0.35)),
     0 18px 28px -12px light-dark(rgb(20 24 34 / 0.45), rgb(0 0 0 / 0.75));
 
+  /* Pale enough for print ink in either theme: under a face without a picture, and by day under a spark. */
+  --pale-film: #ccd8dd;
+  --pale-book: #f5cbbb;
+  --pale-artwork: #bdd4cf;
+  --pale-fashion: #e5dac3;
+  --pale-photo: #bfe0e0;
+  --pale-dawn: #f9d8bd;
+  --pale-quote: #d3dff3;
+  --pale-joke: #fbe8b1;
+  --pale-night: #dad7f0;
+
   /* What a kind of spark stands on. */
-  --ground-film: light-dark(#ccd8dd, #1b2d37);
-  --ground-book: light-dark(#f5cbbb, #54210f);
+  --ground-film: light-dark(var(--pale-film), #1b2d37);
+  --ground-book: light-dark(var(--pale-book), #54210f);
   --ground-book-sea: light-dark(#c6dde4, #12313c);
-  --ground-artwork: light-dark(#bdd4cf, #234541);
-  --ground-fashion: light-dark(#e5dac3, #39352a);
-  --ground-photo: light-dark(#bfe0e0, #15363a);
-  --ground-dawn: light-dark(#f9d8bd, #4a2a1c);
+  --ground-artwork: light-dark(var(--pale-artwork), #234541);
+  --ground-fashion: light-dark(var(--pale-fashion), #39352a);
+  --ground-photo: light-dark(var(--pale-photo), #15363a);
+  --ground-dawn: light-dark(var(--pale-dawn), #4a2a1c);
   --ground-day: light-dark(#cfdff0, #1c3049);
-  --ground-night: light-dark(#dad7f0, #2b2950);
-  --ground-quote: light-dark(#d3dff3, #1a2b4d);
-  --ground-joke: light-dark(#fbe8b1, #3d2f08);
+  --ground-night: light-dark(var(--pale-night), #2b2950);
+  --ground-quote: light-dark(var(--pale-quote), #1a2b4d);
+  --ground-joke: light-dark(var(--pale-joke), #3d2f08);
   --ground-aphorism: light-dark(#c9dcfb, #0b2c5e);
   --ground-note: light-dark(#e6eaf0, #23272f);
 

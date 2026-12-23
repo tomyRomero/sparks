@@ -180,11 +180,11 @@
   }
 
   .open:has(.photography, .regular) {
-    background: #0b0d10;
+    background: var(--surround);
   }
 
   .open:has(.aphorism) {
-    background: #0060d4;
+    background: var(--block);
   }
 
   .open:has(.quote) {
@@ -192,7 +192,7 @@
   }
 
   .open:has(.haiku) {
-    background: #fbfbf8;
+    background: var(--strip);
   }
 
   /* The whole photo on the dark, not the piece of it a feed has room for. */

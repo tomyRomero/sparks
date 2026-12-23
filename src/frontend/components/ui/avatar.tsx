@@ -14,8 +14,7 @@ type AvatarProps = {
   className?: string;
 };
 
-/** Pale enough for print ink in either theme: the light grounds the sparks stand on. */
-const grounds = ["#ccd8dd", "#f5cbbb", "#bdd4cf", "#e5dac3", "#bfe0e0", "#f9d8bd", "#d3dff3", "#fbe8b1", "#dad7f0"];
+const grounds = ["film", "book", "artwork", "fashion", "photo", "dawn", "quote", "joke", "night"] as const;
 
 /** A member's picture, or their initials on a colour picked by their name. */
 export function Avatar({ name, src, size = 40, online = false, sign, className }: AvatarProps) {
@@ -36,7 +35,7 @@ export function Avatar({ name, src, size = 40, online = false, sign, className }
       ) : (
         <span
           aria-hidden
-          style={{ backgroundColor: pickBy(name, grounds) }}
+          style={{ backgroundColor: `var(--pale-${pickBy(name, grounds)})` }}
           className="@container-size grid size-full place-items-center rounded-[inherit] text-print"
         >
           {/* Drawn by CSS: as text, the initials would count as part of a button's visible label. */}

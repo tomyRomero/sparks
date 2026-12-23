@@ -1,7 +1,7 @@
 /* Wood type: every line locked to the full measure. */
 .block {
   padding: 8cqw 7.4cqw 7cqw;
-  background: #0060d4;
+  background: var(--block);
   color: #fff;
   font: 800 1rem/0.9 var(--font-block);
   font-variation-settings: "opsz" 96;

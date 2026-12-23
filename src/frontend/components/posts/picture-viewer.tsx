@@ -24,7 +24,7 @@ export function PictureViewer({ src, open, onOpenChange }: PictureViewerProps) {
             event.preventDefault();
             returnFocus();
           }}
-          className="fixed inset-0 z-50 animate-fade cursor-zoom-out bg-[#0b0d10] outline-none md:p-8"
+          className="fixed inset-0 z-50 animate-fade cursor-zoom-out bg-(--surround) outline-none md:p-8"
         >
           <DialogPrimitive.Title className="sr-only">The whole picture</DialogPrimitive.Title>
           <div className="relative size-full">
