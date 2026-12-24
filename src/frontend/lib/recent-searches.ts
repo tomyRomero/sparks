@@ -1,21 +1,26 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { forgetKept, keptUnder } from "@/lib/local-storage";
 
-// Kept in this browser only. Storage can be blocked (private windows,
-// site data turned off), and then there's no history.
-const STORAGE_KEY = "sparks:recent-searches";
+// Kept in this browser only, each member's apart. Storage can be blocked
+// (private windows, site data turned off), and then there's no history.
+const PREFIX = "sparks:recent-searches:";
 const KEEP = 6;
+
+/** No id is a guest's. */
+type Viewer = number | undefined;
+const keyOf = (viewerId: Viewer) => PREFIX + (viewerId ?? "guest");
 
 const none: string[] = [];
 const listeners = new Set<() => void>();
-// The parsed list for the stored text, so every read between writes is the same array.
+// The parsed list for the stored text. useSyncExternalStore expects the same array until something changes.
 let cached: { raw: string | null; list: string[] } = { raw: null, list: none };
 
-function read(): string[] {
+function read(viewerId: Viewer): string[] {
   let raw: string | null;
   try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
+    raw = window.localStorage.getItem(keyOf(viewerId));
   } catch {
     return none;
   }
@@ -32,10 +37,9 @@ function read(): string[] {
   return list;
 }
 
-function write(list: string[]) {
+function write(viewerId: Viewer, list: string[]) {
   try {
-    if (list.length) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    else window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.setItem(keyOf(viewerId), JSON.stringify(list));
   } catch {
     return;
   }
@@ -53,20 +57,30 @@ function subscribe(listener: () => void) {
 }
 
 /** The latest searches, newest first; empty on the server. */
-export function useRecentSearches(): string[] {
-  return useSyncExternalStore(subscribe, read, () => none);
+export function useRecentSearches(viewerId: Viewer): string[] {
+  return useSyncExternalStore(
+    subscribe,
+    () => read(viewerId),
+    () => none,
+  );
 }
 
-export function rememberSearch(term: string) {
+export function rememberSearch(viewerId: Viewer, term: string) {
   const q = term.trim();
   if (!q) return;
-  write([q, ...read().filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, KEEP));
+  write(viewerId, [q, ...read(viewerId).filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, KEEP));
 }
 
-export function forgetSearch(term: string) {
-  write(read().filter((item) => item !== term));
+export function forgetSearch(viewerId: Viewer, term: string) {
+  write(
+    viewerId,
+    read(viewerId).filter((item) => item !== term),
+  );
 }
 
+export const forgetSearches = (viewerId: Viewer) => write(viewerId, []);
+
+/** Everyone's in this browser, for signing out. */
 export function forgetAllSearches() {
-  write([]);
+  keptUnder(PREFIX).forEach(forgetKept);
 }

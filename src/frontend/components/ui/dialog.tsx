@@ -1,52 +1,58 @@
 "use client";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { useReturnFocus } from "@/lib/use-return-focus";
 import { cn } from "@/lib/utils";
+import { CloseIcon } from "./icons";
+import { veilStyle, windowStyle, windowTitleStyle } from "./window";
 
 type DialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** For screen readers, when the title on screen is shorter. */
+  name?: string;
   /** One line under the title; also what a screen reader hears after it. */
   description?: string;
   children: React.ReactNode;
   className?: string;
 };
 
-export function Dialog({ open, onOpenChange, title, description, children, className }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, name, description, children, className }: DialogProps) {
+  const returnFocus = useReturnFocus(open);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]" />
+        <DialogPrimitive.Overlay className={veilStyle} />
         <DialogPrimitive.Content
           // Without a description, Radix would warn; the title alone names it.
           {...(!description && { "aria-describedby": undefined })}
-          className={cn(
-            "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[20px] border border-line bg-surface shadow-xl",
-            "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[20px]",
-            className,
-          )}
+          // Radix only returns the focus to its own trigger, and these open from state.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            returnFocus();
+          }}
+          className={cn(windowStyle, className)}
         >
-          <div className="flex items-start gap-3 px-5 pt-5 pb-3">
+          <header className="flex items-start gap-3 px-gutter pt-6 pb-2 md:px-7 md:pt-7">
             <div className="min-w-0 flex-1">
-              <DialogPrimitive.Title className="font-display text-lg font-semibold tracking-tight">
+              <DialogPrimitive.Title className={windowTitleStyle} aria-label={name}>
                 {title}
               </DialogPrimitive.Title>
               {description && (
-                <DialogPrimitive.Description className="mt-1 text-sm text-muted">
+                <DialogPrimitive.Description className="mt-2 text-base text-balance text-soft">
                   {description}
                 </DialogPrimitive.Description>
               )}
             </div>
             <DialogPrimitive.Close
               aria-label="Close"
-              className="-mt-1 -mr-1 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink"
+              className="-mt-2.5 -mr-2.5 grid size-control shrink-0 place-items-center rounded-full"
             >
-              <X className="size-5" aria-hidden />
+              <CloseIcon />
             </DialogPrimitive.Close>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-8 md:px-7 md:pb-7">{children}</div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

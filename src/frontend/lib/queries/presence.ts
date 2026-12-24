@@ -44,10 +44,17 @@ export function usePresenceByGroup(groups: number[][], enabled = true) {
 export function useMembersAround(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.presenceAround,
-    queryFn: () => api<MemberPresence[]>("/presence/around?limit=5"),
+    queryFn: () => api<MemberPresence[]>("/presence/around?limit=7"),
     enabled,
     staleTime: 5 * 60_000,
   });
+}
+
+/** Offline, nobody can be shown as online. */
+export function forgetWhosOnline(queryClient: QueryClient) {
+  const away = <T extends { online: boolean }>(list?: T[]) => list?.map((item) => ({ ...item, online: false }));
+  queryClient.setQueriesData<Presence[]>({ queryKey: queryKeys.presenceLists }, away);
+  queryClient.setQueryData<MemberPresence[]>(queryKeys.presenceAround, away);
 }
 
 /** Patches cached presence, and refetches "who's around" since a newcomer won't be in it. */

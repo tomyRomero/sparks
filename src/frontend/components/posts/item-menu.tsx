@@ -1,8 +1,8 @@
 "use client";
 
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Ellipsis, Pencil, Trash2 } from "lucide-react";
-import { menuContentStyle, menuDangerItemStyle, menuItemStyle } from "@/components/ui/menu";
+import { BinIcon, EditIcon, MoreIcon } from "@/components/ui/icons";
+import { MenuContent, MenuItem, useMenuChoice } from "@/components/ui/menu";
 import { cn } from "@/lib/utils";
 
 type ItemMenuProps = {
@@ -14,29 +14,29 @@ type ItemMenuProps = {
 };
 
 export function ItemMenu({ label, onEdit, onDelete, className }: ItemMenuProps) {
+  const { trigger, choose, onCloseAutoFocus } = useMenuChoice();
   return (
     // Not modal: a modal menu that hands focus to the delete dialog can leave
     // the page unclickable once both close.
     <Menu.Root modal={false}>
       <Menu.Trigger
+        ref={trigger}
         aria-label={label}
         className={cn(
-          "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink data-[state=open]:bg-raised",
+          "grid size-touch shrink-0 place-items-center rounded-full text-soft hover:text-ink data-[state=open]:text-ink",
           className,
         )}
       >
-        <Ellipsis className="size-4" aria-hidden />
+        <MoreIcon />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content align="end" sideOffset={4} className={menuContentStyle}>
-          <Menu.Item className={menuItemStyle} onSelect={onEdit}>
-            <Pencil className="size-4" aria-hidden /> Edit
-          </Menu.Item>
-          <Menu.Item className={menuDangerItemStyle} onSelect={onDelete}>
-            <Trash2 className="size-4" aria-hidden /> Delete
-          </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
+      <MenuContent onCloseAutoFocus={onCloseAutoFocus}>
+        <MenuItem onSelect={choose(onEdit)}>
+          <EditIcon /> Edit
+        </MenuItem>
+        <MenuItem danger onSelect={choose(onDelete)}>
+          <BinIcon /> Delete
+        </MenuItem>
+      </MenuContent>
     </Menu.Root>
   );
 }

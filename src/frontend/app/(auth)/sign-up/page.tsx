@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AuthPage, DemoWay, OtherWay } from "@/components/auth/auth-page";
+import { hasDemo } from "@/lib/auth/demo";
+import { safeReturnPath, signInHref } from "@/lib/auth/return-path";
+import { getViewer } from "@/lib/auth/viewer";
 import { SignUpForm } from "./sign-up-form";
 
 export const metadata: Metadata = { title: "Create an account" };
 
-export default function SignUpPage() {
+export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
+  const { next } = await searchParams;
+  const returnTo = safeReturnPath(typeof next === "string" ? next : null);
+  if (await getViewer()) redirect(returnTo);
+
   return (
-    <>
-      <h1 className="font-display text-3xl font-semibold tracking-tight">Join Sparks</h1>
-      <p className="mt-2 text-muted">Share your first spark in a minute.</p>
-      <SignUpForm />
-      <p className="mt-8 text-sm text-muted">
-        Already have an account?{" "}
-        <Link href="/sign-in" className="font-medium text-brand hover:underline">
-          Sign in
-        </Link>
-      </p>
-    </>
+    <AuthPage title="Create an account">
+      <SignUpForm returnTo={returnTo} />
+      {(await hasDemo()) && <DemoWay returnTo={returnTo} />}
+      <OtherWay question="Have an account?" href={signInHref(returnTo)}>
+        Sign in
+      </OtherWay>
+    </AuthPage>
   );
 }

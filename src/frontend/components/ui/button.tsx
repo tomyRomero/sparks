@@ -2,23 +2,22 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
+/** Disabled is grey, unless it's busy doing what it was pressed for. */
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-control whitespace-nowrap transition-[filter,background-color,color] disabled:cursor-default not-aria-busy:disabled:bg-say not-aria-busy:disabled:text-soft [&_svg]:size-[21px] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-brand text-brand-ink hover:bg-brand-hover",
-        secondary: "border border-line bg-surface text-ink hover:bg-raised",
-        ghost: "text-ink-soft hover:bg-raised hover:text-ink",
-        // Anything the AI does: the cyan "charge".
-        charge: "bg-charge text-brand-ink hover:bg-charge-bright",
-        danger: "bg-danger text-white hover:opacity-90",
+        primary: "bg-blue text-on-blue not-disabled:hover:brightness-110",
+        secondary: "bg-say text-ink not-disabled:hover:brightness-95",
+        ghost: "text-soft not-disabled:hover:text-ink not-aria-busy:disabled:bg-transparent",
+        danger: "bg-like text-on-blue not-disabled:hover:brightness-110",
       },
       size: {
-        sm: "h-8 px-3 text-sm",
-        md: "h-10 px-4 text-sm",
-        lg: "h-12 px-6 text-base",
-        icon: "size-9",
+        sm: "h-touch px-4",
+        md: "h-control px-5",
+        lg: "h-form px-7.5",
+        icon: "size-control",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

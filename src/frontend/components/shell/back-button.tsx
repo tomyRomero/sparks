@@ -1,19 +1,26 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { BackIcon } from "@/components/ui/icons";
+import { useViewer } from "@/lib/auth/viewer-provider";
+import { useGoBack } from "@/lib/use-go-back";
+import { cn } from "@/lib/utils";
 
-/** Goes back, or to `fallback` when there's no history (a shared link). */
-export function BackButton({ fallback }: { fallback: string }) {
-  const router = useRouter();
+export function BackButton({ fallback, className }: { fallback: string; className?: string }) {
+  const goBack = useGoBack(fallback);
   return (
     <button
       type="button"
-      onClick={() => (window.history.length > 1 ? router.back() : router.push(fallback))}
-      className="-ml-2 inline-flex size-9 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-raised hover:text-ink"
+      onClick={goBack}
+      className={cn("grid size-control shrink-0 place-items-center rounded-full hover:bg-say", className)}
     >
-      <ArrowLeft className="size-5" aria-hidden />
+      <BackIcon />
       <span className="sr-only">Back</span>
     </button>
   );
+}
+
+/** For a page without a title, where a member has the bar at the foot. */
+export function GuestBackButton() {
+  if (useViewer()) return null;
+  return <BackButton fallback="/" className="-ml-3.5 md:-ml-3 wide:hidden" />;
 }

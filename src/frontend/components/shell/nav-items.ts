@@ -1,27 +1,37 @@
-import { Bell, House, MessageCircle, Search, SquarePen, UserRound, type LucideIcon } from "lucide-react";
+import { BellIcon, ChatIcon, HomeIcon, type Icon, SearchIcon } from "@/components/ui/icons";
 
 export type NavItem = {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: Icon;
+  /** Marks the current page's icon. Most fill in; a filled lens would be a blot. */
+  current: string;
   /** Which unread count, if any, shows as a badge. */
   badge?: "activity" | "messages";
-  /** Shown to signed-in members only. */
-  membersOnly?: boolean;
-  /** The sidebar shows it as its main button rather than in the list. */
-  action?: boolean;
 };
 
-export function navItems(username: string | null): NavItem[] {
-  const items: NavItem[] = [
-    { href: "/", label: "Home", icon: House },
-    { href: "/search", label: "Search", icon: Search },
-    { href: "/create", label: "New spark", icon: SquarePen, membersOnly: true, action: true },
-    { href: "/activity", label: "Activity", icon: Bell, badge: "activity", membersOnly: true },
-    { href: "/messages", label: "Messages", icon: MessageCircle, badge: "messages", membersOnly: true },
-    ...(username ? [{ href: `/u/${username}`, label: "Profile", icon: UserRound, membersOnly: true }] : []),
-  ];
-  return items.filter((item) => username || !item.membersOnly);
+const filled = "fill-current";
+
+export const homeItem: NavItem = { href: "/", label: "Home", icon: HomeIcon, current: filled };
+export const searchItem: NavItem = { href: "/search", label: "Search", icon: SearchIcon, current: "stroke-3" };
+export const activityItem: NavItem = {
+  href: "/activity",
+  label: "Activity",
+  icon: BellIcon,
+  current: filled,
+  badge: "activity",
+};
+export const messagesItem: NavItem = {
+  href: "/messages",
+  label: "Messages",
+  icon: ChatIcon,
+  current: filled,
+  badge: "messages",
+};
+
+/** Settings is part of a member's own place too. */
+export function isYours(wall: string, pathname: string) {
+  return isActive(wall, pathname) || isActive("/settings", pathname);
 }
 
 /** Whether a nav item is the current page (Home only on exactly "/"). */

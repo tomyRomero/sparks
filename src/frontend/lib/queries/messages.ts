@@ -1,25 +1,49 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { CursorPage, Message, MessagesReadEvent } from "@/lib/api/types";
-import { sparkPreview } from "@/lib/spark-text";
+import { kindInfo } from "@/lib/kinds";
+import { sparkTitle } from "@/lib/spark-text";
 import { excerpt } from "@/lib/text";
+import { changeCached, holdReads } from "./cache";
 import { queryKeys } from "./keys";
 
-/** One-line preview for the inbox and toasts. */
-export function messagePreview(message: Pick<Message, "body" | "sharedPost">, max: number): string {
-  if (message.body) return excerpt(message.body, max);
-  if (message.sharedPost) {
-    return excerpt(`Shared a spark: ${sparkPreview(message.sharedPost.kind, message.sharedPost.body, max)}`, max);
-  }
-  return "Shared a spark that's since been deleted";
+type Said = Pick<Message, "body" | "sharedPost">;
+
+export function messagePreview(message: Said, max: number): string {
+  const line = message.body || sharing(message);
+  return excerpt(line[0].toUpperCase() + line.slice(1), max);
+}
+
+/** "You: See you there", or "Mira shared a film: Low Tide". */
+export function inboxPreview(message: Said, sender: string, mine: boolean, max: number): string {
+  if (message.body) return excerpt(mine ? `You: ${message.body}` : message.body, max);
+  return excerpt(`${mine ? "You" : sender} ${sharing(message)}`, max);
+}
+
+function sharing({ sharedPost }: Said): string {
+  if (!sharedPost) return "shared a spark that was deleted";
+  const { noun } = kindInfo(sharedPost.kind);
+  return `shared ${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}: ${sparkTitle(sharedPost.kind, sharedPost.body)}`;
 }
 
 /** A conversation's messages as cached: pages newest first, each page newest first. */
 type MessagePages = InfiniteData<CursorPage<Message>>;
 
+/** Pages already on their way would land without the change. They're asked for again. */
+function changeMessages(
+  queryClient: QueryClient,
+  conversationId: number,
+  change: (data: MessagePages) => MessagePages,
+) {
+  const queryKey = queryKeys.messages(conversationId);
+  const readAgain = holdReads(queryClient, queryKey);
+  changeCached(queryClient, queryKey, change);
+  readAgain();
+}
+
 /** Skips a message that's already cached; it can arrive from both the send and the hub. */
 export function addCachedMessage(queryClient: QueryClient, message: Message) {
-  queryClient.setQueryData<MessagePages>(queryKeys.messages(message.conversationId), (data) => {
-    if (!data || data.pages.some((page) => page.items.some((item) => item.id === message.id))) return data;
+  changeMessages(queryClient, message.conversationId, (data) => {
+    if (data.pages.some((page) => page.items.some((item) => item.id === message.id))) return data;
     const [newest, ...older] = data.pages;
     return { ...data, pages: [{ ...newest, items: [message, ...newest.items] }, ...older] };
   });
@@ -27,19 +51,15 @@ export function addCachedMessage(queryClient: QueryClient, message: Message) {
 
 /** Marks cached messages read: those sent to `readerId`, up to and including `upToMessageId`. */
 export function markCachedMessagesRead(queryClient: QueryClient, read: MessagesReadEvent) {
-  queryClient.setQueryData<MessagePages>(queryKeys.messages(read.conversationId), (data) =>
-    data
-      ? {
-          ...data,
-          pages: data.pages.map((page) => ({
-            ...page,
-            items: page.items.map((message) =>
-              message.id <= read.upToMessageId && message.senderId !== read.readerId && message.readAt === null
-                ? { ...message, readAt: read.readAt }
-                : message,
-            ),
-          })),
-        }
-      : data,
-  );
+  changeMessages(queryClient, read.conversationId, (data) => ({
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      items: page.items.map((message) =>
+        message.id <= read.upToMessageId && message.senderId !== read.readerId && message.readAt === null
+          ? { ...message, readAt: read.readAt }
+          : message,
+      ),
+    })),
+  }));
 }

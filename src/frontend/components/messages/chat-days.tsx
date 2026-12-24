@@ -1,0 +1,51 @@
+import { LocalTime } from "@/components/ui/local-time";
+import type { Message, UserSummary } from "@/lib/api/types";
+import { groupChat } from "@/lib/chat";
+import { useTimeZone } from "@/lib/clock";
+import { fullDate } from "@/lib/time";
+import { ChatLine, chatRunStyle } from "./chat-line";
+
+type ChatDaysProps = {
+  /** Oldest first. */
+  messages: Message[];
+  other: UserSummary;
+  /** Nothing is being sent. Only then does the viewer's last message say whether it was seen. */
+  settled: boolean;
+};
+
+export function ChatDays({ messages, other, settled }: ChatDaysProps) {
+  const timeZone = useTimeZone();
+  const lastMine = messages.findLast((message) => message.senderId !== other.id);
+  return groupChat(messages, timeZone).map(({ day, runs }) => (
+    <section key={day} aria-labelledby={`day-${day}`}>
+      <h2 id={`day-${day}`} className="pt-4.5 pb-2 text-center text-by font-semibold text-soft [&+ol]:mt-1">
+        <LocalTime at={day} format="day" />
+      </h2>
+      {runs.map((run) => {
+        const theirs = run.senderId === other.id;
+        const last = run.messages.at(-1)!;
+        return (
+          <ol key={run.messages[0].id} aria-label={theirs ? other.displayName : "You"} className={chatRunStyle}>
+            {run.messages.map((message) => (
+              <ChatLine
+                key={message.id}
+                message={message}
+                from={theirs ? other : undefined}
+                last={message === last}
+                title={timeZone ? undefined : fullDate(message.createdAt)}
+                under={
+                  message === last && (
+                    <>
+                      <LocalTime at={message.createdAt} format="clock" />
+                      {settled && message === lastMine && (message.readAt ? ", seen" : ", sent")}
+                    </>
+                  )
+                }
+              />
+            ))}
+          </ol>
+        );
+      })}
+    </section>
+  ));
+}

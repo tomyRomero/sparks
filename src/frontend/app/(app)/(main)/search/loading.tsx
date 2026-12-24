@@ -1,13 +1,21 @@
-import { FeedSkeleton } from "@/components/posts/post-skeletons";
-import { PageHeader } from "@/components/shell/page-header";
-import { PageSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { GuestBackButton } from "@/components/shell/back-button";
+import { PageBand } from "@/components/shell/page-band";
+import { FindField } from "@/components/ui/find-field";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 export default function SearchLoading() {
   return (
     <PageSkeleton label="Loading search">
-      <PageHeader title="Search" />
-      <Skeleton className="mb-4 h-12 w-full rounded-[14px]" />
-      <FeedSkeleton count={3} />
+      <PageBand headClassName="px-gutter md:px-0">
+        <GuestBackButton />
+        <FindField
+          label="Search sparks and people"
+          placeholder="Search sparks and people"
+          large
+          disabled
+          className="flex-1"
+        />
+      </PageBand>
     </PageSkeleton>
   );
 }

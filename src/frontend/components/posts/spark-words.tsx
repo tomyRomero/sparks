@@ -1,0 +1,56 @@
+import { Marked } from "@/components/search/highlight";
+import { BoltIcon } from "@/components/ui/icons";
+import type { Post, UserSummary } from "@/lib/api/types";
+import { besideText, caption, shorten } from "@/lib/spark-text";
+import { firstName } from "@/lib/text";
+import { cn } from "@/lib/utils";
+import { SparkLink } from "./spark-link";
+
+/** A note without a picture has no object to show. */
+export function isPlain({ kind, imageUrl }: Pick<Post, "kind" | "imageUrl">) {
+  return kind === "regular" && !imageUrl;
+}
+
+/** What the person typed, when the AI wrote the rest. */
+export function IdeaLine({ prompt, className }: { prompt: string; className?: string }) {
+  return (
+    <p className={cn("text-idea text-pretty wrap-anywhere", className)}>{prompt[0].toUpperCase() + prompt.slice(1)}</p>
+  );
+}
+
+export function FeedWords({ post, className }: { post: Post; className?: string }) {
+  const text = besideText(post.kind, post.body);
+  const title = caption(post.kind, post.body);
+  if (!text && !title) return null;
+  const cut = shorten(text);
+  return (
+    <p className={cn("text-pretty wrap-anywhere whitespace-pre-line", className)}>
+      {title && (
+        <>
+          <b className="font-bold text-ink">
+            <Marked text={/[.!?]$/.test(title) ? title : `${title}.`} />
+          </b>{" "}
+        </>
+      )}
+      <Marked text={cut ?? text} />
+      {cut !== null && (
+        <>
+          {" "}
+          <SparkLink post={post} className="font-bold text-ink">
+            more
+          </SparkLink>
+        </>
+      )}
+    </p>
+  );
+}
+
+export function Drafted({ author, className }: { author: UserSummary; className?: string }) {
+  const name = firstName(author.displayName);
+  return (
+    <p className={cn("flex gap-1.5 text-small/[1.42] text-soft", className)}>
+      <BoltIcon className="mt-0.75 size-3.75 text-blue" />
+      Drafted with AI from {name}’s idea
+    </p>
+  );
+}

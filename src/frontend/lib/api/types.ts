@@ -25,6 +25,17 @@ export type CurrentUser = {
   displayName: string;
   email: string;
   avatarUrl: string | null;
+  /** The member all demo visitors share. The API refuses changes to their profile and account. */
+  isDemo: boolean;
+};
+
+/** Where the member is signed in. */
+export type Session = {
+  id: number;
+  userAgent: string | null;
+  lastSeenAt: string;
+  /** The one asking. */
+  current: boolean;
 };
 
 export type Post = {
@@ -32,17 +43,40 @@ export type Post = {
   kind: SparkKind;
   body: string;
   imageUrl: string | null;
+  /** Null when its author didn't describe it. */
   imageDescription: string | null;
   aiPrompt: string | null;
   createdAt: string;
   editedAt: string | null;
-  author: UserSummary;
+  /** `followedByMe` is false for guests and for the author. */
+  author: UserSummary & { followedByMe: boolean };
   likeCount: number;
   commentCount: number;
   likedByMe: boolean;
-  /** The most-liked comment on the spark itself, for a preview in lists. */
-  topComment: CommentPreview | null;
+  /** A few of them, latest first. */
+  likers: UserSummary[];
+  /** The last few, oldest first, replies included. */
+  lastComments: CommentPreview[];
 };
+
+/** Pushed live to every member, and once more to the author's followers. */
+export type PostAdded = {
+  postId: number;
+  authorId: number;
+  kind: SparkKind;
+  hasPicture: boolean;
+  toFollowers: boolean;
+};
+
+/** Pushed live to whoever has the spark on screen. */
+export type PostChange = Pick<Post, "likeCount" | "commentCount" | "likers" | "lastComments"> & {
+  postId: number;
+  /** Rises with every change. A lower one arrived late and can be ignored. */
+  version: number;
+};
+
+/** Pushed live while someone writes a comment on the spark. */
+export type PostTyping = { postId: number; member: UserSummary };
 
 export type CommentPreview = { id: number; body: string; author: UserSummary };
 
@@ -59,13 +93,12 @@ export type Comment = {
   likedByMe: boolean;
 };
 
+export type ProfileComment = Comment & { post: SharedSpark };
+
 export type LikeState = { liked: boolean; likeCount: number };
 
-/** A page of a list ordered by id; pass nextCursor back as `cursor`. */
-export type CursorPage<T> = { items: T[]; nextCursor: number | null };
-
-/** A page of a list with an opaque cursor (activity, the inbox). */
-export type OpaquePage<T> = { items: T[]; nextCursor: string | null };
+/** Pass nextCursor back as `cursor` for the page after. */
+export type CursorPage<T> = { items: T[]; nextCursor: string | null };
 
 export type Profile = {
   id: number;
@@ -76,10 +109,6 @@ export type Profile = {
   joinedAt: string;
   postCount: number;
   likesReceived: number;
-  /** Comments and replies the member wrote. */
-  commentCount: number;
-  /** The member's sparks that have a picture. */
-  pictureCount: number;
   /** The picture of their most liked spark that has one, for the top of the page. */
   coverUrl: string | null;
   followerCount: number;
@@ -116,6 +145,7 @@ export type ActivityItem = {
   count: number;
   /** Null for a follow. */
   postId: number | null;
+  post: SharedSpark | null;
   commentId: number | null;
   /** The start of what was liked or said; null for a follow. */
   excerpt: string | null;
@@ -143,6 +173,8 @@ export type Message = {
   sharedPost: SharedSpark | null;
   createdAt: string;
   readAt: string | null;
+  /** The sender's own id for it. Sent twice with the same key, it's posted once. */
+  key: string | null;
 };
 
 export type SharedSpark = {

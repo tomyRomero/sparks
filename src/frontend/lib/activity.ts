@@ -1,4 +1,5 @@
 import type { ActivityFilter, ActivityItem, ActivityKind, ActivityNotice, UserSummary } from "@/lib/api/types";
+import { kindInfo } from "@/lib/kinds";
 import { type ParamSource, paramValues } from "@/lib/params";
 
 /** What each kind says after the names: "Nova liked your spark". */
@@ -9,6 +10,11 @@ export const activityVerbs: Record<ActivityKind, string> = {
   reply: "replied to your comment",
   follow: "followed you",
 };
+
+/** "liked your film", or "liked your spark" when the kind isn't known. */
+export function activityPhrase({ kind, post }: Pick<ActivityItem, "kind" | "post">): string {
+  return post ? activityVerbs[kind].replace("your spark", `your ${kindInfo(post.kind).noun}`) : activityVerbs[kind];
+}
 
 /**
  * Where an item leads: a new follower's profile, or the member's own
@@ -57,17 +63,6 @@ export function inSentence<T>(items: readonly T[]): { item: T; before: string }[
   }));
 }
 
-/** "Nova", "Nova and Kai", "Nova, Kai and Lee", "Nova, Kai and 10 others". */
-export function actorPhrase(actors: readonly UserSummary[], count: number): string {
-  const { named, others } = namedActors(actors, count);
-  const names = named.map((actor) => actor.displayName);
-  if (others > 0) names.push(othersPhrase(others));
-  if (names.length === 0) return "Someone";
-  return inSentence(names)
-    .map(({ item, before }) => before + item)
-    .join("");
-}
-
 const filters: readonly ActivityFilter[] = ["likes", "comments", "replies", "follows"];
 
 /** The activity page's filter from its URL; everything when there's none it knows. */
@@ -99,8 +94,8 @@ export function recency(at: string, now: number): Recency {
 }
 
 /**
- * Splits a newest-first list into runs by age. Ages, not calendar days, so
- * the server and the browser agree on the sections whatever their time zones.
+ * Splits a newest-first list into runs by age. With calendar days, the server
+ * and a browser in another time zone could disagree on the sections.
  */
 export function byRecency<T extends { at: string }>(items: readonly T[], now: number) {
   const sections: { recency: Recency; items: T[] }[] = [];
@@ -113,7 +108,7 @@ export function byRecency<T extends { at: string }>(items: readonly T[], now: nu
   return sections;
 }
 
-/** Excerpts are opening words, so drop a titled spark's "Title: " label. */
+/** The excerpt of a titled spark starts with its "Title: " label. This drops it. */
 export function withoutTitleLabel(text: string): string {
   return text.replace(/^Title:[ \t]*/, "");
 }

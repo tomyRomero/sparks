@@ -1,5 +1,5 @@
-import { CircleAlert, CircleCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CheckIcon, WarningIcon } from "./icons";
 
 type FieldProps = {
   id: string;
@@ -9,6 +9,8 @@ type FieldProps = {
   hint?: string;
   /** Beside the label, at the end of its row: a character count, say. */
   aside?: React.ReactNode;
+  /** For a message that changes while they type, which a screen reader has to hear. */
+  live?: boolean;
   className?: string;
   children: React.ReactNode;
 };
@@ -17,32 +19,42 @@ type FieldProps = {
  * Label, control, and one message: error, else success, else hint. The input
  * should take aria-invalid and aria-describedby from `fieldDescription`.
  */
-export function Field({ id, label, error, success, hint, aside, className, children }: FieldProps) {
+export function Field({ id, label, error, success, hint, aside, live, className, children }: FieldProps) {
   return (
-    <div className={cn("grid gap-1.5", className)}>
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium text-ink-soft">
+    <div className={cn("grid gap-2", className)}>
+      <div className="flex h-lh items-baseline justify-between gap-3 text-label/[1.3]">
+        <label htmlFor={id} className="font-semibold">
           {label}
         </label>
         {aside}
       </div>
       {children}
-      {error ? (
-        <p id={`${id}-message`} className="flex items-start gap-1.5 text-sm text-danger">
-          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {error}
-        </p>
-      ) : success ? (
-        <p id={`${id}-message`} className="flex items-start gap-1.5 text-sm text-success">
-          <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {success}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-message`} className="text-sm text-muted">
-          {hint}
-        </p>
-      ) : null}
+      <div aria-live={live ? "polite" : undefined} className="empty:hidden">
+        {(error || success || hint) && (
+          <FieldMessage id={`${id}-message`} tone={error ? "error" : success ? "success" : undefined}>
+            {error || success || hint}
+          </FieldMessage>
+        )}
+      </div>
     </div>
+  );
+}
+
+type FieldMessageProps = Omit<React.ComponentProps<"p">, "className"> & { tone?: "error" | "success" };
+
+export function FieldMessage({ tone, children, ...props }: FieldMessageProps) {
+  return (
+    <p
+      className={cn(
+        "flex items-start gap-1.75 text-label text-balance",
+        tone === "error" ? "text-like" : !tone && "text-soft",
+      )}
+      {...props}
+    >
+      {tone === "error" && <WarningIcon className="mt-px size-[19px]" />}
+      {tone === "success" && <CheckIcon className="mt-px size-[19px] text-here" />}
+      <span className="min-w-0 wrap-anywhere">{children}</span>
+    </p>
   );
 }
 

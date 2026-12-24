@@ -1,25 +1,27 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { activityRowStyle } from "./activity-row";
 
-export function ActivitySkeleton({ count = 5 }: { count?: number }) {
-  const widths = ["w-3/5", "w-1/2", "w-2/3", "w-2/5"];
+const rows = [
+  { who: "w-4/5 wide:w-90", when: "w-20", comment: "w-60" },
+  { who: "w-3/5 wide:w-70", when: "w-24" },
+  { who: "w-4/5 wide:w-96", when: "w-22", comment: "w-52" },
+  { who: "w-2/3 wide:w-80", when: "w-20" },
+];
+
+export function ActivitySkeleton() {
   return (
-    <div>
-      <div className="border-b border-line px-4 py-2.5 sm:px-6">
-        <Skeleton className="h-3 w-24" />
-      </div>
-      {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex gap-3.5 border-b border-line px-4 py-4 sm:px-6">
-          <Skeleton className="size-9 shrink-0 rounded-full" />
-          <div className="grid flex-1 gap-2.5">
-            <div className="flex">
-              {Array.from({ length: index % 3 === 0 ? 3 : 1 }, (_, face) => (
-                <Skeleton key={face} className={cn("size-[30px] rounded-full", face > 0 && "-ml-2")} />
-              ))}
-            </div>
-            <Skeleton className={`h-4 ${widths[index % widths.length]}`} />
-            <Skeleton className="h-3 w-4/5" />
-          </div>
+    <div aria-hidden className="animate-appear px-gutter md:px-0">
+      <Skeleton className="mt-7.5 mb-2 h-3 w-26 wide:mt-9.25" />
+      {rows.map(({ who, when, comment }) => (
+        <div key={who} className={activityRowStyle}>
+          <Skeleton className="size-11.5 rounded-full wide:size-12.5" />
+          <span className="grid content-start gap-2 pt-1.5">
+            <Skeleton className={cn("h-3.5", who)} />
+            <Skeleton className={cn("h-3", when)} />
+          </span>
+          <Skeleton className="size-14 rounded-xl wide:row-span-2 wide:size-18" />
+          {comment && <Skeleton className={cn("col-start-2 mt-2 h-10 rounded-bubble", comment)} />}
         </div>
       ))}
     </div>

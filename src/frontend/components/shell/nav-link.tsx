@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { PendingIcon } from "@/components/ui/pending-icon";
+import { usePageAddress } from "@/lib/page-address";
+import { useUnreadActivity, useUnreadMessages } from "@/lib/queries/unread";
+import { cn } from "@/lib/utils";
+import { isActive, type NavItem } from "./nav-items";
+import { UnreadBadge, unreadLabel } from "./unread-badge";
+
+export function NavIcon({ item }: { item: NavItem }) {
+  const { active, count } = useNavItem(item);
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      aria-label={unreadLabel(item.label, count)}
+      className="relative grid size-control place-items-center rounded-full"
+    >
+      <PendingIcon icon={item.icon} className={cn(active && item.current)} />
+      <UnreadBadge count={count} className="absolute top-0.5 right-0" />
+    </Link>
+  );
+}
+
+export function NavRow({ item }: { item: NavItem }) {
+  const { active, count } = useNavItem(item);
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      aria-label={unreadLabel(item.label, count)}
+      className={cn(
+        "flex h-form items-center gap-4 rounded-full pr-4.5 pl-3 text-nav hover:bg-say",
+        active && "font-bold",
+      )}
+    >
+      <PendingIcon icon={item.icon} className={cn("size-[27px]", active && item.current)} />
+      {item.label} <UnreadBadge count={count} />
+    </Link>
+  );
+}
+
+function useNavItem({ href, badge }: NavItem) {
+  const active = isActive(href, usePageAddress().pathname);
+  const activity = useUnreadActivity(badge === "activity");
+  const messages = useUnreadMessages(badge === "messages");
+  return { active, count: badge && { activity, messages }[badge] };
+}
