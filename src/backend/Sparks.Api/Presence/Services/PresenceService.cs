@@ -8,11 +8,6 @@ using Sparks.Api.Users.Models;
 
 namespace Sparks.Api.Presence.Services;
 
-/// <summary>
-/// Who's online. The live connection reports members arriving and leaving,
-/// every signed-in member hears about it, and the last time each member was
-/// seen is kept for when they're away.
-/// </summary>
 public sealed class PresenceService(
     SparksDbContext db,
     PresenceTracker tracker,
@@ -20,13 +15,9 @@ public sealed class PresenceService(
     IHubContext<RealtimeHub, IRealtimeClient> hub,
     ILogger<PresenceService> logger)
 {
-    /// <summary>How far back "who's around" looks for members who aren't online.</summary>
     public static readonly TimeSpan AroundWindow = TimeSpan.FromDays(7);
 
-    /// <summary>
-    /// A connection opened. If it's the member's only one, they've just come
-    /// online: they're seen now, and everyone signed in is told.
-    /// </summary>
+    /// <summary>Only a member's first connection brings them online.</summary>
     public async Task ConnectedAsync(long userId, CancellationToken ct)
     {
         if (!tracker.Connect(userId))
@@ -42,7 +33,7 @@ public sealed class PresenceService(
         }
         catch
         {
-            // The connection never opens, so OnDisconnectedAsync won't run for it.
+            // OnDisconnectedAsync won't run for a connection that never opened.
             tracker.Disconnect(userId);
             throw;
         }
@@ -50,17 +41,13 @@ public sealed class PresenceService(
 
     public void Disconnected(long userId) => tracker.Disconnect(userId);
 
-    /// <summary>
-    /// Marks offline the members whose grace period is over: keeps when each
-    /// was last seen, and tells everyone signed in.
-    /// </summary>
     public async Task SweepAsync(CancellationToken ct)
     {
         foreach (var (userId, leftAt) in tracker.TakeDepartures())
         {
             await TrySetLastSeenAsync(userId, leftAt, ct);
 
-            // Back already, in the moment since: their return was announced instead.
+            // They came back in the meantime, and that was announced instead.
             if (!tracker.IsOnline(userId))
             {
                 await hub.Clients.All.PresenceChanged(new PresenceResponse(userId, Online: false, leftAt));
@@ -68,7 +55,6 @@ public sealed class PresenceService(
         }
     }
 
-    /// <summary>Whether each member is online, and when they last were. Ids of no member are left out.</summary>
     public async Task<IReadOnlyList<PresenceResponse>> GetAsync(IReadOnlyCollection<long> userIds, CancellationToken ct)
     {
         var members = await db.Users.AsNoTracking()
@@ -78,10 +64,7 @@ public sealed class PresenceService(
         return [.. members.Select(member => new PresenceResponse(member.Id, tracker.IsOnline(member.Id), member.LastSeenAt))];
     }
 
-    /// <summary>
-    /// A few members who are around, never the viewer: everyone online
-    /// first, then whoever was seen most recently in the last week.
-    /// </summary>
+    /// <summary>Everyone online first, then whoever was seen last in the past week.</summary>
     public async Task<IReadOnlyList<MemberPresenceResponse>> GetAroundAsync(long viewerId, int limit, CancellationToken ct)
     {
         var online = tracker.OnlineIds();
@@ -103,9 +86,7 @@ public sealed class PresenceService(
     }
 
     /// <summary>
-    /// Moves the member's last-seen time forward, never back, in case a
-    /// return and a departure are written out of order. Presence is a nicety:
-    /// a failure here is logged, never passed on to the connection.
+    /// Never moves back, in case a return and a departure are written out of order. A failure is only logged.
     /// </summary>
     private async Task TrySetLastSeenAsync(long userId, DateTime seenAt, CancellationToken ct)
     {

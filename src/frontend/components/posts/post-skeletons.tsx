@@ -1,82 +1,62 @@
+import { BubbleSkeleton } from "@/components/comments/comment-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Text lines of different lengths, so a skeleton list doesn't look stamped out. */
-const bodies = [
-  ["w-full", "w-11/12", "w-2/3"],
-  ["w-full", "w-3/5"],
-  ["w-full", "w-full", "w-4/5"],
-  ["w-5/6", "w-1/2"],
-];
+export const feedStyle = "grid gap-12 wide:gap-18.5";
 
-export function PostCardSkeleton({ variant = 0, picture = false }: { variant?: number; picture?: boolean }) {
-  const lines = bodies[variant % bodies.length];
+/** Nothing shows for the first third of a second, when most loads are over. */
+export function FeedSkeleton() {
   return (
-    <div className="flex flex-col gap-3.5 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-5">
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-11 shrink-0 rounded-full" />
-        <div className="flex flex-1 items-center gap-2">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-3 w-24" />
+    <div className={`${feedStyle} animate-appear`}>
+      <FeedPostSkeleton />
+      <FeedPostSkeleton />
+    </div>
+  );
+}
+
+export function FeedPostSkeleton() {
+  return (
+    <div aria-hidden className="@container/feed px-gutter md:px-0">
+      <div className="flex items-center gap-2.75">
+        <Skeleton className="size-11.5 rounded-full wide:size-12.5" />
+        <div className="grid gap-2">
+          <Skeleton className="h-3.5 w-32" />
+          <Skeleton className="h-3 w-22" />
         </div>
-        <Skeleton className="h-[26px] w-20 rounded-full" />
       </div>
-      <div className="grid gap-2.5">
-        {lines.map((width, index) => (
-          <Skeleton key={index} className={`h-4 ${width}`} />
-        ))}
+      <div className="mt-2.5 flex h-6.25 items-center wide:h-7.25">
+        <Skeleton className="h-4.5 w-18/25" />
       </div>
-      {picture && <Skeleton className="aspect-[3/2] w-full rounded-[14px]" />}
-      <div className="flex gap-4">
-        <Skeleton className="h-5 w-10" />
-        <Skeleton className="h-5 w-10" />
-        <Skeleton className="h-5 w-14" />
-      </div>
-    </div>
-  );
-}
-
-export function FeedSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <div className="grid gap-4">
-      {Array.from({ length: count }, (_, index) => (
-        <PostCardSkeleton key={index} variant={index} picture={index === 1} />
-      ))}
-    </div>
-  );
-}
-
-/** The home feed's filter bar: kinds, pictures, and the sort on the right. */
-export function FeedBarSkeleton() {
-  return (
-    <div className="mb-4 flex items-center gap-2 py-2 md:px-1">
-      <Skeleton className="h-9 w-28 rounded-full" />
-      <Skeleton className="h-9 w-9 rounded-full sm:w-36" />
-      <Skeleton className="ms-auto h-9 w-32 rounded-full sm:w-48" />
-    </div>
-  );
-}
-
-export function PostDetailSkeleton() {
-  return (
-    <div className="flex flex-col gap-4 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-6">
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-12 shrink-0 rounded-full" />
-        <div className="grid flex-1 gap-2">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-24" />
+      <div className="mt-3 flex">
+        <Skeleton className="h-85.5 flex-1 rounded-ground @feed:h-120 @feed:rounded-r-none" />
+        <div className="hidden w-side flex-col rounded-r-ground bg-say/55 px-4 pt-2 pb-4 @feed:flex">
+          <Skeleton className="my-3.25 h-3.5 w-24 bg-say-on-room" />
+          <Skeleton className="mt-2 ml-11.5 h-15.75 w-52 rounded-bubble bg-say-on-room" />
+          <Skeleton className="mt-2 ml-11.5 h-20.25 w-62 rounded-bubble bg-say-on-room" />
+          <Skeleton className="mt-auto ml-11.5 h-touch rounded-full bg-say-on-room" />
         </div>
-        <Skeleton className="h-[26px] w-24 rounded-full" />
       </div>
-      <div className="grid gap-3">
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-3/4" />
+      <div className="mt-15 grid gap-1.75 @feed:mr-side">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-4/5" />
       </div>
-      <Skeleton className="h-3 w-40" />
-      <div className="flex gap-4 border-t border-line pt-3">
-        <Skeleton className="h-5 w-10" />
-        <Skeleton className="h-5 w-10" />
-        <Skeleton className="h-5 w-14" />
+    </div>
+  );
+}
+
+export function OpenSparkSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-1 animate-appear flex-col @feed:min-h-0 @feed:flex-row">
+      <div className="flex items-center gap-2.5 px-(--side) py-3 @feed:hidden">
+        <Skeleton className="size-10 rounded-full" />
+        <Skeleton className="h-3.5 w-32" />
+      </div>
+      <Skeleton className="aspect-square rounded-none @feed:aspect-auto @feed:flex-1" />
+      <div className="grid content-start gap-3 px-(--side) pt-5 @feed:w-106">
+        <Skeleton className="h-5 w-4/5" />
+        <Skeleton className="mt-1 h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-3/5" />
+        <BubbleSkeleton className="mt-4 w-56" />
       </div>
     </div>
   );

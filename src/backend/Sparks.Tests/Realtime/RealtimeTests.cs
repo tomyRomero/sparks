@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.SignalR.Client;
+using Sparks.Api.Auth.Services;
 using Sparks.Api.Chat.Models;
 using Sparks.Api.Posts.Data;
 using Sparks.Api.Realtime;
@@ -7,7 +8,6 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Realtime;
 
-/// <summary>What the live connection pushes: messages, read receipts and typing.</summary>
 public sealed class RealtimeTests(SparksApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -37,7 +37,7 @@ public sealed class RealtimeTests(SparksApiFactory factory)
 
         await SendAsync(chat.Alice, chat.ConversationId, new SendMessageRequest { SharedPostId = spark.Id });
 
-        // The test connection, like the web app, reads an enum only by its name.
+        // Like the website, the test connection reads an enum only by its name.
         (await toBob).SharedPost.Should().BeEquivalentTo(new { spark.Id, Kind = SparkKind.MovieScript });
     }
 
@@ -57,6 +57,29 @@ public sealed class RealtimeTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task Signing_out_closes_that_sessions_connections_and_no_others()
+    {
+        var account = AuthHelpers.NewAccount();
+        var client = factory.CreateClient();
+        var token = (await client.SignUpAsync(account, Ct)).CookieValue(AuthCookies.AccessToken);
+        var otherDevice = (await factory.CreateClient().LogInAsync(account.Email, AuthHelpers.Password, Ct))
+            .CookieValue(AuthCookies.AccessToken);
+        await using var live = await factory.ConnectLiveAsync(token, Ct);
+        await using var otherLive = await factory.ConnectLiveAsync(otherDevice, Ct);
+        var closed = new TaskCompletionSource();
+        live.Closed += _ =>
+        {
+            closed.TrySetResult();
+            return Task.CompletedTask;
+        };
+
+        (await client.PostAsync("/api/v1/auth/logout", content: null, Ct)).EnsureSuccessStatusCode();
+
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        otherLive.State.Should().Be(HubConnectionState.Connected);
+    }
+
+    [Fact]
     public async Task Typing_reaches_only_the_other_participant()
     {
         var chat = await ChatAsync();
@@ -66,15 +89,13 @@ public sealed class RealtimeTests(SparksApiFactory factory)
         await using var outsiderLive = await factory.ConnectLiveAsync(outsiderToken, Ct);
         var bobSees = bobLive.NextAsync<TypingEvent>(nameof(IRealtimeClient.Typing), Ct);
 
-        // The outsider's call finishes before Alice's starts, so if it had
-        // reached Bob, its event would come first.
+        // The outsider's call finishes before Alice's starts. If it reached Bob, its event would come first.
         await outsiderLive.InvokeAsync(nameof(RealtimeHub.Typing), chat.ConversationId, Ct);
         await aliceLive.InvokeAsync(nameof(RealtimeHub.Typing), chat.ConversationId, Ct);
 
         (await bobSees).Should().Be(new TypingEvent(chat.ConversationId, chat.AliceId));
     }
 
-    /// <summary>Two new members, Alice and Bob, with a conversation between them.</summary>
     private async Task<Chat> ChatAsync()
     {
         var (alice, aliceUser, aliceToken) = await factory.SignedInWithTokenAsync(Ct);

@@ -7,7 +7,6 @@ using Sparks.Api.Storage.Services;
 
 namespace Sparks.Tests.Storage;
 
-/// <summary>How the <c>Storage</c> settings choose where images live. No containers involved.</summary>
 public sealed class StorageSettingsTests
 {
     [Theory]

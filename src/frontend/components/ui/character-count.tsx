@@ -3,32 +3,30 @@ import { cn } from "@/lib/utils";
 type CharacterCountProps = {
   length: number;
   max: number;
-  /** Stay hidden until the text is this long; long fields only need it near the end. */
-  showFrom?: number;
   className?: string;
 };
 
-/** Amber in the last tenth, red at the limit; announced once it turns amber. */
-export function CharacterCount({ length, max, showFrom = 0, className }: CharacterCountProps) {
-  const near = length >= max * 0.9;
+/** Shows in the last tenth. */
+export function CharacterCount({ length, max, className }: CharacterCountProps) {
   return (
     <>
-      {length >= showFrom && (
-        <span
-          aria-hidden
-          className={cn(
-            "font-mono text-xs text-muted tabular-nums",
-            near && "text-warn",
-            length >= max && "text-danger",
-            className,
-          )}
-        >
-          {length.toLocaleString("en-US")} / {max.toLocaleString("en-US")}
+      {length >= max * 0.9 && (
+        <span aria-hidden className={cn("text-fine text-soft tabular-nums", length >= max && "text-like", className)}>
+          {length.toLocaleString("en-US")} of {max.toLocaleString("en-US")}
         </span>
       )}
       <span aria-live="polite" className="sr-only">
-        {near ? `${(max - length).toLocaleString("en-US")} characters left` : ""}
+        {charactersLeft(max - length, max)}
       </span>
     </>
   );
+}
+
+const worthSaying = [500, 100, 50, 20, 10, 5];
+
+/** Only round numbers, to be read out a few times and not on every key. */
+function charactersLeft(left: number, max: number): string {
+  if (left <= 0) return "No characters left";
+  const passed = worthSaying.filter((mark) => mark <= max / 10 && left <= mark).at(-1);
+  return passed ? `${passed} characters or fewer left` : "";
 }

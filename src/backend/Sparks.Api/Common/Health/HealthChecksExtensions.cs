@@ -5,13 +5,8 @@ using Sparks.Api.Common.Data;
 
 namespace Sparks.Api.Common.Health;
 
-/// <summary>
-/// Health checks for load balancers and monitors. Registration and endpoint
-/// mapping live together so the checks and what the probes return can't drift.
-/// </summary>
 public static class HealthChecksExtensions
 {
-    /// <summary>Tag for checks that must pass before the API takes traffic.</summary>
     public const string ReadyTag = "ready";
 
     public static IServiceCollection AddSparksHealthChecks(this IServiceCollection services)
@@ -21,10 +16,7 @@ public static class HealthChecksExtensions
         return services;
     }
 
-    /// <summary>
-    /// <c>/health/live</c> runs no checks; <c>/health/ready</c> runs those tagged
-    /// <see cref="ReadyTag"/>. Anonymous, so no exception text in the output.
-    /// </summary>
+    /// <summary>Open to anyone. The output leaves out exception text.</summary>
     public static WebApplication MapSparksHealthEndpoints(this WebApplication app)
     {
         app.MapHealthChecks("/health/live", new HealthCheckOptions

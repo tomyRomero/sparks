@@ -5,7 +5,6 @@ using Sparks.Api.Storage.Models;
 
 namespace Sparks.Tests.Infrastructure;
 
-/// <summary>Posts and comments written through the API, for tests that need some to exist.</summary>
 internal static class ContentHelpers
 {
     /// <summary>A real 1x1 PNG.</summary>
@@ -23,7 +22,6 @@ internal static class ContentHelpers
         return await response.ReadAsync<PostResponse>(ct);
     }
 
-    /// <summary>Uploads a picture and shares a post with it.</summary>
     public static async Task<PostResponse> CreatePictureAsync(
         this HttpClient author, string body, SparkKind kind, CancellationToken ct)
     {
@@ -36,7 +34,6 @@ internal static class ContentHelpers
         return await response.ReadAsync<PostResponse>(ct);
     }
 
-    /// <summary>A real 1x1 PNG, as an upload form.</summary>
     public static MultipartFormDataContent PngForm()
     {
         var file = new ByteArrayContent(Png);

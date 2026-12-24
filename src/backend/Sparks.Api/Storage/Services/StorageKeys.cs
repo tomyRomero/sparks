@@ -4,8 +4,7 @@ using System.Text.RegularExpressions;
 namespace Sparks.Api.Storage.Services;
 
 /// <summary>
-/// Keys look like <c>avatars/42/3f9c...e1.webp</c>: folder, owner id, random
-/// name. The owner id lets the API check members only attach their own uploads.
+/// Keys look like <c>avatars/42/3f9c...e1.webp</c>. The owner id keeps members from attaching each other's uploads.
 /// </summary>
 public static partial class StorageKeys
 {
@@ -13,16 +12,17 @@ public static partial class StorageKeys
     public const string Images = "images";
 
     public static string New(string folder, long ownerId, ImageFormat format) =>
-        string.Create(CultureInfo.InvariantCulture, $"{folder}/{ownerId}/{Guid.NewGuid():N}.{format.Extension()}");
+        $"{Prefix(folder, ownerId)}{Guid.NewGuid():N}.{format.Extension()}";
 
-    /// <summary>Whether the key has the shape <see cref="New"/> gives, so it's safe to use as a path.</summary>
+    public static string Prefix(string folder, long ownerId) =>
+        string.Create(CultureInfo.InvariantCulture, $"{folder}/{ownerId}/");
+
+    /// <summary>Only a key of the shape <see cref="New"/> gives is safe to use as a path.</summary>
     public static bool IsValid(string key) => KeyPattern().IsMatch(key);
 
-    /// <summary>Whether the key is a valid one in <paramref name="folder"/> belonging to <paramref name="ownerId"/>.</summary>
     public static bool BelongsTo(string key, string folder, long ownerId) =>
-        IsValid(key) && key.StartsWith(string.Create(CultureInfo.InvariantCulture, $"{folder}/{ownerId}/"), StringComparison.Ordinal);
+        IsValid(key) && key.StartsWith(Prefix(folder, ownerId), StringComparison.Ordinal);
 
-    /// <summary>The content type to serve the file with, from the extension chosen when it was saved.</summary>
     public static string ContentType(string key) => Path.GetExtension(key) switch
     {
         ".png" => ImageFormat.Png.ContentType(),

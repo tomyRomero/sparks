@@ -1,41 +1,41 @@
 "use client";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
 import Image from "next/image";
+import { CloseIcon } from "@/components/ui/icons";
+import { useReturnFocus } from "@/lib/use-return-focus";
 
 type PictureViewerProps = {
   src: string;
+  description: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The button that opens it, where focus goes back to when it closes. */
-  children: React.ReactElement;
 };
 
-/**
- * The whole picture over a dark screen, since a spark crops it to the shape
- * of its kind. A click anywhere, the close button or Esc closes it.
- */
-export function PictureViewer({ src, open, onOpenChange, children }: PictureViewerProps) {
+/** The whole picture, since a spark crops it to the shape of its kind. */
+export function PictureViewer({ src, description, open, onOpenChange }: PictureViewerProps) {
+  const returnFocus = useReturnFocus(open);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Trigger asChild>{children}</DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/90" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onClick={() => onOpenChange(false)}
-          className="fixed inset-0 z-50 p-4 sm:p-10"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            returnFocus();
+          }}
+          className="fixed inset-0 z-50 animate-fade cursor-zoom-out bg-(--surround) outline-none md:p-8"
         >
           <DialogPrimitive.Title className="sr-only">The whole picture</DialogPrimitive.Title>
-          <div className="relative size-full animate-menu-in">
-            <Image src={src} alt="" fill sizes="100vw" className="object-contain" />
+          <div className="relative size-full">
+            <Image src={src} alt={description ?? ""} fill sizes="100vw" className="object-contain" />
           </div>
           <DialogPrimitive.Close
             aria-label="Close"
-            className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            className="absolute top-2 right-2 grid size-control place-items-center rounded-full bg-black/45 text-white md:top-5 md:right-5"
           >
-            <X className="size-5" aria-hidden />
+            <CloseIcon />
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

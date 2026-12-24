@@ -7,7 +7,6 @@ using Sparks.Api.Auth.Services;
 
 namespace Sparks.Tests.Infrastructure;
 
-/// <summary>Reads and writes JSON the way the API does (camelCase names, enums as names).</summary>
 internal static class ApiJson
 {
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
@@ -29,11 +28,9 @@ internal static class ApiJson
         await client.GetFromJsonAsync<T>(url, Options, ct)
             ?? throw new InvalidOperationException("The response had no body.");
 
-    /// <summary>The machine-readable <c>code</c> of a problem-details response.</summary>
     public static async Task<string?> ProblemCodeAsync(this HttpResponseMessage response, CancellationToken ct) =>
         (await response.ReadAsync<JsonElement>(ct)).GetProperty("code").GetString();
 
-    /// <summary>A client signed in as a brand-new account.</summary>
     public static async Task<(HttpClient Client, CurrentUserResponse User)> SignedInClientAsync(
         this WebApplicationFactory<Program> api, CancellationToken ct)
     {
@@ -41,10 +38,7 @@ internal static class ApiJson
         return (client, user);
     }
 
-    /// <summary>
-    /// A client signed in as a brand-new account, plus its access token for
-    /// connections that can't carry the cookie (the realtime hub in tests).
-    /// </summary>
+    /// <summary>The token is for connections that can't carry the cookie, such as the hub's in tests.</summary>
     public static async Task<(HttpClient Client, CurrentUserResponse User, string AccessToken)> SignedInWithTokenAsync(
         this WebApplicationFactory<Program> api, CancellationToken ct)
     {

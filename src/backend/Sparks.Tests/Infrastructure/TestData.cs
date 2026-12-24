@@ -3,19 +3,12 @@ using Sparks.Api.Users.Data;
 
 namespace Sparks.Tests.Infrastructure;
 
-/// <summary>
-/// Builders for test rows. Every test shares one database, so each value that
-/// must be unique is generated rather than fixed.
-/// </summary>
+/// <summary>Generates the values that must be unique, since every test shares one database.</summary>
 internal static class TestData
 {
-    /// <summary>A username no other test will use (fits the 30-character limit).</summary>
     public static string UniqueUsername() => $"user_{Guid.NewGuid():N}"[..24];
 
-    /// <summary>
-    /// A user row written straight to the database. It can't sign in (the hash
-    /// is a placeholder); tests that sign in create accounts through the API.
-    /// </summary>
+    /// <summary>Can't sign in, since its hash is a placeholder.</summary>
     public static UserEntity User(string? username = null)
     {
         username ??= UniqueUsername();

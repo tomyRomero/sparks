@@ -3,17 +3,15 @@ using Microsoft.Extensions.Options;
 namespace Sparks.Api.Presence.Services;
 
 /// <summary>
-/// Open connections per member, in memory. A member is online while any tab
-/// is connected and for <see cref="PresenceOptions.OfflineAfter"/> after the
-/// last one closes.
+/// A member stays online for <see cref="PresenceOptions.OfflineAfter"/> after their last tab closes. In memory, for a
+/// single instance.
 /// </summary>
-/// <remarks>Single instance only; scaling out needs Redis and a SignalR backplane.</remarks>
 public sealed class PresenceTracker(TimeProvider time, IOptions<PresenceOptions> options)
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<long, Connections> _members = [];
 
-    /// <summary>Counts a new connection. True when the member wasn't online until now.</summary>
+    /// <summary>True when the member wasn't online until now.</summary>
     public bool Connect(long userId)
     {
         lock (_gate)
@@ -30,7 +28,6 @@ public sealed class PresenceTracker(TimeProvider time, IOptions<PresenceOptions>
         }
     }
 
-    /// <summary>Counts a closed connection. Closing the last one starts the grace period.</summary>
     public void Disconnect(long userId)
     {
         lock (_gate)
@@ -58,11 +55,7 @@ public sealed class PresenceTracker(TimeProvider time, IOptions<PresenceOptions>
         }
     }
 
-    /// <summary>
-    /// The members whose grace period is over, with when their last
-    /// connection closed. They're forgotten as they're returned, so each
-    /// departure is reported once.
-    /// </summary>
+    /// <summary>Returns each departure once, and forgets it.</summary>
     public IReadOnlyList<Departure> TakeDepartures()
     {
         var cutoff = time.GetUtcNow() - options.Value.OfflineAfter;
@@ -90,10 +83,8 @@ public sealed class PresenceTracker(TimeProvider time, IOptions<PresenceOptions>
     {
         public int Open;
 
-        /// <summary>When the last open connection closed; null while one is open.</summary>
         public DateTimeOffset? LastClosedAt;
     }
 }
 
-/// <summary>A member who went offline, and when their last connection closed.</summary>
 public readonly record struct Departure(long UserId, DateTime LeftAt);

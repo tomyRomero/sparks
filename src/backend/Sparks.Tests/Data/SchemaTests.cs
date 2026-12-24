@@ -7,14 +7,9 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Data;
 
-/// <summary>
-/// Rules the database itself enforces, checked against real SQL Server:
-/// uniqueness, check constraints, and how timestamps round-trip. They hold
-/// even for writes that race past the services' own checks.
-/// </summary>
+/// <summary>Against a real SQL Server, since these rules must hold for writes that race past the services.</summary>
 public sealed class SchemaTests(SparksApiFactory factory)
 {
-    // SQL Server error numbers.
     private const int UniqueIndexViolation = 2601;
     private const int PrimaryKeyViolation = 2627;
     private const int ConstraintViolation = 547;

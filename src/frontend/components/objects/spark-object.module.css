@@ -1,0 +1,354 @@
+/* The background an object stands on, and how much of it the object takes. */
+.ground {
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  background: var(--ground);
+  container: ground / inline-size;
+  place-items: center;
+}
+
+.object {
+  width: var(--width, 100%);
+  margin: var(--margin, 0);
+  border-radius: inherit;
+  container-type: inline-size;
+}
+
+.feed {
+  border-radius: var(--radius-ground);
+}
+
+.feed .movieScript {
+  --width: 60%;
+  --margin: 7% 0;
+}
+
+.feed .bookPlot {
+  --width: 63%;
+  --margin: 5% 0;
+}
+
+.feed .artwork {
+  --width: 64%;
+  --margin: 8% 0 9%;
+}
+
+.feed .joke {
+  --width: 68%;
+  --margin: 8% 0;
+}
+
+.feed .haiku > * {
+  padding-bottom: calc(13cqw + 6px);
+}
+
+.feed .aphorism > *,
+.open .aphorism > * {
+  padding: 8.5cqw 7.4cqw calc(5.5cqw + 20px);
+}
+
+/* Room for the faces of whoever liked it, on the lower edge. */
+@container ground (width >= 35rem) {
+  .feed .movieScript {
+    --width: 278px;
+    --margin: 0;
+  }
+
+  .feed .bookPlot {
+    --width: 306px;
+    --margin: 0;
+  }
+
+  .feed .artwork {
+    --width: 338px;
+    --margin: 0;
+  }
+
+  .feed .joke {
+    --width: 352px;
+    --margin: 0;
+  }
+
+  .feed :is(.movieScript, .bookPlot, .artwork, .joke) {
+    display: grid;
+    height: 480px;
+    align-content: center;
+  }
+
+  .feed .quote {
+    --width: 86%;
+    --margin: 7% 0;
+    border-radius: var(--radius-ground);
+    box-shadow: var(--shadow-thing);
+  }
+
+  .feed .haiku > * {
+    padding-top: 36cqw;
+  }
+
+  .feed .aphorism > *,
+  .open .aphorism > * {
+    --measure: 87.2cqw;
+    padding: 6cqw 6.4cqw calc(4.5cqw + 18px);
+  }
+
+  .feed .quote > * {
+    padding: 12cqw 11cqw;
+    font-size: min(var(--size), 7.6cqw);
+  }
+}
+
+@container ground (30rem <= width < 35rem) {
+  .draft .movieScript {
+    --width: 231px;
+    --margin: 0;
+  }
+
+  .draft .bookPlot {
+    --width: 254px;
+    --margin: 0;
+  }
+
+  .draft .artwork {
+    --width: 280px;
+    --margin: 0;
+  }
+
+  .draft .joke {
+    --width: 292px;
+    --margin: 0;
+  }
+
+  .draft :is(.movieScript, .bookPlot, .artwork, .joke) {
+    display: grid;
+    height: 400px;
+    align-content: center;
+  }
+}
+
+.waiting {
+  width: 100%;
+  border-radius: 3px;
+  background: light-dark(
+    color-mix(in oklab, var(--ground) 55%, var(--wall)),
+    color-mix(in oklab, var(--ground) 84%, #fff)
+  );
+}
+
+.open .movieScript {
+  --width: 66%;
+  --margin: 7% 0;
+}
+
+.open .bookPlot {
+  --width: 72%;
+  --margin: 5% 0;
+}
+
+.open .artwork {
+  --width: 78%;
+  --margin: 8% 0 9%;
+}
+
+.open .joke {
+  --width: 78%;
+  --margin: 8% 0;
+}
+
+.open .quote {
+  --width: calc(100% - 2 * var(--spacing-gutter));
+  /* Room for the faces on the lower edge. */
+  --margin: var(--spacing-gutter) 0 1.875rem;
+}
+
+/* As tall as the words beside it (OpenSpark says how tall that is). */
+@container spark (width >= 50rem) {
+  .open {
+    height: 100%;
+  }
+
+  .open :is(.movieScript, .bookPlot, .artwork, .joke) {
+    --margin: 0;
+  }
+
+  .open .movieScript {
+    --width: min(var(--tall) * 0.54, 84%);
+  }
+
+  .open .bookPlot {
+    --width: min(var(--tall) * 0.61, 90%);
+  }
+
+  .open .artwork {
+    --width: min(var(--tall) * 0.65, 88%);
+  }
+
+  .open .joke {
+    --width: min(var(--tall) * 0.64, 88%);
+  }
+
+  .open .quote {
+    --width: 86%;
+  }
+
+  .open:has(.photography, .regular) {
+    background: light-dark(var(--surround), var(--ground));
+  }
+
+  .open:has(.aphorism) {
+    background: var(--block);
+  }
+
+  /* The whole photo, uncropped, on the dark. */
+  .open :is(.photography, .regular),
+  .open :is(.photography, .regular) > * {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .open :is(.photography, .regular) img {
+    object-fit: contain;
+  }
+
+  /* Narrow enough to leave its four lines room. */
+  .open .haiku {
+    --width: min(100% - 96px, (var(--tall) - 96px) * 0.95);
+    height: calc(100% - 96px);
+  }
+
+  .open .haiku > * {
+    height: 100%;
+    box-shadow: var(--shadow-thing);
+  }
+
+  .open .fashion > :has(img) {
+    padding-left: 3.5cqw;
+  }
+}
+
+.small {
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: calc(10% + 6px);
+  --shadow-thing: 0 1px 1px rgb(20 24 34 / 0.2), 0 3px 5px -1px rgb(20 24 34 / 0.35);
+}
+
+.small .movieScript {
+  --width: 52%;
+}
+
+.small .bookPlot {
+  --width: 64%;
+}
+
+.small .artwork {
+  --width: 63%;
+}
+
+.small .joke {
+  --width: 66%;
+}
+
+.small .regular {
+  --width: 76%;
+}
+
+.small :is(.photography, .fashion, .haiku, .quote, .aphorism),
+.small :is(.photography, .fashion, .haiku, .quote, .aphorism) > * {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* Too small for both the words and the picture. */
+.small :is(.quote, .aphorism) :has(> img) {
+  display: none;
+}
+
+.small .haiku > * {
+  justify-content: flex-start;
+  padding: 44cqw 5cqw 0 6.6cqw;
+  border-radius: inherit;
+  /* Its paper is as white as the page. */
+  box-shadow: inset 0 0 0 1px var(--line);
+  line-height: 1.75;
+}
+
+.small .haiku p {
+  max-height: none;
+  /* The font widens its smallest sizes, and a line would run off the paper. */
+  font-optical-sizing: none;
+}
+
+/* Too small for its lines. Only the sky is left. */
+@container (width < 6rem) {
+  .small .haiku > * {
+    --horizon: 100cqw;
+  }
+
+  .small .haiku p {
+    display: none;
+  }
+}
+
+.small .quote > * {
+  display: grid;
+  align-content: center;
+  padding: 0 13cqw;
+  font-size: min(var(--size), 9cqw);
+  line-height: 1.2;
+}
+
+.small .aphorism > * {
+  display: grid;
+  align-content: center;
+  padding: 0 7.4cqw;
+}
+
+/* Small on a phone, a card on a computer. */
+@media (width >= 73.75rem) {
+  .found {
+    aspect-ratio: 4 / 3.2;
+    border-radius: var(--radius-ground);
+    --shadow-thing:
+      0 1px 1px rgb(20 24 34 / 0.12), 0 3px 6px rgb(20 24 34 / 0.12), 0 14px 20px -10px rgb(20 24 34 / 0.45);
+  }
+
+  .found .movieScript {
+    --width: 45%;
+  }
+
+  .found .bookPlot {
+    --width: 52%;
+  }
+
+  .found .artwork {
+    --width: 53%;
+  }
+
+  .found .joke {
+    --width: 55%;
+  }
+
+  .found .regular {
+    --width: 64%;
+  }
+
+  .found .aphorism > * {
+    --measure: 70cqw;
+    padding: 0 15cqw;
+  }
+}
+
+/* On a wall, with no background of its own. */
+.hangs {
+  width: var(--phone);
+  max-width: 100%;
+}
+
+@media (width >= 47.5rem) {
+  .hangs {
+    /* Two fit side by side however wide they are, with a gap of 48px at most (hungStyle). */
+    width: min(var(--computer), 50% - 24px);
+  }
+}

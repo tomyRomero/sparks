@@ -1,43 +1,104 @@
 @import "tailwindcss";
 
-/*
- * Sparks' electric look: cool blue-tinted neutrals, a brand blue, and a
- * cyan "charge" reserved for anything AI. Each colour is a light-dark() pair;
- * the page follows the system unless data-theme on <html> picks one.
- */
+/* Every colour is a light-dark() pair. The page follows the system unless data-theme on <html> picks one. */
 :root {
   color-scheme: light dark;
-  --canvas: light-dark(#f2f5fb, #070c16);
-  --surface: light-dark(#ffffff, #0e1523);
-  --raised: light-dark(#eaf0f9, #141d2f);
-  --line: light-dark(#d9e2ef, #1e2a3f);
-  --line-strong: light-dark(#bccadf, #2b3a54);
-  --ink: light-dark(#0a1424, #e8eef8);
-  --ink-soft: light-dark(#2f3e57, #c2cde0);
-  --muted: light-dark(#56667f, #8a9ab2);
-  --brand: light-dark(#0060d4, #4a92ff);
-  --brand-hover: light-dark(#004fb0, #6ea8ff);
-  --brand-ink: light-dark(#ffffff, #04101f);
-  --brand-soft: light-dark(#e2edff, #10264a);
-  --charge: light-dark(#0a7894, #22d3ee);
-  --charge-bright: light-dark(#22d3ee, #67e8f9);
-  --charge-soft: light-dark(#dcf6fb, #0b2a33);
-  --like: light-dark(#d61a6c, #ff4d94);
-  --danger: light-dark(#c62b3b, #ff6b78);
-  --danger-soft: light-dark(#fdecee, #2d1116);
-  --success: light-dark(#0b7a53, #34d399);
-  --warn: light-dark(#8a5a00, #f5c451);
-  --online: light-dark(#12b76a, #34d399);
-  /* Search matches, like a highlighter pen. */
-  --mark: light-dark(#fde68a, #5a4611);
-  --focus: light-dark(#0060d4, #6ea8ff);
-  /* The dark panel a movie script plays on, in either mode. */
-  --screen: light-dark(#0b1224, #04070e);
-  --screen-ink: #e8eef8;
-  --screen-muted: #8fa3c2;
-  --shadow-near: light-dark(rgb(10 20 36 / 0.05), rgb(0 0 0 / 0.4));
-  --shadow-far: light-dark(rgb(10 20 36 / 0.18), rgb(0 0 0 / 0.7));
-  --card-shadow: 0 1px 2px var(--shadow-near), 0 10px 28px -16px var(--shadow-far);
+
+  --wall: light-dark(#ffffff, #0f1115);
+  --ink: light-dark(#14161b, #f1f2f5);
+  --soft: light-dark(#5a606c, #a5abb7);
+  --line: light-dark(rgb(20 22 27 / 0.15), rgb(255 255 255 / 0.18));
+  /* A field's outline: 3 to 1 on every background it stands on. */
+  --edge: light-dark(rgb(20 22 27 / 0.48), rgb(255 255 255 / 0.36));
+  --blue: light-dark(#0060d4, #4a92ff);
+  --on-blue: light-dark(#ffffff, #07101f);
+  /* The only red: likes, errors and deleting. */
+  --like: light-dark(#d0125c, #ff5c9a);
+  /* Other people's messages, secondary buttons and loading shapes. */
+  --say: light-dark(#eef0f4, #23272f);
+  /* A panel beside the page. */
+  --room: light-dark(#f1f3f6, #181b21);
+  --say-on-room: light-dark(#ffffff, #2b303a);
+  /* The online dot. Never text: it's only 4 to 1 on white. */
+  --here: light-dark(#12934a, #3ecf7a);
+  --veil: rgb(9 11 15 / 0.62);
+  /* Ink on colours that stay light in both themes. */
+  --print: #14161b;
+  --mark: #fbe8b1;
+  /* Shared by the object and what's around it when it's open: an aphorism, a haiku and a photo. */
+  --block: #0060d4;
+  --strip: light-dark(#fbfbf8, #e9e4da);
+  --surround: #0b0d10;
+
+  --shadow-thing:
+    0 1px 1px light-dark(rgb(20 24 34 / 0.12), rgb(0 0 0 / 0.5)),
+    0 3px 6px light-dark(rgb(20 24 34 / 0.12), rgb(0 0 0 / 0.35)),
+    0 18px 28px -12px light-dark(rgb(20 24 34 / 0.45), rgb(0 0 0 / 0.75));
+
+  /* Light enough for dark ink in either theme. */
+  --pale-film: #ccd8dd;
+  --pale-book: #f5cbbb;
+  --pale-artwork: #bdd4cf;
+  --pale-fashion: #e5dac3;
+  --pale-photo: #bfe0e0;
+  --pale-dawn: #f9d8bd;
+  --pale-quote: #d3dff3;
+  --pale-joke: #fbe8b1;
+  --pale-night: #dad7f0;
+
+  /* The background each kind of spark stands on. */
+  --ground-film: light-dark(var(--pale-film), #1b2d37);
+  --ground-book: light-dark(var(--pale-book), #54210f);
+  --ground-book-sea: light-dark(#c6dde4, #12313c);
+  --ground-artwork: light-dark(var(--pale-artwork), #234541);
+  --ground-fashion: light-dark(var(--pale-fashion), #39352a);
+  --ground-photo: light-dark(var(--pale-photo), #15363a);
+  --ground-dawn: light-dark(var(--pale-dawn), #4a2a1c);
+  --ground-day: light-dark(#cfdff0, #1c3049);
+  --ground-night: light-dark(var(--pale-night), #2b2950);
+  --ground-quote: light-dark(var(--pale-quote), #1a2b4d);
+  --ground-joke: light-dark(var(--pale-joke), #3d2f08);
+  --ground-aphorism: light-dark(#c9dcfb, #0b2c5e);
+  --ground-note: light-dark(#e6eaf0, #23272f);
+
+  /* Sizes that grow on a computer; the rest of the scale is in the theme below. */
+  --type-small: 0.875rem;
+  --type-link: 0.90625rem;
+  --type-bubble: 0.96875rem;
+  --type-name: 1.03125rem;
+  --type-body: 1rem;
+  --type-intro: 1.125rem;
+  --type-idea: 1.1875rem;
+  --type-section: 1.1875rem;
+  --type-note: 1.4375rem;
+  --type-note-leading: 1.27;
+  --type-note-tracking: -0.016em;
+  --type-title: 1.5rem;
+  --type-title-tracking: -0.02em;
+  --type-display: min(2.6875rem, 11.15vw);
+  --type-display-leading: 1;
+
+  --talk-face: 2.125rem;
+}
+
+@media (width >= 73.75rem) {
+  :root {
+    --type-small: 0.9375rem;
+    --type-link: 0.9375rem;
+    --type-bubble: 1rem;
+    --type-name: 1.09375rem;
+    --type-body: 1.0625rem;
+    --type-intro: 1.25rem;
+    --type-idea: 1.375rem;
+    --type-section: 1.375rem;
+    --type-note: 1.9375rem;
+    --type-note-leading: 1.2;
+    --type-note-tracking: -0.022em;
+    --type-title: 2.25rem;
+    --type-title-tracking: -0.032em;
+    --type-display: min(4.625rem, 6vw);
+    --type-display-leading: 0.97;
+  }
 }
 
 :root[data-theme="light"] {
@@ -49,67 +110,158 @@
 }
 
 @theme inline {
-  --color-canvas: var(--canvas);
-  --color-surface: var(--surface);
-  --color-raised: var(--raised);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-muted: var(--muted);
-  --color-brand: var(--brand);
-  --color-brand-hover: var(--brand-hover);
-  --color-brand-ink: var(--brand-ink);
-  --color-brand-soft: var(--brand-soft);
-  --color-charge: var(--charge);
-  --color-charge-bright: var(--charge-bright);
-  --color-charge-soft: var(--charge-soft);
-  --color-like: var(--like);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-success: var(--success);
-  --color-warn: var(--warn);
-  --color-online: var(--online);
-  --color-mark: var(--mark);
-  --color-screen: var(--screen);
-  --color-screen-ink: var(--screen-ink);
-  --color-screen-muted: var(--screen-muted);
+  /* One column up to md, centred up to wide, then the side menu joins it. */
+  --breakpoint-md: 47.5rem;
+  --breakpoint-wide: 73.75rem;
+  /* Room for a spark with its comments beside it. */
+  --container-feed: 50rem;
 
-  --shadow-card: var(--card-shadow);
+  --color-wall: var(--wall);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-blue: var(--blue);
+  --color-on-blue: var(--on-blue);
+  --color-like: var(--like);
+  --color-say: var(--say);
+  --color-room: var(--room);
+  --color-say-on-room: var(--say-on-room);
+  --color-here: var(--here);
+  --color-veil: var(--veil);
+  --color-print: var(--print);
+  --color-mark: var(--mark);
 
   --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-instrument-sans), ui-sans-serif, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-  --font-wordmark: var(--font-agbalumo), var(--font-bricolage), sans-serif;
-  /* A typewriter face for movie scripts. */
+  --font-block: var(--font-bricolage), var(--font-instrument-sans), ui-sans-serif, sans-serif;
+  --font-page: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-script: var(--font-courier-prime), "Courier New", ui-monospace, monospace;
+  --font-wordmark: var(--font-agbalumo), var(--font-bricolage), sans-serif;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --font-weight-medium: 550;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 650;
+  --font-weight-heavy: 680;
 
-  --animate-shimmer: shimmer 1.4s linear infinite;
-  --animate-progress: progress 1.2s ease-in-out infinite;
-  --animate-pop: pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  --animate-typing: typing 1.2s ease-in-out infinite;
-  --animate-menu-in: menu-in 0.14s ease-out;
-  --animate-heart-pop: heart-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3);
-  --animate-like-ring: like-ring 0.45s ease-out forwards;
+  /* Each size carries its leading, tracking and weight. */
+  --text-badge: 0.75rem;
+  --text-badge--line-height: 1.1875rem;
+  --text-badge--font-weight: 650;
+  --text-tiny: 0.8125rem;
+  --text-tiny--line-height: 1.4;
+  --text-by: 0.84375rem;
+  --text-by--line-height: 1.4;
+  --text-by--font-weight: 650;
+  --text-fine: 0.875rem;
+  --text-fine--line-height: 1.4;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.4;
+  --text-small: var(--type-small);
+  --text-small--line-height: 1.4;
+  --text-link: var(--type-link);
+  --text-link--line-height: 1.42;
+  --text-link--font-weight: 600;
+  --text-bubble: var(--type-bubble);
+  --text-bubble--line-height: 1.36;
+  --text-base: 1rem;
+  --text-base--line-height: 1.46;
+  --text-script: 1.03125rem;
+  --text-script--line-height: 1.6;
+  --text-control: 1rem;
+  --text-control--line-height: 1.25;
+  --text-control--font-weight: 650;
+  --text-name: var(--type-name);
+  --text-name--line-height: 1.25;
+  --text-name--font-weight: 650;
+  --text-body: var(--type-body);
+  --text-body--line-height: 1.46;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.5;
+  --text-nav: 1.125rem;
+  --text-nav--line-height: 1.25;
+  --text-nav--font-weight: 550;
+  --text-intro: var(--type-intro);
+  --text-intro--line-height: 1.42;
+  --text-idea: var(--type-idea);
+  --text-idea--line-height: 1.32;
+  --text-idea--letter-spacing: -0.012em;
+  --text-idea--font-weight: 530;
+  --text-section: var(--type-section);
+  --text-section--line-height: 1.3;
+  --text-section--letter-spacing: -0.012em;
+  --text-section--font-weight: 680;
+  --text-note: var(--type-note);
+  --text-note--line-height: var(--type-note-leading);
+  --text-note--letter-spacing: var(--type-note-tracking);
+  --text-note--font-weight: 520;
+  --text-statement: 1.8125rem;
+  --text-statement--line-height: 1.2;
+  --text-statement--letter-spacing: -0.022em;
+  --text-statement--font-weight: 520;
+  --text-headline: 1.75rem;
+  --text-headline--line-height: 1.12;
+  --text-headline--letter-spacing: -0.024em;
+  --text-headline--font-weight: 680;
+  --text-title: var(--type-title);
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: var(--type-title-tracking);
+  --text-title--font-weight: 680;
+  --text-display: var(--type-display);
+  --text-display--line-height: var(--type-display-leading);
+  --text-display--letter-spacing: -0.04em;
+  --text-display--font-weight: 680;
+
+  /* Controls are fully round; these are for everything else. */
+  --radius-mark: 28%;
+  --radius-word: 9px;
+  --radius-bubble: 21px;
+  --radius-tail: 6px;
+  --radius-ground: 24px;
+  --radius-field: 26px;
+  --radius-window: 28px;
+
+  /* A touch target, a button in a row, and a button or field in a form. */
+  --spacing-touch: 2.75rem;
+  --spacing-control: 2.875rem;
+  --spacing-form: 3.25rem;
+  --spacing-gutter: 1rem;
+  --spacing-head: 3.625rem;
+  --spacing-bar: 4.625rem;
+  --spacing-menu: 14.125rem;
+  --spacing-side: 22.5rem;
+  --spacing-column: 37.5rem;
+  --spacing-page: 63rem;
+
+  --shadow-thing: var(--shadow-thing);
+  --shadow-window: 0 40px 90px -20px rgb(0 0 0 / 0.5);
+  --shadow-menu: 0 0 0 1px var(--line), 0 24px 60px -16px rgb(0 0 0 / 0.4);
+
+  --animate-wait: wait 1.1s ease-in-out infinite alternate;
+  --animate-appear: appear 0.01s 0.33s both;
+  --animate-dot: dot 1.2s infinite;
+  --animate-pop: pop 0.34s cubic-bezier(0.2, 1.45, 0.4, 1);
+  --animate-beat: beat 0.34s cubic-bezier(0.3, 1.6, 0.5, 1);
+  --animate-land: land 0.52s cubic-bezier(0.25, 1.2, 0.4, 1);
+  --animate-rise: rise 0.26s cubic-bezier(0.2, 0.85, 0.2, 1);
+  --animate-fade: fade 0.2s ease-out;
   --animate-big-heart: big-heart 0.9s ease-out forwards;
   --animate-fade-flash: fade-flash 0.9s ease-out forwards;
-  --animate-like-spark: like-spark 0.6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
-  --animate-roll-up: roll-up 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
-  --animate-roll-down: roll-down 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 @layer base {
   body {
-    @apply bg-canvas font-sans text-ink antialiased;
+    @apply bg-wall font-sans text-ink antialiased;
+    /* Long links wrap. In a flex row they need wrap-anywhere too. */
+    overflow-wrap: break-word;
   }
 
   :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+
+  /* Focused by a script to say where the reader is, not to be used. */
+  [tabindex="-1"]:focus-visible {
+    outline: none;
   }
 
   /* Tailwind 4 leaves buttons with the default arrow. */
@@ -122,89 +274,200 @@
   }
 
   ::selection {
-    background: var(--brand-soft);
+    background: color-mix(in oklab, var(--blue) 25%, transparent);
   }
 }
 
-/* Mono sentence-case labels: kinds, counts, timestamps. */
-@utility label-mono {
-  @apply font-mono text-[11px] tracking-wide text-muted;
+/* Lighter than the page behind it in the dark. */
+@utility window {
+  --wall: light-dark(#ffffff, #1d2128);
+  --say: light-dark(#eef0f4, #2e333d);
+  --line: light-dark(rgb(20 22 27 / 0.15), rgb(255 255 255 / 0.2));
+  background: var(--wall);
+  color: var(--ink);
 }
 
-/* The shimmer on AI actions while they work. */
-@utility charge-shimmer {
-  background: linear-gradient(110deg, var(--charge-soft) 30%, var(--charge-bright) 50%, var(--charge-soft) 70%);
-  background-size: 250% 100%;
-  animation: charge 1.6s linear infinite;
+/* In the dark it's lighter than a window, because a menu can open over one. */
+@utility menu {
+  --wall: light-dark(#ffffff, #2b303a);
+  --say: light-dark(#eef0f4, #363c48);
+  --line: light-dark(rgb(20 22 27 / 0.15), rgb(255 255 255 / 0.2));
+  --blue: light-dark(#0060d4, #6aa6ff);
+  --like: light-dark(#d0125c, #ff7aae);
+  background: var(--wall);
+  color: var(--ink);
 }
 
-@keyframes charge {
-  from {
-    background-position: 100% 0;
+@utility wall-lit {
+  --wall: light-dark(#e8eaee, #1a1d24);
+  --say: light-dark(#ffffff, #323843);
+  --frame: light-dark(#ffffff, #f1f2f5);
+  background:
+    radial-gradient(120% 760px at 50% -80px, light-dark(#f4f5f7, #282c35), transparent 70%) no-repeat,
+    var(--wall);
+}
+
+@utility beside {
+  --say: light-dark(#ffffff, rgb(255 255 255 / 0.13));
+  background: color-mix(in oklab, var(--ground) 42%, var(--wall));
+}
+
+@utility field-line {
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  &:focus-within {
+    box-shadow: inset 0 0 0 2.5px var(--blue);
   }
+  &:is([aria-invalid="true"], :has([aria-invalid="true"])) {
+    box-shadow: inset 0 0 0 2px var(--like);
+  }
+}
+
+/* Fades out what scrolls under a sticky field. */
+@utility fade-above {
+  &::before {
+    position: absolute;
+    inset: auto 0 100%;
+    height: 1.5rem;
+    background: linear-gradient(to top, var(--wall), transparent);
+    pointer-events: none;
+    content: "";
+  }
+}
+
+/* A caret after the words so far: a paragraph's own, or the last ones printed on an object. */
+@utility being-written {
+  &:is(p)::after,
+  p:last-of-type:not(:has(> span))::after,
+  p > span:last-child::after {
+    display: inline-block;
+    width: 2.5px;
+    height: 1.05em;
+    margin-left: 2px;
+    border-radius: 2px;
+    background: var(--blue);
+    vertical-align: -0.16em;
+    content: "";
+  }
+  /* An aphorism's block is that blue itself. */
+  p > span:last-child::after {
+    background: currentColor;
+  }
+}
+
+/* Scrolls sideways without a scrollbar. */
+@utility slide {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* On a phone a dropdown rises from the foot; Radix would hang it from its button. */
+@media (width < 47.5rem) {
+  [data-radix-popper-content-wrapper]:has([data-menu]) {
+    inset: auto 0 0 !important;
+    min-width: 100% !important;
+    transform: none !important;
+  }
+}
+
+::view-transition-group(spark) {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.2, 0.85, 0.2, 1);
+}
+
+::view-transition-old(spark),
+::view-transition-new(spark) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  animation-duration: 0.08s;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+
+/* Presses reach the page while the transition plays. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Toasts stay usable over a modal window. */
+[data-sonner-toaster] {
+  pointer-events: auto;
+}
+
+/* On a comment's page the reply field sits above the bottom bar. Toasts and scroll targets have to clear both. */
+@media (width < 73.75rem) {
+  html:has([data-foot-line]) {
+    scroll-padding-bottom: 2.5rem;
+
+    [data-sonner-toaster] {
+      --mobile-offset-bottom: 10.375rem !important;
+    }
+  }
+}
+
+@keyframes wait {
   to {
-    background-position: -150% 0;
+    opacity: 0.5;
   }
 }
 
-/* The sweep across a skeleton block while its content loads. */
-@utility skeleton-fill {
-  background: linear-gradient(90deg, var(--line) 20%, var(--raised) 50%, var(--line) 80%);
-  background-size: 250% 100%;
-}
-
-@keyframes shimmer {
+@keyframes appear {
   from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -150% 0;
+    visibility: hidden;
   }
 }
 
-/* The bar that runs along the top of the window while a page loads. */
-@keyframes progress {
-  from {
-    transform: translateX(-100%);
+/* The three dots while someone types. */
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
   }
-  to {
-    transform: translateX(300%);
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
   }
 }
 
-/* A joke's punchline arriving. */
 @keyframes pop {
   from {
-    transform: scale(0.6);
     opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
+    transform: scale(0.55);
   }
 }
 
-/* Menus and popovers opening from their trigger. */
-@keyframes menu-in {
+@keyframes beat {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+/* A new liker's face flies from the heart to the edge of the spark. */
+@keyframes land {
+  from {
+    transform: translate(var(--from-x), var(--from-y)) scale(0.35);
+  }
+  55% {
+    transform: translate(calc(var(--from-x) * 0.3), -26px) scale(1.08);
+  }
+}
+
+@keyframes rise {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(24px);
   }
 }
 
-/* Liking: the heart pops, a ring spreads and sparks fly off it. */
-@keyframes heart-pop {
-  0% {
-    transform: scale(1);
-  }
-  25% {
-    transform: scale(0.78);
-  }
-  60% {
-    transform: scale(1.28);
-  }
-  100% {
-    transform: scale(1);
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }
 
@@ -234,7 +497,7 @@
   }
 }
 
-/* The same moment for reduced motion: it appears and fades, nothing moves. */
+/* For reduced motion: fades without moving. Use it with !important, or the rule below undoes it. */
 @keyframes fade-flash {
   0%,
   100% {
@@ -246,62 +509,13 @@
   }
 }
 
-@keyframes like-ring {
-  from {
-    transform: scale(0.3);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1.35);
-    opacity: 0;
-    border-width: 0;
-  }
-}
-
-@keyframes like-spark {
-  from {
-    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(-5px) scale(1);
-    opacity: 1;
-  }
-  to {
-    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(-16px) scale(0.2);
-    opacity: 0;
-  }
-}
-
-/* A count changing: the new number rolls in. */
-@keyframes roll-up {
-  from {
-    transform: translateY(70%);
-    opacity: 0;
-  }
-}
-
-@keyframes roll-down {
-  from {
-    transform: translateY(-70%);
-    opacity: 0;
-  }
-}
-
-/* The three dots while someone types. */
-@keyframes typing {
-  0%,
-  80%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  40% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

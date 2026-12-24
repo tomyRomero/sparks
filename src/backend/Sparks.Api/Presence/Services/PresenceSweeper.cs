@@ -2,7 +2,6 @@ using Microsoft.Extensions.Options;
 
 namespace Sparks.Api.Presence.Services;
 
-/// <summary>Every few seconds, marks offline the members whose grace period is over.</summary>
 internal sealed class PresenceSweeper(
     IServiceScopeFactory scopes,
     IOptions<PresenceOptions> options,

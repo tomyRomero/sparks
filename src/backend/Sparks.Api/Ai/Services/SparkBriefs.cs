@@ -2,9 +2,7 @@ using Sparks.Api.Posts.Data;
 
 namespace Sparks.Api.Ai.Services;
 
-/// <summary>What the writer is asked for each kind of spark, whichever provider writes it.</summary>
-/// <param name="Instructions">What to write from the member's idea.</param>
-/// <param name="ImageStyle">For kinds that come with a picture, what kind of picture; null otherwise.</param>
+/// <param name="ImageStyle">Null for kinds without a picture.</param>
 public sealed record SparkBrief(string Instructions, string? ImageStyle)
 {
     public bool HasImage => ImageStyle is not null;
@@ -12,13 +10,11 @@ public sealed record SparkBrief(string Instructions, string? ImageStyle)
 
 public static class SparkBriefs
 {
-    /// <summary>The ground rules every brief shares.</summary>
     public const string Rules =
         "You write short creative pieces called sparks for a social app. The member gives you an idea; " +
-        "turn it into one original piece. Keep it suitable for everyone, never copy existing text, and " +
-        "write only the piece itself, with no preamble or commentary.";
+        "turn it into one original piece. Keep it suitable for everyone, name no real people, never copy " +
+        "existing text, and write only the piece itself, with no preamble or commentary.";
 
-    /// <summary>How the visual description for a picture should read.</summary>
     public const string ImagePromptRules =
         "Also write imagePrompt: a description of a single image for an image generator, under 60 words, " +
         "rich in visual detail (subject, setting, light, colour, composition). No names of real people, " +
@@ -28,8 +24,8 @@ public static class SparkBriefs
     {
         SparkKind.MovieScript => new(
             "Write a marketable movie synopsis from the member's outline, under 180 words. Start with " +
-            "\"Title: \" and the title on its own line. After each main character's name, put in " +
-            "brackets an actor who would suit the role.",
+            "\"Title: \" and the title on its own line. After each main character's name, describe " +
+            "in brackets the kind of actor who would suit the role.",
             "a cinematic movie poster"),
         SparkKind.BookPlot => new(
             "Write the back-cover blurb of a novel from the member's outline, under 160 words. Start " +

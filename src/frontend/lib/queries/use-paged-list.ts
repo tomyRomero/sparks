@@ -1,38 +1,51 @@
 "use client";
 
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
+import type { CursorPage } from "@/lib/api/types";
 
-/** A page of any list: by id (most lists) or with an opaque cursor (activity, the inbox, top sparks). */
-type Page<T, Cursor> = { items: T[]; nextCursor: Cursor | null };
+const nextOf = (last: CursorPage<unknown>) => last.nextCursor;
+
+type PagedListOptions = {
+  /** For a page the router restores on Back. `initial` may be old by then, and shows while it's asked for again. */
+  keptByRouter?: boolean;
+};
 
 /**
  * A paged list in the browser, continuing a server-rendered first page when
  * there is one. When the key changes (a new filter or search), the old list
  * stays on screen, marked as placeholder data, until the new one arrives.
  */
-export function usePagedList<T, Cursor extends number | string = number>(
+export function usePagedList<T>(
   path: string,
   queryKey: readonly unknown[],
-  initial: Page<T, Cursor> | undefined,
+  initial: CursorPage<T> | undefined,
+  { keptByRouter = false }: PagedListOptions = {},
 ) {
-  // Server data is as old as the page; once it's stale, a revisit refetches it.
-  const [renderedAt] = useState(() => Date.now());
+  const [openedAt] = useState(() => Date.now());
   const query = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => {
-      if (pageParam === null) return api<Page<T, Cursor>>(path);
-      const cursor = encodeURIComponent(String(pageParam));
-      return api<Page<T, Cursor>>(`${path}${path.includes("?") ? "&" : "?"}cursor=${cursor}`);
+      if (pageParam === null) return api<CursorPage<T>>(path);
+      return api<CursorPage<T>>(`${path}${path.includes("?") ? "&" : "?"}cursor=${encodeURIComponent(pageParam)}`);
     },
-    initialPageParam: null as Cursor | null,
-    getNextPageParam: (last) => last.nextCursor,
+    initialPageParam: null as string | null,
+    getNextPageParam: nextOf,
     initialData: initial && { pages: [initial], pageParams: [null] },
-    initialDataUpdatedAt: renderedAt,
+    initialDataUpdatedAt: keptByRouter ? 0 : openedAt,
     placeholderData: keepPreviousData,
   });
   return { query, items: query.data?.pages.flatMap((page) => page.items) ?? [] };
+}
+
+export function prefetchPagedList(queryClient: QueryClient, path: string, queryKey: readonly unknown[]) {
+  return queryClient.prefetchInfiniteQuery({
+    queryKey,
+    queryFn: () => api<CursorPage<unknown>>(path),
+    initialPageParam: null as string | null,
+    getNextPageParam: nextOf,
+  });
 }
 
 /**
@@ -52,6 +65,5 @@ export type ListPaging = {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   isFetchNextPageError: boolean;
-  error: unknown;
   fetchNextPage: () => unknown;
 };

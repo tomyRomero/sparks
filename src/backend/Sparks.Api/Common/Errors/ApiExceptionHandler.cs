@@ -1,12 +1,9 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Sparks.Api.Common.Errors;
 
-/// <summary>
-/// Writes an <see cref="ApiException"/> as problem details. Any other exception
-/// falls through to the default handler, which answers a generic 500.
-/// </summary>
 public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
@@ -17,6 +14,12 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
         }
 
         context.Response.StatusCode = apiException.StatusCode;
+        if (apiException.RetryAfter is { } wait)
+        {
+            context.Response.Headers.RetryAfter =
+                Math.Max(1, Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        }
+
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,

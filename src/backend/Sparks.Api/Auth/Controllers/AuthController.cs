@@ -1,28 +1,21 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Sparks.Api.Auth.Models;
 using Sparks.Api.Auth.Services;
 using Sparks.Api.Common.Constants;
-using Sparks.Api.Common.Http;
+using Sparks.Api.Common.Errors;
 using Sparks.Api.Common.Security;
+using Sparks.Api.Users.Data;
 
 namespace Sparks.Api.Auth.Controllers;
 
-/// <summary>
-/// Sign-up, sign-in, token refresh and sign-out. Tokens travel only in
-/// HttpOnly cookies; response bodies carry the user, never a token.
-/// </summary>
+/// <summary>Tokens travel only in HttpOnly cookies, never in a response body.</summary>
 [ApiController]
 [Route("api/v1/auth")]
-[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AuthController(
-    AuthService auth,
-    PasswordResetService passwordResets,
-    AuthCookies cookies,
-    TimeProvider time) : ControllerBase
+    AuthService auth, PasswordResetService passwordResets, AuthCookies cookies, DemoAccount demo) : ControllerBase
 {
     [HttpPost("signup")]
     [AllowAnonymous]
@@ -30,34 +23,17 @@ public sealed class AuthController(
     [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status201Created)]
     public async Task<IActionResult> SignUp(SignupRequest request, CancellationToken ct)
     {
-        try
-        {
-            var signedIn = await auth.SignUpAsync(request, ClientInfo.From(HttpContext), ct);
-            cookies.Write(Response, signedIn);
-            return StatusCode(StatusCodes.Status201Created, CurrentUserResponse.From(signedIn.User));
-        }
-        catch (AccountConflictException ex) when (ex.Field == AccountConflictException.UsernameField)
-        {
-            return this.CodedProblem(StatusCodes.Status409Conflict, "USERNAME_TAKEN", "That username is taken.");
-        }
-        catch (AccountConflictException)
-        {
-            return this.CodedProblem(
-                StatusCodes.Status409Conflict, "EMAIL_TAKEN", "An account with that email already exists.");
-        }
+        var user = SignIn(await auth.SignUpAsync(request, ClientInfo.From(HttpContext), ct));
+        return StatusCode(StatusCodes.Status201Created, user);
     }
 
-    /// <summary>
-    /// Whether a username is free, for a sign-up form checking as someone
-    /// types. Profiles are public, so this reveals nothing a profile link
-    /// wouldn't; sign-up still has the last word if two people race.
-    /// </summary>
+    /// <summary>Reveals nothing new, as profiles are public.</summary>
     [HttpGet("username-available")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Passive)]
     [ProducesResponseType<UsernameAvailabilityResponse>(StatusCodes.Status200OK)]
     public async Task<UsernameAvailabilityResponse> UsernameAvailable(
-        // Named, so a problem is reported under "username" like every other field.
+        // The name is for errors, which are reported under "username" like every other field.
         [FromQuery(Name = "username"), Required]
         [RegularExpression(InputLimits.UsernamePattern, ErrorMessage = InputLimits.UsernamePatternMessage)]
         string username,
@@ -67,53 +43,44 @@ public sealed class AuthController(
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Login)]
-    [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct)
-    {
-        try
-        {
-            var signedIn = await auth.SignInAsync(request, ClientInfo.From(HttpContext), ct);
-            cookies.Write(Response, signedIn);
-            return Ok(CurrentUserResponse.From(signedIn.User));
-        }
-        catch (AccountLockedException ex)
-        {
-            var retryAfter = Math.Max(1, (int)Math.Ceiling((ex.LockedUntil - time.GetUtcNow()).TotalSeconds));
-            Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
-            return this.CodedProblem(
-                StatusCodes.Status423Locked,
-                "ACCOUNT_LOCKED",
-                "Too many failed sign-in attempts. Try again later or reset your password.");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return this.CodedProblem(
-                StatusCodes.Status401Unauthorized, "INVALID_CREDENTIALS", "Email, username or password is incorrect.");
-        }
-    }
+    public async Task<CurrentUserResponse> Login(LoginRequest request, CancellationToken ct) =>
+        SignIn(await auth.SignInAsync(request, ClientInfo.From(HttpContext), ct));
+
+    [HttpGet("demo")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Passive)]
+    [ProducesResponseType<DemoResponse>(StatusCodes.Status200OK)]
+    public async Task<DemoResponse> Demo(CancellationToken ct) => new(await auth.HasDemoAsync(ct));
+
+    [HttpPost("demo")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
+    public async Task<CurrentUserResponse> TryDemo(CancellationToken ct) =>
+        SignIn(await auth.SignInToDemoAsync(ClientInfo.From(HttpContext), ct));
 
     [HttpPost("refresh")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Passive)]
-    [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Refresh(CancellationToken ct)
+    public async Task<CurrentUserResponse> Refresh(CancellationToken ct)
     {
         if (Request.Cookies[AuthCookies.RefreshToken] is not { Length: > 0 } refreshToken)
         {
-            return NotSignedIn();
+            throw AuthErrors.NotSignedIn();
         }
 
         try
         {
-            var signedIn = await auth.RefreshAsync(refreshToken, ct);
-            cookies.Write(Response, signedIn);
-            return Ok(CurrentUserResponse.From(signedIn.User));
+            return SignIn(await auth.RefreshAsync(refreshToken, ct));
         }
-        catch (UnauthorizedAccessException)
+        catch (ApiException)
         {
-            cookies.Delete(Response);
-            return this.CodedProblem(
-                StatusCodes.Status401Unauthorized, "SESSION_EXPIRED", "Your session has ended. Sign in again.");
+            // Deletes the cookies when the response starts. The exception handler clears any header set before that.
+            Response.OnStarting(() =>
+            {
+                cookies.Delete(Response);
+                return Task.CompletedTask;
+            });
+            throw;
         }
     }
 
@@ -132,10 +99,7 @@ public sealed class AuthController(
         return NoContent();
     }
 
-    /// <summary>
-    /// Emails a reset link when the address has an account. Always answers 202,
-    /// so the endpoint can't be used to find out who has an account.
-    /// </summary>
+    /// <summary>Always 202, whether or not the address has an account.</summary>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Login)]
@@ -146,36 +110,26 @@ public sealed class AuthController(
         return Accepted();
     }
 
-    /// <summary>Sets a new password from an emailed link and signs the account out everywhere.</summary>
     [HttpPost("reset-password")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Login)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct)
     {
-        try
-        {
-            await passwordResets.ResetPasswordAsync(request.Token, request.Password, ct);
-            cookies.Delete(Response);
-            return NoContent();
-        }
-        catch (InvalidResetTokenException)
-        {
-            return this.CodedProblem(
-                StatusCodes.Status400BadRequest,
-                "INVALID_RESET_LINK",
-                "This reset link is invalid or has expired. Request a new one.");
-        }
+        await passwordResets.ResetPasswordAsync(request.Token, request.Password, ct);
+        cookies.Delete(Response);
+        return NoContent();
     }
 
-    /// <summary>The signed-in user.</summary>
     [HttpGet("me")]
-    [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Me(CancellationToken ct) =>
-        await auth.FindAccountAsync(User.GetUserId(), ct) is { } user
-            ? Ok(CurrentUserResponse.From(user))
-            : NotSignedIn();
+    public async Task<CurrentUserResponse> Me(CancellationToken ct) =>
+        Describe(await auth.FindAccountAsync(User.GetUserId(), ct) ?? throw AuthErrors.NotSignedIn());
 
-    private IActionResult NotSignedIn() =>
-        this.CodedProblem(StatusCodes.Status401Unauthorized, "NOT_SIGNED_IN", "You are not signed in.");
+    private CurrentUserResponse SignIn(SignedIn signedIn)
+    {
+        cookies.Write(Response, signedIn);
+        return Describe(signedIn.User);
+    }
+
+    private CurrentUserResponse Describe(UserEntity user) => CurrentUserResponse.From(user, demo.Is(user));
 }

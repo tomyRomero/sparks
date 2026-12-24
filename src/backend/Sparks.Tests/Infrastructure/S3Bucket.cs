@@ -6,10 +6,7 @@ using Sparks.Api.Storage;
 
 namespace Sparks.Tests.Infrastructure;
 
-/// <summary>
-/// A throwaway S3 bucket (SeaweedFS) with a fresh key pair per run. It checks
-/// signatures like R2 and refuses anonymous requests.
-/// </summary>
+/// <summary>Checks signatures and refuses anonymous requests, as R2 does.</summary>
 public sealed class S3Bucket : IAsyncLifetime
 {
     public const string Name = "sparks-tests";
@@ -35,7 +32,7 @@ public sealed class S3Bucket : IAsyncLifetime
         });
 
         _container = new ContainerBuilder("chrislusf/seaweedfs:4.48")
-            .WithResourceMapping(identities, "/etc/seaweedfs/s3.json")
+            .WithResourceMapping(identities, FilePath.Of("/etc/seaweedfs/s3.json"))
             .WithCommand("mini", "-dir=/data", "-s3.config=/etc/seaweedfs/s3.json", $"-bucket={Name}", "-admin.ui=false")
             .WithPortBinding(S3Port, assignRandomHostPort: true)
             .WithWaitStrategy(Wait.ForUnixContainer()
@@ -43,7 +40,6 @@ public sealed class S3Bucket : IAsyncLifetime
             .Build();
     }
 
-    /// <summary>Settings for the bucket, as the API would read them; optionally with a wrong secret.</summary>
     public S3StorageOptions Settings(string? secretAccessKey = null) => new()
     {
         ServiceUrl = $"http://{_container.Hostname}:{_container.GetMappedPublicPort(S3Port)}",

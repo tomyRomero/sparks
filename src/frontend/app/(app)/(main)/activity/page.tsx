@@ -4,7 +4,7 @@ import { MarkAllRead } from "@/components/activity/mark-all-read";
 import { PageHeader } from "@/components/shell/page-header";
 import { activityPath, readActivityFilter } from "@/lib/activity";
 import { serverGet } from "@/lib/api/server";
-import type { ActivityItem, OpaquePage } from "@/lib/api/types";
+import type { ActivityItem, CursorPage } from "@/lib/api/types";
 import { requireViewer } from "@/lib/auth/viewer";
 
 export const metadata: Metadata = { title: "Activity" };
@@ -12,11 +12,11 @@ export const metadata: Metadata = { title: "Activity" };
 export default async function ActivityPage({ searchParams }: PageProps<"/activity">) {
   const viewer = await requireViewer("/activity");
   const filter = readActivityFilter(await searchParams);
-  const first = await serverGet<OpaquePage<ActivityItem>>(`/api/v1${activityPath(filter)}`);
+  const first = await serverGet<CursorPage<ActivityItem>>(`/api/v1${activityPath(filter)}`);
 
   return (
     <>
-      <PageHeader title="Activity">
+      <PageHeader title="Activity" phoneBack="/" className="wide:mb-2.5">
         <MarkAllRead />
       </PageHeader>
       <ActivityList

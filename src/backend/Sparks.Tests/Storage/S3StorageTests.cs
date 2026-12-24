@@ -8,7 +8,6 @@ using static Sparks.Tests.Infrastructure.ContentHelpers;
 
 namespace Sparks.Tests.Storage;
 
-/// <summary>Images in a bucket, against a real S3 API with signed requests.</summary>
 public sealed class S3StorageTests : IClassFixture<S3Bucket>, IDisposable
 {
     private readonly S3Bucket _bucket;
@@ -34,7 +33,6 @@ public sealed class S3StorageTests : IClassFixture<S3Bucket>, IDisposable
 
         await _storage.SaveAsync(key, new MemoryStream(Png), Ct);
 
-        (await _storage.ExistsAsync(key, Ct)).Should().BeTrue();
         await using (var content = await _storage.OpenReadAsync(key, Ct))
         {
             using var copy = new MemoryStream();
@@ -47,28 +45,9 @@ public sealed class S3StorageTests : IClassFixture<S3Bucket>, IDisposable
     }
 
     [Fact]
-    public async Task Listing_a_folder_finds_its_images_with_when_they_were_stored()
-    {
-        var key = NewKey();
-        await _storage.SaveAsync(key, new MemoryStream(Png), Ct);
-
-        List<StoredFile> files = [];
-        await foreach (var file in _storage.ListAsync(StorageKeys.Images, Ct))
-        {
-            files.Add(file);
-        }
-
-        files.Should().ContainSingle(file => file.Key == key)
-            .Which.StoredAt.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5));
-    }
-
-    [Fact]
     public async Task A_missing_image_reads_as_nothing()
     {
-        var key = NewKey();
-
-        (await _storage.ExistsAsync(key, Ct)).Should().BeFalse();
-        (await _storage.OpenReadAsync(key, Ct)).Should().BeNull();
+        (await _storage.OpenReadAsync(NewKey(), Ct)).Should().BeNull();
     }
 
     [Fact]
@@ -80,7 +59,7 @@ public sealed class S3StorageTests : IClassFixture<S3Bucket>, IDisposable
         await _storage.DeleteAsync(key, Ct);
         await _storage.DeleteAsync(key, Ct);
 
-        (await _storage.ExistsAsync(key, Ct)).Should().BeFalse();
+        (await _storage.OpenReadAsync(key, Ct)).Should().BeNull();
     }
 
     [Theory]

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { THEME_COOKIE, savePreference, type Theme } from "./preferences";
+import { barColor, THEME_COOKIE, savePreference, type Theme } from "./preferences";
 
 const ThemeContext = createContext<{ theme: Theme; setTheme: (theme: Theme) => void } | null>(null);
 
@@ -16,6 +16,9 @@ export function ThemeProvider({ initial, children }: { initial: Theme; children:
       delete root.dataset.theme;
     } else {
       root.dataset.theme = next;
+    }
+    for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+      meta.content = barColor(next, meta.getAttribute("media")?.includes("dark") ? "dark" : "light");
     }
   }, []);
 

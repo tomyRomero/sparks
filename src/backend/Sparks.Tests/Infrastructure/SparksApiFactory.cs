@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Docker.DotNet.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,19 +18,13 @@ using Testcontainers.MsSql;
 
 namespace Sparks.Tests.Infrastructure;
 
-/// <summary>
-/// Hosts the API in memory under the <c>Testing</c> environment, against a real
-/// SQL Server in a throwaway container. One instance serves the whole test run,
-/// so each test creates the data it needs instead of assuming an empty database.
-/// </summary>
+/// <summary>One host and one throwaway SQL Server for the whole run. Tests create the data they need.</summary>
 public sealed class SparksApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const long SqlServerMemoryBytes = 2L * 1024 * 1024 * 1024;
 
-    // The same engine as docker-compose.yml, with the same 2 GB cap (SQL Server's
-    // minimum) so a test run can't starve other containers on the machine.
-    // The host port is random, so it never clashes with a running database.
-    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest")
+    // The same image and 2 GB cap as docker-compose.yml, on a random host port.
+    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04")
         .WithCreateParameterModifier(container =>
         {
             container.HostConfig ??= new HostConfig();
@@ -37,35 +32,25 @@ public sealed class SparksApiFactory : WebApplicationFactory<Program>, IAsyncLif
         })
         .Build();
 
-    // A fresh signing key per run, so no key is ever written into the repo.
     private readonly string _jwtSecret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
 
-    /// <summary>Where this run's uploaded images go: a temporary folder, removed afterwards.</summary>
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"sparks-tests-{Guid.NewGuid():N}");
 
-    /// <summary>Connection string for the test database inside the container.</summary>
     public string ConnectionString =>
         new SqlConnectionStringBuilder(_sql.GetConnectionString()) { InitialCatalog = "SparksTests" }
             .ConnectionString;
 
-    /// <summary>
-    /// A fresh context built from the API's own registration, so tests use the
-    /// same model and naming conventions as the app. The caller disposes it.
-    /// </summary>
+    /// <summary>Built from the API's own registration, with its model and naming.</summary>
     public SparksDbContext CreateDbContext() =>
         new(Services.GetRequiredService<DbContextOptions<SparksDbContext>>());
 
-    /// <summary>
-    /// The same API against a database of its own in the same container,
-    /// migrated and ready, for a test whose data would get in other tests' way.
-    /// The caller disposes it.
-    /// </summary>
+    /// <summary>For a test whose data would get in other tests' way.</summary>
     public async Task<WebApplicationFactory<Program>> WithDatabaseAsync(string database, CancellationToken ct)
     {
         var connectionString = new SqlConnectionStringBuilder(_sql.GetConnectionString()) { InitialCatalog = database }
             .ConnectionString;
-        var api = WithWebHostBuilder(builder =>
-            builder.UseSetting($"ConnectionStrings:{DatabaseServiceCollectionExtensions.ConnectionStringName}", connectionString));
+        var api = WithWebHostBuilder(builder => builder.UseSetting(
+            $"ConnectionStrings:{DatabaseServiceCollectionExtensions.ConnectionStringName}", connectionString));
         await using var scope = api.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SparksDbContext>().Database.MigrateAsync(ct);
         return api;
@@ -88,21 +73,20 @@ public sealed class SparksApiFactory : WebApplicationFactory<Program>, IAsyncLif
             $"ConnectionStrings:{DatabaseServiceCollectionExtensions.ConnectionStringName}",
             ConnectionString);
         builder.UseSetting($"{JwtOptions.SectionName}:Secret", _jwtSecret);
-        // Uploads go to a temporary folder; the bucket storage has its own tests
-        // against a real S3 API (S3StorageTests).
+        // Hosts whose clock runs ahead would delete the sessions other tests are using.
+        builder.ConfigureTestServices(services =>
+            services.Remove(services.Single(service => service.ImplementationType == typeof(DailyCleanup))));
+        // The bucket has its own tests (S3StorageTests).
         builder.UseSetting($"{StorageOptions.SectionName}:{nameof(StorageOptions.Provider)}", nameof(StorageProvider.Local));
         builder.UseSetting($"{StorageOptions.SectionName}:{nameof(StorageOptions.LocalRoot)}", StorageRoot);
 
-        // Every test shares one client address, so the real limits would trip
-        // across unrelated tests. The limiter itself has its own test.
+        // All tests come from one client address, and together they would trip the real limits.
         builder.UseSetting($"{RateLimitOptions.SectionName}:{nameof(RateLimitOptions.LoginPerMinute)}", "10000");
         builder.UseSetting($"{RateLimitOptions.SectionName}:{nameof(RateLimitOptions.SignupPerMinute)}", "10000");
         builder.UseSetting($"{RateLimitOptions.SectionName}:{nameof(RateLimitOptions.PassivePerMinute)}", "10000");
         builder.UseSetting($"{RateLimitOptions.SectionName}:{nameof(RateLimitOptions.UploadsPerHour)}", "10000");
-        builder.UseSetting($"{RateLimitOptions.SectionName}:{nameof(RateLimitOptions.AiPerHour)}", "10000");
 
-        // Members go offline within half a second of their last tab closing,
-        // so tests of it don't wait for the real grace period.
+        // Tests shouldn't have to wait for the real grace period.
         builder.UseSetting($"{PresenceOptions.SectionName}:{nameof(PresenceOptions.OfflineAfter)}", "00:00:00.3");
         builder.UseSetting($"{PresenceOptions.SectionName}:{nameof(PresenceOptions.SweepEvery)}", "00:00:00.1");
     }

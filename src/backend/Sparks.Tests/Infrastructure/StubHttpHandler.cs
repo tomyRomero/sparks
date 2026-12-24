@@ -3,10 +3,6 @@ using System.Text;
 
 namespace Sparks.Tests.Infrastructure;
 
-/// <summary>
-/// Answers HTTP calls with a fixed response and remembers the request, for
-/// testing API clients without the network.
-/// </summary>
 internal sealed class StubHttpHandler(HttpStatusCode status, string body) : HttpMessageHandler
 {
     public HttpRequestMessage? Request { get; private set; }

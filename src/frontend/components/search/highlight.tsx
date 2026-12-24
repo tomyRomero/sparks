@@ -16,9 +16,8 @@ export function Marked({ text }: { text: string }) {
   if (!term) return text;
   return matchParts(text, term).map((part, index) =>
     part.match ? (
-      // Ink rather than the surrounding colour, so a match stays readable on
-      // the movie card's dark screen, which keeps its light text in either theme.
-      <mark key={index} className="rounded-[3px] bg-mark [box-decoration-break:clone] text-ink">
+      // The mark is light in both themes, and its words are dark.
+      <mark key={index} className="-mr-px rounded-[4px] bg-mark [box-decoration-break:clone] pr-px text-print">
         {part.text}
       </mark>
     ) : (

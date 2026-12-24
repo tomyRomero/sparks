@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sparks.Api.Common.Constants;
+using Sparks.Api.Storage.Data;
 
 namespace Sparks.Api.Users.Data;
 
@@ -12,9 +13,7 @@ internal sealed class UserEntityConfiguration : IEntityTypeConfiguration<UserEnt
     {
         builder.ToTable("users");
 
-        // A case-insensitive collation, set on the column rather than inherited
-        // from the server, so the unique indexes below treat "Tomy" and "tomy"
-        // as the same username (and email) wherever the database runs.
+        // Set on the column. On a server that tells upper from lower case, "Nova" and "nova" would be two usernames.
         builder.Property(user => user.Username)
             .HasMaxLength(InputLimits.UsernameMaxLength)
             .UseCollation(CaseInsensitiveCollation);
@@ -30,5 +29,9 @@ internal sealed class UserEntityConfiguration : IEntityTypeConfiguration<UserEnt
         builder.Property(user => user.DisplayName).HasMaxLength(InputLimits.DisplayNameMaxLength);
         builder.Property(user => user.Bio).HasMaxLength(InputLimits.BioMaxLength);
         builder.Property(user => user.AvatarKey).HasMaxLength(InputLimits.StorageKeyMaxLength);
+        builder.HasOne<UploadEntity>()
+            .WithOne()
+            .HasForeignKey<UserEntity>(user => user.AvatarKey)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

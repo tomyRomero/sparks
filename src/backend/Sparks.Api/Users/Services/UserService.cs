@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Sparks.Api.Auth.Services;
 using Sparks.Api.Common.Data;
 using Sparks.Api.Common.Models;
 using Sparks.Api.Storage.Services;
@@ -8,11 +9,8 @@ using Sparks.Api.Users.Models;
 
 namespace Sparks.Api.Users.Services;
 
-/// <summary>Members: profiles, editing your own, and finding others.</summary>
-public sealed class UserService(
-    SparksDbContext db, ImageUploadService images, IFileStorage storage, ILogger<UserService> logger)
+public sealed class UserService(SparksDbContext db, DemoAccount demo, ImageUploadService images, UploadRegister uploads)
 {
-    /// <summary>A profile by username, matched without regard to case, with whether the viewer and the member follow each other.</summary>
     public async Task<ProfileResponse> GetProfileAsync(string username, long? viewerId, CancellationToken ct) =>
         await db.Users.AsNoTracking()
             .Where(user => user.Username == username)
@@ -20,11 +18,17 @@ public sealed class UserService(
             .SingleOrDefaultAsync(ct)
         ?? throw UserErrors.UserNotFound();
 
-    /// <summary>The id behind a username, for the lists on a profile page.</summary>
     public Task<long> GetIdAsync(string username, CancellationToken ct) => db.Users.IdOfAsync(username, ct);
+
+    public Task<UserSummary> GetSummaryAsync(long userId, CancellationToken ct) =>
+        db.Users.AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => new UserSummary(user.Id, user.Username, user.DisplayName, FileUrls.Of(user.AvatarKey)))
+            .SingleAsync(ct);
 
     public async Task<ProfileResponse> UpdateProfileAsync(long userId, UpdateProfileRequest request, CancellationToken ct)
     {
+        await demo.KeepProfileAsync(userId, ct);
         var displayName = request.DisplayName.Trim();
         var bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim();
         await db.Users
@@ -36,41 +40,66 @@ public sealed class UserService(
         return await GetOwnProfileAsync(userId, ct);
     }
 
-    /// <summary>Replaces the member's profile picture with an uploaded image.</summary>
     public async Task<ProfileResponse> SetAvatarAsync(long userId, IFormFile file, CancellationToken ct)
     {
-        var key = await images.SaveAsync(file, StorageKeys.Avatars, userId, ImageUploadService.MaxAvatarBytes, ct);
+        await demo.KeepProfileAsync(userId, ct);
+        var key = await images.SaveAsync(file, ImageUse.Avatar, userId, ct);
         return await ReplaceAvatarAsync(userId, key, ct);
     }
 
-    public Task<ProfileResponse> RemoveAvatarAsync(long userId, CancellationToken ct) =>
-        ReplaceAvatarAsync(userId, key: null, ct);
+    public async Task<ProfileResponse> RemoveAvatarAsync(long userId, CancellationToken ct)
+    {
+        await demo.KeepProfileAsync(userId, ct);
+        return await ReplaceAvatarAsync(userId, key: null, ct);
+    }
 
-    /// <summary>
-    /// Members whose username or display name contains the search, newest
-    /// first. The viewer is left out: this is for finding other people.
-    /// </summary>
-    public async Task<CursorPage<UserSummary>> SearchAsync(UserSearchQuery query, long? viewerId, CancellationToken ct)
+    /// <summary>The viewer is left out, since this is for finding other people.</summary>
+    public async Task<CursorPage<MemberResponse>> SearchAsync(UserSearchQuery query, long? viewerId, CancellationToken ct)
     {
         var fetched = await Matching(query.Q, viewerId)
             .NewestFirst(query)
-            .Select(user => new UserSummary(user.Id, user.Username, user.DisplayName, FileUrls.Of(user.AvatarKey)))
+            .Select(user => new MemberResponse(
+                user.Id,
+                user.Username,
+                user.DisplayName,
+                FileUrls.Of(user.AvatarKey),
+                user.Bio,
+                viewerId != null && db.Follows.Any(follow => follow.FollowerId == viewerId && follow.FolloweeId == user.Id)))
             .ToListAsync(ct);
-        return CursorPage.From(fetched, query.Limit, user => user.Id);
+        return CursorPage.From(fetched, query.Limit, user => [user.Id]);
     }
 
     public Task<int> CountMatchingAsync(string q, long? viewerId, CancellationToken ct) =>
         Matching(q, viewerId).CountAsync(ct);
 
-    /// <summary>Points the profile at a new picture (or none), then removes the old file.</summary>
     private async Task<ProfileResponse> ReplaceAvatarAsync(long userId, string? key, CancellationToken ct)
     {
-        var me = db.Users.Where(user => user.Id == userId);
-        var previous = await me.Select(user => user.AvatarKey).SingleOrDefaultAsync(ct);
-        await me.ExecuteUpdateAsync(set => set.SetProperty(user => user.AvatarKey, key), ct);
+        var previous = await db.InTransactionAsync(
+            async () =>
+            {
+                if (key is not null)
+                {
+                    await uploads.ClaimAsync(key, ct);
+                }
+
+                // Two pictures may be set at once. Reading the old key in the same statement finds the one that loses, and
+                // it's released too.
+                var replaced = (await db.Database
+                    .SqlQuery<string?>($"UPDATE users SET avatar_key = {key} OUTPUT deleted.avatar_key AS [Value] WHERE id = {userId}")
+                    .ToListAsync(ct)).SingleOrDefault();
+                // The new picture itself, when this runs again after a commit whose answer was lost.
+                if (replaced is null || replaced == key)
+                {
+                    return null;
+                }
+
+                await uploads.ReleaseAsync(replaced, ct);
+                return replaced;
+            },
+            ct);
         if (previous is not null)
         {
-            await storage.TryDeleteAsync(previous, logger);
+            await uploads.RemoveUnusedAsync(previous);
         }
 
         return await GetOwnProfileAsync(userId, ct);
@@ -100,7 +129,6 @@ public sealed class UserService(
         return users;
     }
 
-    /// <summary>The profile projection, with its counts computed in SQL.</summary>
     private Expression<Func<UserEntity, ProfileResponse>> ToProfile(long? viewerId) => user => new ProfileResponse(
         user.Id,
         user.Username,
@@ -110,8 +138,6 @@ public sealed class UserService(
         user.CreatedAt,
         db.Posts.Count(post => post.AuthorId == user.Id),
         db.PostLikes.Count(like => like.Post.AuthorId == user.Id),
-        db.Comments.Count(comment => comment.AuthorId == user.Id),
-        db.Posts.Count(post => post.AuthorId == user.Id && post.ImageKey != null),
         FileUrls.Of(db.Posts
             .Where(post => post.AuthorId == user.Id && post.ImageKey != null)
             .OrderByDescending(post => post.Likes.Count)

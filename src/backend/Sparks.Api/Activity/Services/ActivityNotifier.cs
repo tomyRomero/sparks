@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Sparks.Api.Activity.Models;
+using Sparks.Api.Common;
 using Sparks.Api.Common.Data;
 using Sparks.Api.Realtime;
 using Sparks.Api.Storage.Services;
@@ -9,9 +10,8 @@ using Sparks.Api.Users.Models;
 namespace Sparks.Api.Activity.Services;
 
 /// <summary>
-/// Pushes new activity to the member it's about, so their badge and activity
-/// page update without a reload. The write it follows is already saved, so a
-/// failure here is logged and nothing more.
+/// Tells a member about something already saved. It finishes even if the request is abandoned, and a failure is only
+/// logged.
 /// </summary>
 public sealed class ActivityNotifier(
     SparksDbContext db,
@@ -20,37 +20,33 @@ public sealed class ActivityNotifier(
 {
     private const int ExcerptLength = 140;
 
-    public Task PostLikedAsync(long postId, long likerId, CancellationToken ct) =>
+    public Task PostLikedAsync(long postId, long likerId) =>
         TryAsync(async () =>
         {
             var post = await db.Posts.AsNoTracking()
                 .Where(post => post.Id == postId)
-                .Select(post => new { post.AuthorId, Excerpt = post.Body.Substring(0, ExcerptLength) })
-                .SingleOrDefaultAsync(ct);
+                .Select(post => new { post.AuthorId, Excerpt = Excerpt.Of(post.Body.Substring(0, ExcerptLength)) })
+                .SingleOrDefaultAsync();
             if (post is not null && post.AuthorId != likerId)
             {
-                await SendAsync(post.AuthorId, ActivityKind.PostLike, likerId, postId, commentId: null, post.Excerpt, ct);
+                await SendAsync(post.AuthorId, ActivityKind.PostLike, likerId, postId, commentId: null, post.Excerpt);
             }
         });
 
-    public Task CommentLikedAsync(long commentId, long likerId, CancellationToken ct) =>
+    public Task CommentLikedAsync(long commentId, long likerId) =>
         TryAsync(async () =>
         {
             var comment = await db.Comments.AsNoTracking()
                 .Where(comment => comment.Id == commentId)
-                .Select(comment => new { comment.AuthorId, comment.PostId, Excerpt = comment.Body.Substring(0, ExcerptLength) })
-                .SingleOrDefaultAsync(ct);
+                .Select(comment => new { comment.AuthorId, comment.PostId, Excerpt = Excerpt.Of(comment.Body.Substring(0, ExcerptLength)) })
+                .SingleOrDefaultAsync();
             if (comment is not null && comment.AuthorId != likerId)
             {
-                await SendAsync(comment.AuthorId, ActivityKind.CommentLike, likerId, comment.PostId, commentId, comment.Excerpt, ct);
+                await SendAsync(comment.AuthorId, ActivityKind.CommentLike, likerId, comment.PostId, commentId, comment.Excerpt);
             }
         });
 
-    /// <summary>
-    /// A new comment or reply. The parent's author hears of a reply; the
-    /// post's author hears of anything else on their post, as activity does.
-    /// </summary>
-    public Task CommentedAsync(long commentId, CancellationToken ct) =>
+    public Task CommentedAsync(long commentId) =>
         TryAsync(async () =>
         {
             var comment = await db.Comments.AsNoTracking()
@@ -61,9 +57,9 @@ public sealed class ActivityNotifier(
                     comment.PostId,
                     PostAuthorId = comment.Post.AuthorId,
                     ParentAuthorId = comment.ParentComment == null ? (long?)null : comment.ParentComment.AuthorId,
-                    Excerpt = comment.Body.Substring(0, ExcerptLength),
+                    Excerpt = Excerpt.Of(comment.Body.Substring(0, ExcerptLength)),
                 })
-                .SingleOrDefaultAsync(ct);
+                .SingleOrDefaultAsync();
             if (comment is null)
             {
                 return;
@@ -71,25 +67,25 @@ public sealed class ActivityNotifier(
 
             if (comment.ParentAuthorId is { } parentAuthorId && parentAuthorId != comment.AuthorId)
             {
-                await SendAsync(parentAuthorId, ActivityKind.Reply, comment.AuthorId, comment.PostId, commentId, comment.Excerpt, ct);
+                await SendAsync(parentAuthorId, ActivityKind.Reply, comment.AuthorId, comment.PostId, commentId, comment.Excerpt);
             }
 
             if (comment.PostAuthorId != comment.AuthorId && comment.PostAuthorId != comment.ParentAuthorId)
             {
-                await SendAsync(comment.PostAuthorId, ActivityKind.Comment, comment.AuthorId, comment.PostId, commentId, comment.Excerpt, ct);
+                await SendAsync(comment.PostAuthorId, ActivityKind.Comment, comment.AuthorId, comment.PostId, commentId, comment.Excerpt);
             }
         });
 
-    public Task FollowedAsync(long followerId, long followeeId, CancellationToken ct) =>
-        TryAsync(() => SendAsync(followeeId, ActivityKind.Follow, followerId, postId: null, commentId: null, excerpt: null, ct));
+    public Task FollowedAsync(long followerId, long followeeId) =>
+        TryAsync(() => SendAsync(followeeId, ActivityKind.Follow, followerId, postId: null, commentId: null, excerpt: null));
 
     private async Task SendAsync(
-        long recipientId, ActivityKind kind, long actorId, long? postId, long? commentId, string? excerpt, CancellationToken ct)
+        long recipientId, ActivityKind kind, long actorId, long? postId, long? commentId, string? excerpt)
     {
         var actor = await db.Users.AsNoTracking()
             .Where(user => user.Id == actorId)
             .Select(user => new UserSummary(user.Id, user.Username, user.DisplayName, FileUrls.Of(user.AvatarKey)))
-            .SingleAsync(ct);
+            .SingleAsync();
         await hub.Clients.Member(recipientId).ActivityReceived(new ActivityNotice(kind, actor, postId, commentId, excerpt));
     }
 
@@ -99,7 +95,7 @@ public sealed class ActivityNotifier(
         {
             await notify();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogWarning(ex, "Couldn't push new activity");
         }

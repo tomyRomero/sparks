@@ -1,126 +1,96 @@
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Options;
 
 namespace Sparks.Api.Auth.Services;
 
 /// <summary>
-/// Sign-in lockout. The per-IP rate limit caps one client; this caps attempts
-/// on one account from any number of clients. Keys are an account
-/// (<see cref="AccountLockout.AccountKey"/>) or an identifier no account has.
+/// Counted per account and address. By account alone, anyone could lock a member out. In memory, with a size limit in
+/// case someone floods it with made-up names.
 /// </summary>
-public interface IAccountLockout
+public sealed class AccountLockout(TimeProvider time) : IDisposable
 {
-    AccountLockoutStatus Check(string key);
+    public const int AttemptThreshold = 5;
 
-    /// <summary>Counts a failed attempt and returns the resulting status.</summary>
-    AccountLockoutStatus RecordFailure(string key);
+    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
-    /// <summary>Forgets past failures after a successful sign-in.</summary>
-    void Clear(string key);
-}
-
-public static class AccountLockout
-{
-    /// <summary>A space can't appear in a username or email, so this never matches an identifier.</summary>
-    public static string AccountKey(long userId) => $"account {userId}";
-}
-
-public sealed record AccountLockoutStatus(bool IsLocked, DateTimeOffset? LockedUntil)
-{
-    public static readonly AccountLockoutStatus Open = new(false, null);
-}
-
-/// <summary>Configuration section <c>AccountLockout</c>.</summary>
-public sealed class AccountLockoutOptions
-{
-    public const string SectionName = "AccountLockout";
-
-    /// <summary>Failed attempts within <see cref="AttemptWindow"/> that lock the account.</summary>
-    public int AttemptThreshold { get; set; } = 5;
-
-    public TimeSpan AttemptWindow { get; set; } = TimeSpan.FromMinutes(15);
-
-    public TimeSpan LockoutDuration { get; set; } = TimeSpan.FromMinutes(15);
-}
-
-public sealed class AccountLockedException(DateTimeOffset lockedUntil)
-    : Exception($"Sign-in is locked until {lockedUntil:O}.")
-{
-    public DateTimeOffset LockedUntil { get; } = lockedUntil;
-}
-
-/// <summary>
-/// In-memory counters for a single instance. Size-limited so made-up
-/// identifiers can't exhaust memory.
-/// </summary>
-public sealed class InMemoryAccountLockout(IOptions<AccountLockoutOptions> options, TimeProvider time)
-    : IAccountLockout, IDisposable
-{
     private const int MaxTrackedKeys = 100_000;
 
-    private readonly AccountLockoutOptions _options = options.Value;
+    private static readonly TimeSpan AttemptWindow = TimeSpan.FromMinutes(15);
+
     private readonly MemoryCache _entries = new(new MemoryCacheOptions { SizeLimit = MaxTrackedKeys });
 
-    public AccountLockoutStatus Check(string key)
+    /// <summary>
+    /// Counts whether or not an account has the name. The address goes first because it has no spaces, which keeps every
+    /// key distinct.
+    /// </summary>
+    public static string Key(string name, string? address) => $"{address} {name}".ToLowerInvariant();
+
+    /// <summary>How long the lock still holds, or null when there's none.</summary>
+    public TimeSpan? Check(string key)
     {
-        if (!_entries.TryGetValue(Normalize(key), out Entry? entry) || entry is null)
+        if (!_entries.TryGetValue(key, out Entry? entry) || entry is null)
         {
-            return AccountLockoutStatus.Open;
+            return null;
         }
 
         lock (entry)
         {
-            return StatusOf(entry, time.GetUtcNow());
+            return LockLeft(entry, time.GetUtcNow());
         }
     }
 
-    public AccountLockoutStatus RecordFailure(string key)
+    /// <summary>As <see cref="Check"/>, with this failure counted.</summary>
+    public TimeSpan? RecordFailure(string key)
     {
         var now = time.GetUtcNow();
-        var entry = _entries.GetOrCreate(Normalize(key), cacheEntry =>
+        var entry = _entries.GetOrCreate(key, cacheEntry =>
         {
             cacheEntry.Size = 1;
-            // Only for eviction; the timestamps in the entry decide the outcome.
-            cacheEntry.SlidingExpiration = _options.AttemptWindow + _options.LockoutDuration;
-            return new Entry { WindowEndsAt = now + _options.AttemptWindow };
+            // Only for eviction. The times in the entry decide the outcome.
+            cacheEntry.SlidingExpiration = AttemptWindow + LockoutDuration;
+            return new Entry { WindowEndsAt = now + AttemptWindow };
         })!;
 
         lock (entry)
         {
-            if (StatusOf(entry, now).IsLocked)
+            if (LockLeft(entry, now) is { } left)
             {
-                return StatusOf(entry, now);
+                return left;
             }
 
-            // A new window starts once the previous one has passed; it never
-            // slides forward with each attempt.
+            // The window is fixed. It doesn't slide forward with each attempt.
             if (now >= entry.WindowEndsAt)
             {
                 entry.Failures = 0;
-                entry.WindowEndsAt = now + _options.AttemptWindow;
+                entry.WindowEndsAt = now + AttemptWindow;
             }
 
             entry.Failures++;
-            if (entry.Failures >= _options.AttemptThreshold)
+            if (entry.Failures >= AttemptThreshold)
             {
-                entry.LockedUntil = now + _options.LockoutDuration;
+                entry.LockedUntil = now + LockoutDuration;
                 entry.Failures = 0;
             }
 
-            return StatusOf(entry, now);
+            return LockLeft(entry, now);
         }
     }
 
-    public void Clear(string key) => _entries.Remove(Normalize(key));
+    public void Clear(string key) => _entries.Remove(key);
+
+    /// <summary>For every address the account was locked from.</summary>
+    public void ClearEverywhere(string name)
+    {
+        var ending = Key(name, address: null);
+        foreach (var key in _entries.Keys.Cast<string>().Where(key => key.EndsWith(ending, StringComparison.Ordinal)))
+        {
+            _entries.Remove(key);
+        }
+    }
 
     public void Dispose() => _entries.Dispose();
 
-    private static AccountLockoutStatus StatusOf(Entry entry, DateTimeOffset now) =>
-        entry.LockedUntil is { } until && until > now
-            ? new AccountLockoutStatus(true, until)
-            : AccountLockoutStatus.Open;
-
-    private static string Normalize(string key) => key.Trim().ToLowerInvariant();
+    private static TimeSpan? LockLeft(Entry entry, DateTimeOffset now) =>
+        entry.LockedUntil > now ? entry.LockedUntil - now : null;
 
     private sealed class Entry
     {

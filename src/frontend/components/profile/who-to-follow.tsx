@@ -1,49 +1,38 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { FollowWord } from "@/components/posts/follow";
 import { api } from "@/lib/api/client";
 import type { Member } from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";
-import { FollowButton } from "./follow-button";
-import { MemberRow } from "./member-list";
-import { MemberListSkeleton } from "./profile-skeletons";
+import { SUGGESTIONS_PATH } from "@/lib/suggestions";
+import { useHydrated } from "@/lib/use-hydrated";
+import { PersonRow, PersonRows } from "./person-row";
 
-/**
- * A few members worth following, for an empty Following feed. Following
- * one refreshes the feed, so their sparks take this list's place.
- */
-export function WhoToFollow() {
-  const suggestions = useQuery({
+export const WHO_TO_FOLLOW = "who-to-follow";
+
+/** On an empty Following feed, following someone refreshes the feed and their sparks replace this list. */
+export function WhoToFollow({ initial }: { initial?: Member[] }) {
+  const { data: members } = useQuery({
     queryKey: queryKeys.suggestions,
-    queryFn: () => api<Member[]>("/users/me/suggestions?limit=5"),
+    queryFn: () => api<Member[]>(SUGGESTIONS_PATH),
+    initialData: initial,
   });
-
-  if (suggestions.isPending) {
-    return (
-      <div className="mt-6 overflow-hidden rounded-[14px] border border-line text-left">
-        <MemberListSkeleton count={3} />
-      </div>
-    );
-  }
-  if (!suggestions.data?.length) return null;
-
+  // The page can hydrate after another list has filled the cache, where the server drew none.
+  const hydrated = useHydrated();
+  if (!members?.length || !(hydrated || initial)) return null;
   return (
-    <section aria-labelledby="who-to-follow" className="mt-6 text-left">
-      <h2 id="who-to-follow" className="mb-2 label-mono">
-        Who to follow
-      </h2>
-      {/* The last row's divider tucks under the border, as in a Panel. */}
-      <div className="overflow-hidden rounded-[14px] border border-line">
-        <ul className="-mb-px">
-          {suggestions.data.map((member) => (
-            <MemberRow
-              key={member.id}
-              member={member}
-              action={<FollowButton username={member.username} following={member.followedByMe} signedIn />}
-            />
-          ))}
-        </ul>
-      </div>
-    </section>
+    <PersonRows
+      id={WHO_TO_FOLLOW}
+      aria-label="People to follow"
+      // Room for two lines of bio, to line up the names in a row.
+      className="wide:grid-cols-2 wide:gap-x-14 wide:[&_p]:min-h-[2.7em] max-wide:[&>:nth-child(4)]:hidden"
+    >
+      {members.slice(0, 4).map((member) => (
+        <PersonRow key={member.id} person={member}>
+          <FollowWord member={member} />
+        </PersonRow>
+      ))}
+    </PersonRows>
   );
 }

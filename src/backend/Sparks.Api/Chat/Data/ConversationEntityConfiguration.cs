@@ -7,9 +7,8 @@ internal sealed class ConversationEntityConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<ConversationEntity> builder)
     {
-        // Ordering the pair makes (A, B) and (B, A) the same row, so the unique
-        // index below allows one conversation per pair. It also rules out a
-        // conversation with yourself.
+        // With the lower id first, (A, B) and (B, A) are the same row. It also rules out a conversation with
+        // yourself.
         builder.ToTable("conversations", table =>
             table.HasCheckConstraint("ck_conversations_user_order", "[user_a_id] < [user_b_id]"));
 
@@ -24,8 +23,7 @@ internal sealed class ConversationEntityConfiguration : IEntityTypeConfiguration
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(conversation => new { conversation.UserAId, conversation.UserBId }).IsUnique();
-        // The unique index finds a user's conversations when they're user A;
-        // this one finds them when they're user B.
+        // The unique index above only helps when the user is A.
         builder.HasIndex(conversation => conversation.UserBId);
     }
 }

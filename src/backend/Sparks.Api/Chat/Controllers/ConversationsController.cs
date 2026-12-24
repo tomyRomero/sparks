@@ -1,53 +1,52 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Sparks.Api.Auth.Services;
 using Sparks.Api.Chat.Models;
 using Sparks.Api.Chat.Services;
 using Sparks.Api.Common.Models;
+using Sparks.Api.Common.Security;
 
 namespace Sparks.Api.Chat.Controllers;
 
-/// <summary>
-/// The signed-in member's private conversations. Only the two participants
-/// can see or write in a conversation; to anyone else it doesn't exist.
-/// </summary>
+/// <summary>To anyone but its two participants, a conversation doesn't exist.</summary>
 [ApiController]
 [Route("api/v1/conversations")]
 public sealed class ConversationsController(ChatService chat) : ControllerBase
 {
-    /// <summary>The inbox, most recent message first.</summary>
-    [HttpGet]
-    public Task<OpaqueCursorPage<ConversationResponse>> GetInbox([FromQuery] OpaquePageRequest query, CancellationToken ct) =>
-        chat.GetInboxAsync(User.GetUserId(), query, ct);
+    private Reader Reader => new(User.GetUserId(), User.GetSessionId());
 
-    /// <summary>Opens the conversation with a member: 201 the first time, 200 after.</summary>
+    [HttpGet]
+    public Task<CursorPage<ConversationResponse>> GetInbox([FromQuery] InboxQuery query, CancellationToken ct) =>
+        chat.GetInboxAsync(Reader, query, ct);
+
     [HttpPost]
     [ProducesResponseType<ConversationResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ConversationResponse>(StatusCodes.Status201Created)]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
     public async Task<IActionResult> Open(StartConversationRequest request, CancellationToken ct)
     {
-        var (conversation, created) = await chat.OpenAsync(User.GetUserId(), request.Username.Trim(), ct);
+        var (id, created) = await chat.OpenAsync(User.GetUserId(), request.Username.Trim(), ct);
+        var conversation = await chat.GetAsync(id, Reader, ct);
         return created
-            ? CreatedAtAction(nameof(Get), new { id = conversation.Id }, conversation)
+            ? CreatedAtAction(nameof(Get), new { id }, conversation)
             : Ok(conversation);
     }
 
-    /// <summary>Messages sent to the member that they haven't read, for a badge.</summary>
     [HttpGet("unread-count")]
     public async Task<UnreadMessages> GetUnreadCount(CancellationToken ct) =>
-        new(await chat.CountUnreadAsync(User.GetUserId(), ct));
+        new(await chat.CountUnreadAsync(Reader, ct));
 
-    /// <summary>One conversation: who it's with, its last message and what's unread.</summary>
     [HttpGet("{id:long}")]
     public Task<ConversationResponse> Get(long id, CancellationToken ct) =>
-        chat.GetAsync(id, User.GetUserId(), ct);
+        chat.GetAsync(id, Reader, ct);
 
-    /// <summary>A conversation's messages, newest first.</summary>
     [HttpGet("{id:long}/messages")]
     public Task<CursorPage<MessageResponse>> GetMessages(long id, [FromQuery] PageRequest page, CancellationToken ct) =>
-        chat.GetMessagesAsync(id, User.GetUserId(), page, ct);
+        chat.GetMessagesAsync(id, Reader, page, ct);
 
     [HttpPost("{id:long}/messages")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status201Created)]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
     public async Task<IActionResult> Send(long id, SendMessageRequest request, CancellationToken ct)
     {
         var message = await chat.SendAsync(id, User.GetUserId(), request, ct);

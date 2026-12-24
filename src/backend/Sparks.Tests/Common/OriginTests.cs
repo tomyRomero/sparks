@@ -8,10 +8,9 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Common;
 
-/// <summary>Only the web app, from a browser, may change things or open the live connection.</summary>
 public sealed class OriginTests(SparksApiFactory factory)
 {
-    /// <summary>The web app's origin, from <c>Frontend:BaseUrl</c> in appsettings.json.</summary>
+    /// <summary>From <c>Frontend:BaseUrl</c> in appsettings.json.</summary>
     private const string WebApp = "http://localhost:3100";
     private const string OtherSite = "https://attacker.example";
 

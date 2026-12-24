@@ -13,7 +13,6 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Ai;
 
-/// <summary>The Cloudflare client against a stub, and the sample painter. No network involved.</summary>
 public sealed class ImageGeneratorTests
 {
     private readonly string _apiToken = $"token-{Guid.NewGuid():N}";
@@ -69,7 +68,7 @@ public sealed class ImageGeneratorTests
         var other = await painter.GenerateAsync("a green forest", Ct);
 
         ImageFormats.Detect(first).Should().Be(ImageFormat.Png);
-        // The IHDR chunk starts right after the 8-byte signature and 8 bytes of length and type.
+        // The width follows the 8-byte signature and the first chunk's length and type.
         BinaryPrimitives.ReadInt32BigEndian(first.AsSpan(16)).Should().Be(512);
         BinaryPrimitives.ReadInt32BigEndian(first.AsSpan(20)).Should().Be(512);
         again.Should().Equal(first);

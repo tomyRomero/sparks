@@ -7,8 +7,9 @@ import { ACCESS_COOKIE } from "@/lib/api/config";
 import { ApiError } from "@/lib/api/problem";
 import { serverFetch } from "@/lib/api/server";
 import type { CurrentUser } from "@/lib/api/types";
+import { signInHref } from "@/lib/auth/return-path";
 
-/** Cached per request. The proxy already refreshed the session, so no cookie means a guest. */
+/** Cached per request. The proxy has refreshed the session by now, and no cookie means a guest. */
 export const getViewer = cache(async (): Promise<CurrentUser | null> => {
   if (!(await cookies()).has(ACCESS_COOKIE)) {
     return null;
@@ -28,7 +29,7 @@ export const getViewer = cache(async (): Promise<CurrentUser | null> => {
 export async function requireViewer(returnTo: string): Promise<CurrentUser> {
   const viewer = await getViewer();
   if (!viewer) {
-    redirect(`/sign-in?next=${encodeURIComponent(returnTo)}`);
+    redirect(signInHref(returnTo));
   }
   return viewer;
 }

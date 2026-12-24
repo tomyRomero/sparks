@@ -1,0 +1,88 @@
+.strip {
+  --horizon: 25cqw;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 43cqw 5cqw 13cqw 6.6cqw;
+  background:
+    radial-gradient(circle at var(--sun), var(--orb) 0 6.4cqw, transparent 6.7cqw),
+    linear-gradient(var(--high), var(--low) var(--horizon), var(--strip) calc(var(--horizon) + 19cqw));
+  color: #17213a;
+  font: 450 var(--size) / 1.88 var(--font-page);
+}
+
+.day {
+  --high: #1f4a86;
+  --low: #87a6cf;
+  --orb: #fdf6e3;
+  --sun: 74% 18cqw;
+}
+
+.dawn {
+  --high: #f08a5b;
+  --low: #f9cfa4;
+  --orb: #fff4d6;
+  --sun: 26% 25cqw;
+}
+
+.night {
+  --high: #1b1a4b;
+  --low: #7f79b8;
+  --orb: #fbf3d9;
+  --sun: 78% 15cqw;
+}
+
+.strip:has(.sky) {
+  --orb: transparent;
+}
+
+/* A line never breaks. Under 9px, too small to read, it's left out. */
+.line {
+  max-height: calc((1em - 9px) * 999);
+  overflow: visible clip;
+  white-space: nowrap;
+}
+
+.second {
+  padding-left: 1em;
+}
+
+.sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 44cqw;
+  mask: linear-gradient(#000 45%, transparent);
+}
+
+/* The thread it hangs by on a wall. */
+.hung {
+  margin-top: 26px;
+  padding-top: 47cqw;
+  box-shadow: var(--shadow-thing);
+}
+
+.hung::before {
+  position: absolute;
+  top: -31px;
+  left: 50%;
+  width: 9px;
+  height: 34px;
+  margin-left: -4px;
+  background:
+    radial-gradient(circle at 50% 4.5px, var(--soft) 0 4px, transparent 4.6px),
+    linear-gradient(var(--soft), var(--soft)) 50% 5px / 1px 100% no-repeat;
+  content: "";
+}
+
+.hung::after {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--wall);
+  content: "";
+}

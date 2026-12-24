@@ -1,21 +1,23 @@
+using System.Net.ServerSentEvents;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using Sparks.Api.Ai.Services;
+using Sparks.Api.Common;
 using Sparks.Api.Common.Constants;
+using Sparks.Api.Common.Errors;
 using Sparks.Api.Posts.Data;
 
 namespace Sparks.Api.Ai.Providers;
 
-/// <summary>
-/// Writes drafts with Google Gemini's <c>generateContent</c> API. The reply
-/// is constrained to a JSON schema, so the draft and the image description
-/// come back as separate fields instead of text to pick apart.
-/// </summary>
+/// <summary>Gemini answers in a JSON schema, with the draft and the image prompt in separate fields.</summary>
 public sealed class GeminiSparkWriter(HttpClient http, IOptions<GeminiOptions> options, ILogger<GeminiSparkWriter> logger)
     : ISparkWriter
 {
     public const string BaseAddress = "https://generativelanguage.googleapis.com/";
+
+    private static readonly TimeSpan LongestDraft = TimeSpan.FromSeconds(60);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -36,7 +38,8 @@ public sealed class GeminiSparkWriter(HttpClient http, IOptions<GeminiOptions> o
         required = new[] { "body", "imagePrompt" },
     };
 
-    public async Task<SparkDraft> DraftAsync(SparkKind kind, string prompt, CancellationToken ct)
+    public async IAsyncEnumerable<SparkDraft> DraftAsync(
+        SparkKind kind, string prompt, [EnumeratorCancellation] CancellationToken ct)
     {
         var brief = SparkBriefs.For(kind);
         var instructions = brief.HasImage
@@ -46,73 +49,111 @@ public sealed class GeminiSparkWriter(HttpClient http, IOptions<GeminiOptions> o
         var request = new GenerateContentRequest(
             SystemInstruction: new Content([new Part(instructions)]),
             Contents: [new Content([new Part(prompt)], Role: "user")],
-            // Temperature stays at the model's default: Google advises against
-            // changing it for Gemini 3 models. Thinking tokens count toward the
-            // output cap, so it leaves room for them as well as the draft.
+            // The cap is roomy because thinking counts toward it. Google advises against changing Gemini 3's temperature.
             GenerationConfig: new GenerationConfig(
                 MaxOutputTokens: 4096,
                 ResponseMimeType: "application/json",
                 ResponseSchema: brief.HasImage ? DraftWithImageSchema : DraftSchema));
 
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(LongestDraft);
+        await using var pieces = StreamAsync(request, deadline.Token).GetAsyncEnumerator(CancellationToken.None);
+        var json = "";
+        var begun = false;
+        while (await NextAsync(pieces, begun, ct))
+        {
+            json += pieces.Current;
+            // Closing the text it's in the middle of makes it readable. When that isn't where it stopped, the next piece will do.
+            if (Read(json + "\"}", brief) is { } soFar)
+            {
+                begun = true;
+                yield return soFar;
+            }
+        }
+
+        if (Read(json, brief) is { } whole)
+        {
+            yield return whole with { Finished = true };
+        }
+        else if (!begun)
+        {
+            throw AiErrors.Unavailable();
+        }
+    }
+
+    private async IAsyncEnumerable<string> StreamAsync(
+        GenerateContentRequest request, [EnumeratorCancellation] CancellationToken ct)
+    {
         var model = Uri.EscapeDataString(options.Value.Model);
-        using var message = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{model}:generateContent")
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{model}:streamGenerateContent?alt=sse")
         {
             Content = JsonContent.Create(request, options: Json),
         };
         message.Headers.Add("x-goog-api-key", options.Value.ApiKey);
+        using var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
 
-        GenerateContentResponse? result;
-        try
+        await using var body = await response.Content.ReadAsStreamAsync(ct);
+        var answers = SseParser.Create(body, (_, data) => JsonSerializer.Deserialize<GenerateContentResponse>(data, Json));
+        await foreach (var answer in answers.EnumerateAsync(ct))
         {
-            using var response = await http.SendAsync(message, ct);
-            if (!response.IsSuccessStatusCode)
+            var candidate = answer.Data?.Candidates?.FirstOrDefault();
+            if (answer.Data?.PromptFeedback?.BlockReason is not null
+                || candidate?.FinishReason is "SAFETY" or "PROHIBITED_CONTENT" or "BLOCKLIST")
             {
-                logger.LogWarning("Gemini answered {StatusCode}", (int)response.StatusCode);
-                throw AiErrors.Unavailable();
+                throw AiErrors.Declined();
             }
 
-            result = await response.Content.ReadFromJsonAsync<GenerateContentResponse>(Json, ct);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException
-            || (ex is TaskCanceledException && !ct.IsCancellationRequested))
-        {
-            logger.LogWarning(ex, "Gemini couldn't be reached or answered with something unreadable");
-            throw AiErrors.Unavailable();
-        }
+            if (candidate?.FinishReason is { } reason and not "STOP")
+            {
+                throw new IOException($"Gemini stopped early: {reason}");
+            }
 
-        var candidate = result?.Candidates?.FirstOrDefault();
-        if (result?.PromptFeedback?.BlockReason is not null || candidate?.FinishReason is "SAFETY" or "PROHIBITED_CONTENT" or "BLOCKLIST")
-        {
-            throw AiErrors.Declined();
+            yield return string.Concat(candidate?.Content?.Parts?.Select(part => part.Text) ?? []);
         }
+    }
 
-        var text = candidate?.Content?.Parts?.FirstOrDefault()?.Text;
-        DraftJson? draft = null;
+    /// <summary>Apart from the loop, since C# can't yield from a try that has a catch.</summary>
+    /// <param name="begun">True once some of the answer has been sent, when it's too late for an error.</param>
+    private async Task<bool> NextAsync(IAsyncEnumerator<string> pieces, bool begun, CancellationToken ct)
+    {
         try
         {
-            draft = text is null ? null : JsonSerializer.Deserialize<DraftJson>(text, Json);
+            return await pieces.MoveNextAsync();
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or JsonException
+            || (ex is ApiException && begun)
+            || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            logger.LogWarning(ex, "Gemini's draft wasn't the JSON asked for");
+            logger.LogWarning(ex, "Gemini couldn't be reached, broke off or answered with something unreadable");
+            return begun ? false : throw AiErrors.Unavailable();
         }
+    }
 
-        if (string.IsNullOrWhiteSpace(draft?.Body))
+    /// <summary>Null when it isn't the JSON asked for, or not yet.</summary>
+    private static SparkDraft? Read(string json, SparkBrief brief)
+    {
+        try
         {
-            throw AiErrors.Unavailable();
+            var draft = JsonSerializer.Deserialize<DraftJson>(json, Json);
+            return string.IsNullOrWhiteSpace(draft?.Body)
+                ? null
+                : new SparkDraft(
+                    Clip(draft.Body, InputLimits.PostBodyMaxLength),
+                    brief.HasImage && !string.IsNullOrWhiteSpace(draft.ImagePrompt)
+                        ? Clip(draft.ImagePrompt, InputLimits.AiPromptMaxLength)
+                        : null);
         }
-
-        return new SparkDraft(
-            Clip(draft.Body, InputLimits.PostBodyMaxLength),
-            brief.HasImage && !string.IsNullOrWhiteSpace(draft.ImagePrompt)
-                ? Clip(draft.ImagePrompt, InputLimits.AiPromptMaxLength)
-                : null);
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static string Clip(string text, int maxLength)
     {
         text = text.Trim();
-        return text.Length <= maxLength ? text : text[..maxLength];
+        return text.Length <= maxLength ? text : Excerpt.Of(text[..maxLength]);
     }
 
     private sealed record GenerateContentRequest(

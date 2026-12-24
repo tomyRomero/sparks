@@ -1,31 +1,28 @@
-import Link from "next/link";
-import { BoltMark } from "@/components/brand/logo";
-import { PageTop } from "@/components/ui/page-top";
+import { cn } from "@/lib/utils";
 import { BackButton } from "./back-button";
+import { PageBand } from "./page-band";
 
 type PageHeaderProps = {
   title: string;
   /** Show a back button, going here when there's no history to go back to. */
   back?: string;
+  /** Only on a phone, which has no side menu. */
+  phoneBack?: string;
+  className?: string;
   children?: React.ReactNode;
 };
 
-export function PageHeader({ title, back, children }: PageHeaderProps) {
+export function PageHeader({ title, back = "", phoneBack = back, className = "wide:mb-4", children }: PageHeaderProps) {
   return (
-    <>
-      <PageTop />
-      <header className="sticky top-0 z-20 -mx-3 mb-3 flex min-h-14 items-center gap-3 bg-canvas/85 px-3 backdrop-blur-md sm:-mx-4 sm:px-4 md:mx-0 md:min-h-[72px] md:px-1 md:pt-2">
-        {back ? (
-          <BackButton fallback={back} />
-        ) : (
-          // Phones have no sidebar, so the mark rides in the title bar.
-          <Link href="/" className="rounded-md md:hidden" aria-label="Sparks home">
-            <BoltMark className="size-8 rounded-[9px]" />
-          </Link>
-        )}
-        <h1 className="flex-1 truncate font-display text-xl font-bold tracking-tight md:text-[28px]">{title}</h1>
-        {children}
-      </header>
-    </>
+    <PageBand className={className} headClassName="pr-gutter md:pr-0">
+      {phoneBack && (
+        <BackButton
+          fallback={phoneBack}
+          className={cn("ml-0.5 md:-ml-3 wide:absolute wide:-left-13 wide:ml-0", !back && "wide:hidden")}
+        />
+      )}
+      <h1 className={cn("flex-1 truncate text-title", !phoneBack && "ml-gutter md:ml-0")}>{title}</h1>
+      {children}
+    </PageBand>
   );
 }

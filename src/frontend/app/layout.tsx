@@ -1,50 +1,60 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { Agbalumo, Bricolage_Grotesque, Courier_Prime, Instrument_Sans, JetBrains_Mono } from "next/font/google";
+import { Agbalumo, Bricolage_Grotesque, Courier_Prime, Instrument_Sans, Newsreader } from "next/font/google";
 import { siteUrl } from "@/lib/api/config";
-import { THEME_COOKIE, toTheme } from "@/lib/preferences";
+import { barColor, THEME_COOKIE, toTheme } from "@/lib/preferences";
 import { Providers } from "./providers";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument-sans" });
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
-const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" });
-// The wordmark only; not a variable font, so its one weight is named.
-const agbalumo = Agbalumo({ subsets: ["latin"], weight: "400", variable: "--font-agbalumo" });
-// Movie scripts only, so it isn't preloaded on every page.
+// Not preloaded, as only some kinds of spark use them.
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--font-bricolage",
+  preload: false,
+});
+const newsreader = Newsreader({ subsets: ["latin"], axes: ["opsz"], variable: "--font-newsreader", preload: false });
+const agbalumo = Agbalumo({ subsets: ["latin"], weight: "400", variable: "--font-agbalumo", preload: false });
 const courierPrime = Courier_Prime({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: "400",
   variable: "--font-courier-prime",
   preload: false,
 });
 
+const fonts = [instrumentSans, bricolage, newsreader, agbalumo, courierPrime].map((font) => font.variable).join(" ");
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "Sparks", template: "%s · Sparks" },
-  description: "Share short creative sparks, write them with AI, and talk them over.",
+  description:
+    "Share an idea before it’s finished. A film, a book, a joke, a haiku: say it in one sentence and Sparks drafts the rest.",
   openGraph: { siteName: "Sparks", type: "website" },
-  // The preview images are wide, so X shows them large.
+  // Makes X show the wide preview images large.
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f5fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#070c16" },
-  ],
-};
+const chosenTheme = async () => toTheme((await cookies()).get(THEME_COOKIE)?.value);
+
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await chosenTheme();
+  return {
+    themeColor: (["light", "dark"] as const).map((scheme) => ({
+      media: `(prefers-color-scheme: ${scheme})`,
+      color: barColor(theme, scheme),
+    })),
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = toTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const theme = await chosenTheme();
   return (
-    <html
-      lang="en"
-      data-theme={theme === "system" ? undefined : theme}
-      className={`${instrumentSans.variable} ${bricolage.variable} ${jetbrainsMono.variable} ${agbalumo.variable} ${courierPrime.variable}`}
-    >
+    <html lang="en" data-theme={theme === "system" ? undefined : theme} className={fonts}>
       <body>
-        <Providers theme={theme}>{children}</Providers>
+        <Providers theme={theme} renderedAt={new Date().getTime()}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

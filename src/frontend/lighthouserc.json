@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "url": ["http://localhost:3100/", "http://localhost:3100/u/nova_reyes", "http://localhost:3100/sign-in"],
+      "url": ["http://localhost:3100/", "http://localhost:3100/u/maria_reyes", "http://localhost:3100/sign-in"],
       "numberOfRuns": 3,
       "settings": {
         "preset": "desktop",

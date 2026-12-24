@@ -12,11 +12,6 @@ using Sparks.Api.Users.Services;
 
 namespace Sparks.Api.Users.Controllers;
 
-/// <summary>
-/// Members: finding them, their profile pages and the lists on them (posts,
-/// comments, liked posts, followers and following), following them, and
-/// editing your own profile. Reading is public; the rest needs a signed-in user.
-/// </summary>
 [ApiController]
 [Route("api/v1/users")]
 public sealed class UsersController(UserService users, FollowService follows, PostService posts, CommentService comments)
@@ -24,7 +19,7 @@ public sealed class UsersController(UserService users, FollowService follows, Po
 {
     [HttpGet]
     [AllowAnonymous]
-    public Task<CursorPage<UserSummary>> Search([FromQuery] UserSearchQuery query, CancellationToken ct) =>
+    public Task<CursorPage<MemberResponse>> Search([FromQuery] UserSearchQuery query, CancellationToken ct) =>
         users.SearchAsync(query, User.FindUserId(), ct);
 
     [HttpGet("{username}")]
@@ -48,7 +43,6 @@ public sealed class UsersController(UserService users, FollowService follows, Po
         return await comments.GetByAuthorAsync(authorId, page, User.FindUserId(), ct);
     }
 
-    /// <summary>The posts this member liked, newest post first.</summary>
     [HttpGet("{username}/liked")]
     [AllowAnonymous]
     public async Task<CursorPage<PostResponse>> GetLiked(string username, [FromQuery] PageRequest page, CancellationToken ct)
@@ -59,25 +53,26 @@ public sealed class UsersController(UserService users, FollowService follows, Po
 
     [HttpGet("{username}/followers")]
     [AllowAnonymous]
-    public Task<OpaqueCursorPage<MemberResponse>> GetFollowers(
-        string username, [FromQuery] OpaquePageRequest page, CancellationToken ct) =>
+    public Task<CursorPage<MemberResponse>> GetFollowers(
+        string username, [FromQuery] PageRequest page, CancellationToken ct) =>
         follows.GetFollowersAsync(username, page, User.FindUserId(), ct);
 
     [HttpGet("{username}/following")]
     [AllowAnonymous]
-    public Task<OpaqueCursorPage<MemberResponse>> GetFollowing(
-        string username, [FromQuery] OpaquePageRequest page, CancellationToken ct) =>
+    public Task<CursorPage<MemberResponse>> GetFollowing(
+        string username, [FromQuery] PageRequest page, CancellationToken ct) =>
         follows.GetFollowingAsync(username, page, User.FindUserId(), ct);
 
     [HttpPut("{username}/follow")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
     public Task<FollowState> Follow(string username, CancellationToken ct) =>
         follows.FollowAsync(User.GetUserId(), username, ct);
 
     [HttpDelete("{username}/follow")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
     public Task<FollowState> Unfollow(string username, CancellationToken ct) =>
         follows.UnfollowAsync(User.GetUserId(), username, ct);
 
-    /// <summary>Members the signed-in user might follow, for an empty Following feed.</summary>
     [HttpGet("me/suggestions")]
     public Task<IReadOnlyList<MemberResponse>> GetSuggestions([FromQuery] SuggestionsQuery query, CancellationToken ct) =>
         follows.SuggestAsync(User.GetUserId(), query.Limit, ct);
@@ -86,9 +81,8 @@ public sealed class UsersController(UserService users, FollowService follows, Po
     public Task<ProfileResponse> UpdateProfile(UpdateProfileRequest request, CancellationToken ct) =>
         users.UpdateProfileAsync(User.GetUserId(), request, ct);
 
-    /// <summary>Sets the profile picture from an uploaded image (multipart field <c>file</c>).</summary>
     [HttpPut("me/avatar")]
-    [RequestSizeLimit(ImageUploadService.MaxRequestBytes)]
+    [RequestSizeLimit(ImageUse.MaxRequestBytes)]
     [EnableRateLimiting(RateLimitPolicies.Uploads)]
     public Task<ProfileResponse> SetAvatar(IFormFile file, CancellationToken ct) =>
         users.SetAvatarAsync(User.GetUserId(), file, ct);

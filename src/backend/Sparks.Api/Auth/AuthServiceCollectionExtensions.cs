@@ -8,42 +8,36 @@ namespace Sparks.Api.Auth;
 
 public static class AuthServiceCollectionExtensions
 {
-    /// <summary>
-    /// Token issuing, JWT validation, the account lockout, and a fallback
-    /// policy that makes every endpoint require a signed-in user unless it is
-    /// marked <c>[AllowAnonymous]</c>.
-    /// </summary>
+    /// <summary>Every endpoint needs a signed-in user unless it's marked <c>[AllowAnonymous]</c>.</summary>
     public static IServiceCollection AddSparksAuth(this IServiceCollection services)
     {
         services.AddOptions<JwtOptions>()
             .BindConfiguration(JwtOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
-        services.AddOptions<AccountLockoutOptions>().BindConfiguration(AccountLockoutOptions.SectionName);
+        services.AddOptions<DemoOptions>().BindConfiguration(DemoOptions.SectionName);
 
         services.AddSingleton<TokenService>();
         services.AddSingleton<AuthCookies>();
-        services.AddSingleton<IAccountLockout, InMemoryAccountLockout>();
+        services.AddSingleton<AccountLockout>();
         services.AddSingleton<EndedSessions>();
+        services.AddScoped<DemoAccount>();
         services.AddScoped<AuthService>();
         services.AddScoped<PasswordResetService>();
+        services.AddScoped<AccountService>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
-        // Configured from the validated options when first needed, not while
-        // the app is being built, so every host (including tests) supplies its
-        // own key through ordinary configuration.
+        // Read when first needed, by when a test host has set its own key.
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<IOptions<JwtOptions>, TimeProvider, EndedSessions>((bearer, jwt, time, endedSessions) =>
+            .Configure<IOptions<JwtOptions>, TimeProvider>((bearer, jwt, time) =>
             {
-                // Keep claim names as issued ("sub", "sid") instead of mapping
-                // them to long XML-schema URIs.
+                // Keep the short claim names (sub, sid).
                 bearer.MapInboundClaims = false;
                 bearer.TokenValidationParameters = TokenService.ValidationParameters(jwt.Value, time);
                 bearer.Events = new JwtBearerEvents
                 {
-                    // Server-rendered pages forward the token in the
-                    // Authorization header; browser calls carry the cookie.
+                    // Server-rendered pages send the token in the Authorization header, browsers in the cookie.
                     OnMessageReceived = context =>
                     {
                         if (!context.Request.Headers.ContainsKey(HeaderNames.Authorization))
@@ -53,15 +47,13 @@ public static class AuthServiceCollectionExtensions
 
                         return Task.CompletedTask;
                     },
-                    OnTokenValidated = context =>
+                    OnTokenValidated = async context =>
                     {
-                        var sessionId = context.Principal?.FindFirst(AuthClaims.SessionId)?.Value;
-                        if (!long.TryParse(sessionId, out var id) || endedSessions.Contains(id))
+                        var auth = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
+                        if (!await auth.IsActiveAsync(context.Principal!.GetSessionId(), context.HttpContext.RequestAborted))
                         {
                             context.Fail("The session has ended.");
                         }
-
-                        return Task.CompletedTask;
                     },
                 };
             });

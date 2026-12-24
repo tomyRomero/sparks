@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { useId, useState } from "react";
+import { ComposeLink } from "@/components/compose/compose-link";
+import { WHO_TO_FOLLOW, WhoToFollow } from "@/components/profile/who-to-follow";
+import { Button } from "@/components/ui/button";
+import { BoltIcon, CheckIcon, PersonAddIcon, PictureIcon } from "@/components/ui/icons";
+import type { Member, Profile } from "@/lib/api/types";
+import { type FirstVisitPart, firstVisitCookie } from "@/lib/first-visit";
+import { savePreference } from "@/lib/preferences";
+import { useProfile } from "@/lib/queries/follows";
+import { removeWithFocus } from "@/lib/use-return-focus";
+import { useFeedFilter } from "./feed-tabs";
+
+type FirstVisitProps = {
+  profile: Profile;
+  suggestions: Member[];
+  hidden: FirstVisitPart[];
+};
+
+export function FirstVisit({ profile, suggestions, hidden: initiallyHidden }: FirstVisitProps) {
+  const [hidden, setHidden] = useState(initiallyHidden);
+  const [{ following }] = useFeedFilter();
+  const change = (next: FirstVisitPart[]) => {
+    setHidden(next);
+    savePreference(firstVisitCookie(profile.id), next.join("."));
+  };
+  const hide = (part: FirstVisitPart) => change([...hidden, part]);
+  const showPeople = () => {
+    change(hidden.filter((part) => part !== "people"));
+    // The section is there after this render.
+    requestAnimationFrame(() => document.getElementById(WHO_TO_FOLLOW)?.scrollIntoView({ block: "center" }));
+  };
+
+  return (
+    <>
+      {!hidden.includes("start") && (
+        <Section title="Start here" onHide={() => hide("start")} className="px-gutter pt-1.5 pb-5">
+          <Steps profile={profile} onSeePeople={showPeople} />
+        </Section>
+      )}
+      {/* An empty Following feed lists them itself. */}
+      {!hidden.includes("people") && !following && suggestions.length > 0 && (
+        <Section title="People to follow" onHide={() => hide("people")} className="px-gutter pb-6.5">
+          <WhoToFollow initial={suggestions} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+type SectionProps = { title: string; onHide: () => void; className: string; children: React.ReactNode };
+
+function Section({ title, onHide, className, children }: SectionProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={`${className} md:px-0 wide:pt-7 wide:pb-6.5`}>
+      <header className="flex items-center justify-between">
+        <h2 id={id} className="text-section">
+          {title}
+        </h2>
+        <Button variant="ghost" size="sm" onClick={() => removeWithFocus(onHide)} className="-mr-3 px-3 font-semibold">
+          Hide <span className="sr-only">{title}</span>
+        </Button>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Steps({ profile: initial, onSeePeople }: { profile: Profile; onSeePeople: () => void }) {
+  const profile = useProfile(initial);
+  return (
+    <ul className="wide:mt-2.5 wide:grid wide:grid-cols-3 wide:gap-x-8.5">
+      <Step
+        icon={<PictureIcon />}
+        title="Add your picture"
+        hint="So people know who’s talking."
+        done={profile.avatarUrl !== null}
+      >
+        <Link href="/settings/profile">Choose</Link>
+      </Step>
+      <Step
+        icon={<PersonAddIcon />}
+        title="Follow someone"
+        hint="Their sparks show under Following."
+        done={profile.followingCount > 0}
+      >
+        <button type="button" onClick={onSeePeople}>
+          See people
+        </button>
+      </Step>
+      <Step icon={<BoltIcon />} title="Share a spark" hint="One sentence is enough." done={profile.postCount > 0}>
+        <ComposeLink>New spark</ComposeLink>
+      </Step>
+    </ul>
+  );
+}
+
+type StepProps = {
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  done: boolean;
+  children: React.ReactNode;
+};
+
+function Step({ icon, title, hint, done, children }: StepProps) {
+  return (
+    <li className="grid min-h-18 grid-cols-[46px_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 wide:grid-cols-[50px_minmax(0,1fr)] wide:items-start wide:gap-x-3.5 wide:py-0">
+      <span
+        aria-hidden
+        className="grid size-11.5 place-items-center rounded-full bg-say wide:row-span-2 wide:size-12.5 [&_svg]:size-5.75"
+      >
+        {done ? <CheckIcon className="text-here" /> : icon}
+      </span>
+      <div>
+        <h3 className={`text-name font-bold wide:pt-0.75 ${done ? "text-soft" : ""}`}>{title}</h3>
+        <p className="text-small/[1.35] text-pretty text-soft">{done ? "Done" : hint}</p>
+      </div>
+      {!done && (
+        <Button asChild variant="secondary" className="wide:col-start-2 wide:mt-3 wide:justify-self-start">
+          {children}
+        </Button>
+      )}
+    </li>
+  );
+}

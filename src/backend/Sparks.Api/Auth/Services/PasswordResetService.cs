@@ -7,15 +7,12 @@ using Sparks.Api.Common.Email;
 
 namespace Sparks.Api.Auth.Services;
 
-/// <summary>
-/// Forgot-password links: single-use, valid for an hour, stored only as
-/// hashes. A reset ends every session, since someone resetting a password may
-/// suspect their account is in someone else's hands.
-/// </summary>
+/// <summary>A reset ends every session, in case someone else was signed in.</summary>
 public sealed class PasswordResetService(
     SparksDbContext db,
     AuthService auth,
-    IAccountLockout lockout,
+    EndedSessions endedSessions,
+    AccountLockout lockout,
     IEmailSender email,
     IOptions<FrontendOptions> frontend,
     TimeProvider time,
@@ -23,10 +20,7 @@ public sealed class PasswordResetService(
 {
     private static readonly TimeSpan LinkLifetime = TimeSpan.FromHours(1);
 
-    /// <summary>
-    /// Emails a reset link if the address has an account. Callers answer the
-    /// same way either way, so the endpoint can't be used to find accounts.
-    /// </summary>
+    /// <summary>Ends the same with or without an account, and the caller's answer must not tell which.</summary>
     public async Task RequestResetAsync(string emailAddress, CancellationToken ct)
     {
         var address = emailAddress.Trim();
@@ -67,52 +61,56 @@ public sealed class PasswordResetService(
 
                 {link}
 
-                If that wasn't you, ignore this email; your password stays the same.
+                If that wasn’t you, ignore this email. Your password stays the same.
                 """),
             ct);
 
         logger.LogInformation("Password reset link issued for user {UserId}", user.Id);
     }
 
-    /// <summary>Sets a new password from a reset link, then signs the account out everywhere.</summary>
-    /// <exception cref="InvalidResetTokenException">The link is unknown, used, replaced or expired.</exception>
     public async Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct)
     {
         var now = time.GetUtcNow().UtcDateTime;
         var hash = TokenService.Hash(token);
-        var stored = await db.PasswordResetTokens
+        var stored = await db.PasswordResetTokens.AsNoTracking()
             .Include(resetToken => resetToken.User)
             .SingleOrDefaultAsync(resetToken => resetToken.TokenHash == hash, ct);
         if (stored is null || stored.UsedAt is not null || stored.ExpiresAt <= now)
         {
-            throw new InvalidResetTokenException();
+            throw AuthErrors.InvalidResetLink();
         }
 
-        // Hashed before the transaction so row locks aren't held during BCrypt.
+        // BCrypt takes a while, and no row should be locked meanwhile.
         var passwordHash = Passwords.Hash(newPassword);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        List<long> ended = [];
+        await db.InTransactionAsync(
+            async () =>
+            {
+                // Submitted twice at once, a link is claimed only once. A UsedAt equal to now is this request's own
+                // claim, from a commit whose answer was lost.
+                var claimed = await db.PasswordResetTokens
+                    .Where(resetToken => resetToken.Id == stored.Id
+                        && (resetToken.UsedAt == null || resetToken.UsedAt == now))
+                    .ExecuteUpdateAsync(set => set.SetProperty(resetToken => resetToken.UsedAt, now), ct);
+                if (claimed == 0)
+                {
+                    throw AuthErrors.InvalidResetLink();
+                }
 
-        // Claimed with a conditional update, so a link submitted twice at once
-        // still works only once.
-        var claimed = await db.PasswordResetTokens
-            .Where(resetToken => resetToken.Id == stored.Id && resetToken.UsedAt == null)
-            .ExecuteUpdateAsync(set => set.SetProperty(resetToken => resetToken.UsedAt, now), ct);
-        if (claimed == 0)
-        {
-            throw new InvalidResetTokenException();
-        }
+                await db.Users
+                    .Where(user => user.Id == stored.UserId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(user => user.PasswordHash, passwordHash), ct);
+                ended.AddRange(
+                    await auth.RevokeAsync(db.Sessions.Where(session => session.UserId == stored.UserId), ct));
+            },
+            ct);
+        endedSessions.Add(ended);
 
-        stored.User.PasswordHash = passwordHash;
-        await db.SaveChangesAsync(ct);
-        await auth.RevokeAllSessionsAsync(stored.UserId, ct);
-        await transaction.CommitAsync(ct);
-
-        // The lockout message points people here, so a reset also unlocks.
-        lockout.Clear(AccountLockout.AccountKey(stored.UserId));
+        // The lockout message tells people to reset their password.
+        lockout.ClearEverywhere(stored.User.Username);
+        lockout.ClearEverywhere(stored.User.Email);
 
         logger.LogInformation("Password reset for user {UserId}; all sessions ended", stored.UserId);
     }
 }
-
-public sealed class InvalidResetTokenException() : Exception("The password reset link is invalid or has expired.");

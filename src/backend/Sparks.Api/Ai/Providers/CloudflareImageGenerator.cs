@@ -6,17 +6,14 @@ using Sparks.Api.Storage.Services;
 
 namespace Sparks.Api.Ai.Providers;
 
-/// <summary>
-/// Paints with Cloudflare Workers AI. The default model (FLUX.1 schnell)
-/// answers with the image as base64 inside Cloudflare's JSON envelope.
-/// </summary>
+/// <summary>The image comes back as base64 in a JSON envelope.</summary>
 public sealed class CloudflareImageGenerator(
     HttpClient http, IOptions<CloudflareAiOptions> options, ILogger<CloudflareImageGenerator> logger) : IImageGenerator
 {
     public const string BaseAddress = "https://api.cloudflare.com/";
 
-    /// <summary>FLUX.1 schnell's most steps: the best quality it offers.</summary>
-    private const int Steps = 8;
+    /// <summary>What FLUX.1 schnell is made for. Each step costs part of the day's free allowance.</summary>
+    private const int Steps = 4;
 
     public async Task<byte[]> GenerateAsync(string prompt, CancellationToken ct)
     {
@@ -34,8 +31,7 @@ public sealed class CloudflareImageGenerator(
             using var response = await http.SendAsync(message, ct);
             if (!response.IsSuccessStatusCode)
             {
-                // Cloudflare answers 400 when its safety filter flags a prompt,
-                // among other errors; the body says which.
+                // A prompt the safety filter flags is a 400 too. The body says which.
                 var body = await response.Content.ReadAsStringAsync(ct);
                 logger.LogWarning("Cloudflare Workers AI answered {StatusCode}", (int)response.StatusCode);
                 throw body.Contains("NSFW", StringComparison.OrdinalIgnoreCase) ? AiErrors.Declined() : AiErrors.Unavailable();

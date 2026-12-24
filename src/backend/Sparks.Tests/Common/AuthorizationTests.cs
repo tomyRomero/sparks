@@ -9,14 +9,9 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Common;
 
-/// <summary>
-/// What a guest can reach. Every route the API maps is called without
-/// credentials, so an endpoint added later is covered without a test of its
-/// own, and one opened to guests by mistake fails here.
-/// </summary>
+/// <summary>Calls every mapped route as a guest, to catch one opened by mistake.</summary>
 public sealed class AuthorizationTests(SparksApiFactory factory)
 {
-    /// <summary>Signing up and in, the health probes, and reading what's public.</summary>
     private static readonly string[] OpenToGuests =
     [
         "GET health/live",
@@ -24,6 +19,8 @@ public sealed class AuthorizationTests(SparksApiFactory factory)
         "POST api/v1/auth/signup",
         "GET api/v1/auth/username-available",
         "POST api/v1/auth/login",
+        "GET api/v1/auth/demo",
+        "POST api/v1/auth/demo",
         "POST api/v1/auth/refresh",
         "POST api/v1/auth/logout",
         "POST api/v1/auth/forgot-password",
@@ -63,8 +60,7 @@ public sealed class AuthorizationTests(SparksApiFactory factory)
 
             using var response = await guest.SendAsync(request, Ct);
 
-            // Sign-in challenges name the scheme to use. An endpoint's own 401,
-            // such as a refresh with no cookie, doesn't, and means it was reached.
+            // A sign-in challenge names a scheme. An endpoint's own 401 doesn't, and means it was reached.
             var challenged = response.StatusCode == HttpStatusCode.Unauthorized && response.Headers.WwwAuthenticate.Count > 0;
             if (!challenged)
             {
@@ -75,7 +71,6 @@ public sealed class AuthorizationTests(SparksApiFactory factory)
         reached.Should().BeEquivalentTo(OpenToGuests);
     }
 
-    /// <summary>Each mapped method and route, with its parameters filled in.</summary>
     private IEnumerable<(string Name, string Method, string Path)> Routes()
     {
         var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();

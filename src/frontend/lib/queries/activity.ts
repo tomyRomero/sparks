@@ -2,10 +2,10 @@
 
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import type { ActivityItem, OpaquePage } from "@/lib/api/types";
+import type { ActivityItem, CursorPage } from "@/lib/api/types";
 import { queryKeys } from "./keys";
 
-type ActivityPages = InfiniteData<OpaquePage<ActivityItem>>;
+type ActivityPages = InfiniteData<CursorPage<ActivityItem>>;
 
 /** Marks activity read up to a moment and refreshes the badge. */
 export async function markActivityRead(queryClient: QueryClient, upTo: string) {

@@ -1,54 +1,57 @@
 import Image from "next/image";
+import { pickBy } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 type AvatarProps = {
   name: string;
   src: string | null;
-  size?: number;
-  /** Shows the green dot when true. Left out where presence isn't shown. */
+  size?: number | readonly [phone: number, computer: number];
+  /** Left out where presence isn't shown. */
   online?: boolean;
+  /** On the lower right edge: a plus, a heart. */
+  sign?: React.ReactNode;
   className?: string;
 };
 
-/** Dark enough for white initials (4.5:1), picked by name so it's stable. */
-const tones = ["#3b5bdb", "#7048e8", "#2b7a3b", "#0b7285", "#c2255c", "#1864ab", "#495867", "#9c36b5"];
+const grounds = ["film", "book", "artwork", "fashion", "photo", "dawn", "quote", "joke", "night"] as const;
 
-export function Avatar({ name, src, size = 40, online, className }: AvatarProps) {
-  const style = { width: size, height: size };
-  const face = src ? (
-    <Image
-      src={src}
-      alt=""
-      width={size}
-      height={size}
-      className={cn("shrink-0 rounded-full bg-raised object-cover", className)}
-      style={style}
-    />
-  ) : (
-    <span
-      aria-hidden
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full font-display font-semibold text-white",
-        className,
-      )}
-      style={{ ...style, fontSize: size * 0.38, backgroundColor: tones[hash(name) % tones.length] }}
-    >
-      {initials(name)}
-    </span>
-  );
-
-  if (online === undefined) return face;
-  // Where presence shows, the picture keeps this wrapper either way, so
-  // coming online adds the dot without loading the picture again.
-  const dot = Math.max(10, Math.round(size * 0.28));
+export function Avatar({ name, src, size = 40, online = false, sign, className }: AvatarProps) {
+  const [phone, computer] = typeof size === "number" ? [size, size] : size;
   return (
-    <span className="relative inline-flex shrink-0">
-      {face}
+    <span
+      style={{ "--phone": `${phone}px`, "--computer": `${computer}px` } as React.CSSProperties}
+      className={cn("relative inline-block size-(--phone) shrink-0 rounded-full wide:size-(--computer)", className)}
+    >
+      {src ? (
+        <Image
+          src={src}
+          alt=""
+          width={computer}
+          height={computer}
+          className="size-full rounded-[inherit] bg-[#f6e6cc] object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden
+          style={{ backgroundColor: `var(--pale-${pickBy(name, grounds)})` }}
+          className="@container-size grid size-full place-items-center rounded-[inherit] text-print"
+        >
+          {/* Drawn by CSS, to keep the initials out of a button's visible label. */}
+          <span
+            data-initials={initials(name)}
+            className={cn(
+              "text-[length:max(11px,30cqw)] leading-none font-bold tracking-[-0.02em] before:content-[attr(data-initials)]",
+              sign && "-translate-y-[12cqw]",
+            )}
+          />
+        </span>
+      )}
+      {sign}
+      {/* Apart from the picture, which doesn't load again when the dot comes and goes. */}
       {online && (
         <span
           aria-hidden
-          className="absolute -right-px -bottom-px rounded-full border-2 border-surface bg-online"
-          style={{ width: dot, height: dot }}
+          className="absolute -right-0.5 -bottom-0.5 box-content size-[max(14px,26.7%)] rounded-full border-[2.5px] border-wall bg-here"
         />
       )}
     </span>
@@ -58,10 +61,4 @@ export function Avatar({ name, src, size = 40, online, className }: AvatarProps)
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : "")).toUpperCase() || "?";
-}
-
-function hash(text: string) {
-  let value = 0;
-  for (const char of text) value = (value * 31 + char.charCodeAt(0)) >>> 0;
-  return value;
 }

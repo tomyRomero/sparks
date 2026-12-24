@@ -33,19 +33,11 @@ export function utf8Length(value: string): number {
   return new TextEncoder().encode(value).length;
 }
 
-/** Each password rule and whether a value meets it, for a live checklist. */
-export function passwordChecks(value: string) {
-  return {
-    longEnough: value.length >= limits.passwordMin,
-    shortEnough: utf8Length(value) <= limits.passwordMaxBytes,
-  };
-}
-
 export function passwordProblem(value: string): string | undefined {
   if (value === "") return "Enter a password.";
-  const { longEnough, shortEnough } = passwordChecks(value);
-  if (!longEnough) return `Use at least ${limits.passwordMin} characters.`;
-  if (!shortEnough) return "That's too long. Use up to 72 letters and digits, or fewer with accents or emoji.";
+  if (value.length < limits.passwordMin) return `Use at least ${limits.passwordMin} characters.`;
+  if (utf8Length(value) > limits.passwordMaxBytes)
+    return `That’s too long. Use up to ${limits.passwordMaxBytes} letters and digits, or fewer with accents or emoji.`;
   return undefined;
 }
 

@@ -1,0 +1,165 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { CharacterCount } from "@/components/ui/character-count";
+import { Field, fieldDescription } from "@/components/ui/field";
+import { FormMessage } from "@/components/ui/form-message";
+import { Input, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { api } from "@/lib/api/client";
+import { ApiError, errorMessage } from "@/lib/api/problem";
+import type { Profile } from "@/lib/api/types";
+import { stopIfInvalid, useLastingField, useRefusedFocus } from "@/lib/forms";
+import { limits } from "@/lib/limits";
+import { updateCachedPerson } from "@/lib/queries/cache";
+import { queryKeys } from "@/lib/queries/keys";
+import { forgetWords, places } from "@/lib/unsent-words";
+import { displayNameProblem } from "@/lib/validation";
+import { PictureField } from "./picture-field";
+import { settingsColumnStyle, settingsSectionStyle } from "./settings-section";
+
+type Values = { displayName: string; bio: string };
+type State = {
+  values?: Values;
+  refused?: Partial<Values>;
+  error?: string;
+};
+
+export function ProfileForm({ profile: initial }: { profile: Profile }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [profile, setProfile] = useState(initial);
+  const displayName = useLastingField(places.name, profile.displayName, displayNameProblem);
+  const bio = useLastingField(places.bio, profile.bio ?? "", () => undefined);
+
+  // Every cached spark and comment holds its author's name and picture. Those
+  // lists reload the next time they're shown, and the sidebar reloads now.
+  function changed(updated: Profile) {
+    const { username, displayName, bio, avatarUrl } = updated;
+    setProfile(updated);
+    updateCachedPerson(queryClient, username, (person) => ({ ...person, displayName, bio, avatarUrl }));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.posts });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.comments });
+    router.refresh();
+  }
+
+  const [state, save, pending] = useActionState<State, FormData>(async (_, form) => {
+    const values: Values = {
+      displayName: String(form.get("displayName")).trim(),
+      bio: String(form.get("bio")).trim(),
+    };
+    try {
+      changed(await api<Profile>("/users/me", { method: "PATCH", json: values }));
+    } catch (error) {
+      const refused = refusedFields(error);
+      return refused ? { values, refused } : { error: errorMessage(error) };
+    }
+    toast.success("Saved");
+    return {};
+  }, {});
+  const { values, refused } = state;
+  useRefusedFocus(state, refused?.displayName ? "displayName" : refused?.bio && "bio");
+
+  // The API's error on a field shows until that field changes.
+  const nameError =
+    displayName.error ?? (values?.displayName === displayName.value.trim() ? refused?.displayName : undefined);
+  const bioError = values?.bio === bio.value.trim() ? refused?.bio : undefined;
+  const newName = displayName.value.trim() !== profile.displayName;
+  const newBio = bio.value.trim() !== (profile.bio ?? "");
+  useEffect(() => {
+    if (!newName) forgetWords(places.name);
+    if (!newBio) forgetWords(places.bio);
+  }, [newName, newBio]);
+  useEffect(() => {
+    if (!newName && !newBio) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [newName, newBio]);
+  return (
+    <section aria-label="Profile" className={settingsSectionStyle}>
+      <PictureField profile={profile} onChanged={changed} />
+      <form
+        action={save}
+        noValidate
+        onSubmit={(event) => stopIfInvalid(event, [["displayName", displayName]])}
+        className={settingsColumnStyle}
+      >
+        <Field
+          id="displayName"
+          label="Name"
+          error={nameError}
+          aside={<CharacterCount length={displayName.value.length} max={limits.displayNameMax} />}
+        >
+          <Input
+            id="displayName"
+            name="displayName"
+            autoComplete="name"
+            required
+            maxLength={limits.displayNameMax}
+            data-unsent={newName || undefined}
+            {...displayName.props}
+            {...fieldDescription("displayName", nameError)}
+          />
+        </Field>
+        <Field
+          id="bio"
+          label="Bio"
+          error={bioError}
+          aside={<CharacterCount length={bio.value.length} max={limits.bioMax} />}
+        >
+          <Textarea
+            id="bio"
+            name="bio"
+            maxLength={limits.bioMax}
+            data-unsent={newBio || undefined}
+            {...bio.props}
+            {...fieldDescription("bio", bioError)}
+          />
+        </Field>
+        {state.error && <FormMessage tone="error">{state.error}</FormMessage>}
+        <div className="flex items-center gap-4 text-label text-soft">
+          <Button type="submit" size="lg" disabled={pending || !(newName || newBio)} aria-busy={pending}>
+            {pending ? "Saving…" : "Save"}
+          </Button>
+          <span className="min-w-0 wrap-anywhere">Your username stays @{profile.username}.</span>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function refusedFields(error: unknown): Partial<Values> | null {
+  if (!(error instanceof ApiError)) return null;
+  const refused = { displayName: error.fieldError("displayName"), bio: error.fieldError("bio") };
+  return refused.displayName || refused.bio ? refused : null;
+}
+
+export function ProfileFormSkeleton() {
+  return (
+    <div aria-hidden className={settingsSectionStyle}>
+      <div className="flex items-center gap-4 wide:grid wide:content-start">
+        <Skeleton className="size-24 shrink-0 rounded-full wide:size-40" />
+        <div className="flex flex-wrap items-center">
+          <Skeleton className="h-control w-39 rounded-full" />
+          <Skeleton className="mx-5 my-3.75 h-4 w-15" />
+        </div>
+      </div>
+      <div className={settingsColumnStyle}>
+        <div className="grid gap-2">
+          <Skeleton className="my-[2.75px] h-3.5 w-12" />
+          <Skeleton className="h-form rounded-field" />
+        </div>
+        <div className="grid gap-2">
+          <Skeleton className="my-[2.75px] h-3.5 w-8" />
+          <Skeleton className="h-26 rounded-field" />
+        </div>
+        <Skeleton className="h-form w-24 rounded-full" />
+      </div>
+    </div>
+  );
+}

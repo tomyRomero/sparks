@@ -2,13 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 
 namespace Sparks.Api.Common.Errors;
 
-/// <summary>
-/// Ends requests the client abandoned with a 499 instead of a logged 500.
-/// </summary>
-/// <remarks>
-/// ASP.NET Core does this for <see cref="OperationCanceledException"/> already,
-/// but SqlClient reports a cancelled command as a <c>SqlException</c>.
-/// </remarks>
+/// <summary>SqlClient reports a cancelled command as a <c>SqlException</c>, which would be logged as a 500.</summary>
 public sealed class AbortedRequestHandler(ILogger<AbortedRequestHandler> logger) : IExceptionHandler
 {
     public ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)

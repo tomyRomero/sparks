@@ -1,19 +1,21 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
+using Sparks.Api.Realtime;
 
 namespace Sparks.Api.Auth.Services;
 
 /// <summary>
-/// Sessions that ended while their access tokens were still valid. Requests
-/// carrying one are refused, so signing out or resetting a password takes
-/// effect at once instead of when the token expires.
+/// Sessions that have ended while their access tokens are still good. In memory, for a single instance.
 /// </summary>
-/// <remarks>In memory for a single instance, like the lockout counters.</remarks>
-public sealed class EndedSessions(IOptions<JwtOptions> jwt, TimeProvider time)
+public sealed class EndedSessions(IOptions<JwtOptions> jwt, SessionConnections connections, TimeProvider time)
 {
     private readonly ConcurrentDictionary<long, DateTimeOffset> _ended = new();
 
-    public void Add(IEnumerable<long> sessionIds)
+    /// <summary>
+    /// Call it once the sessions are ended in the database. If that transaction had to run again, pass the ids from both
+    /// runs, because the second may find nothing left to end.
+    /// </summary>
+    public void Add(IReadOnlyCollection<long> sessionIds)
     {
         var now = time.GetUtcNow();
         foreach (var (id, until) in _ended)
@@ -30,6 +32,8 @@ public sealed class EndedSessions(IOptions<JwtOptions> jwt, TimeProvider time)
         {
             _ended[id] = forgetAt;
         }
+
+        connections.Close(sessionIds);
     }
 
     public bool Contains(long sessionId) =>

@@ -11,10 +11,6 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Common;
 
-/// <summary>
-/// Behaviour every endpoint gets from the shared pipeline: health probes,
-/// security headers, and the shape of error responses.
-/// </summary>
 public sealed class PipelineTests(SparksApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -32,11 +28,12 @@ public sealed class PipelineTests(SparksApiFactory factory)
     [Fact]
     public async Task Responses_carry_the_security_headers()
     {
-        var response = await factory.CreateClient().GetAsync("/health/live", Ct);
+        var response = await factory.CreateClient().GetAsync("/api/v1/posts", Ct);
 
-        response.Headers.GetValues("X-Content-Type-Options").Should().ContainSingle("nosniff");
-        response.Headers.GetValues("X-Frame-Options").Should().ContainSingle("DENY");
-        response.Headers.GetValues("Referrer-Policy").Should().ContainSingle("no-referrer");
+        response.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
+        response.Headers.GetValues("X-Frame-Options").Should().Equal("DENY");
+        response.Headers.GetValues("Referrer-Policy").Should().Equal("no-referrer");
+        response.Headers.GetValues("Cache-Control").Should().Equal("no-store");
         response.Headers.GetValues("Content-Security-Policy").Should().ContainSingle()
             .Which.Should().Contain("default-src 'none'");
     }
@@ -61,21 +58,42 @@ public sealed class PipelineTests(SparksApiFactory factory)
     [Fact]
     public async Task Anonymous_requests_to_unknown_routes_get_a_401_problem()
     {
-        // Sign-in is required by default, so an anonymous caller can't tell
-        // which routes exist.
+        // Not a 404. That would tell a guest which routes exist.
         var response = await factory.CreateClient().GetAsync("/no-such-route", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         response.Headers.Should().Contain(header => header.Key == "X-Content-Type-Options");
+        (await response.ProblemCodeAsync(Ct)).Should().Be("UNAUTHORIZED");
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/v1/posts?kind=42", HttpStatusCode.BadRequest, "VALIDATION_FAILED")]
+    [InlineData("GET", "/no-such-route", HttpStatusCode.NotFound, "NOT_FOUND")]
+    [InlineData("DELETE", "/api/v1/posts", HttpStatusCode.MethodNotAllowed, "METHOD_NOT_ALLOWED")]
+    [InlineData("POST", "/api/v1/posts", HttpStatusCode.UnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE")]
+    public async Task The_frameworks_own_refusals_carry_a_code_too(
+        string method, string path, HttpStatusCode status, string code)
+    {
+        var (member, _) = await factory.SignedInClientAsync(Ct);
+        using var request = new HttpRequestMessage(new HttpMethod(method), path) { Content = new StringContent("plain") };
+
+        var response = await member.SendAsync(request, Ct);
+
+        response.StatusCode.Should().Be(status);
+        (await response.ProblemCodeAsync(Ct)).Should().Be(code);
     }
 
     [Fact]
     public async Task Unhandled_exceptions_return_a_generic_500_without_internals()
     {
+        var logs = new CapturingLogSink();
         using var throwingApi = factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
-                services.AddControllers().AddApplicationPart(typeof(ThrowingController).Assembly)));
+            {
+                services.AddControllers().AddApplicationPart(typeof(ThrowingController).Assembly);
+                services.AddSingleton<ILogEventSink>(logs);
+            }));
 
         var response = await throwingApi.CreateClient().GetAsync(ThrowingController.Path, Ct);
 
@@ -84,7 +102,11 @@ public sealed class PipelineTests(SparksApiFactory factory)
         var body = await response.Content.ReadAsStringAsync(Ct);
         body.Should().NotContain(ThrowingController.SecretMessage);
         body.Should().NotContain(nameof(ThrowingController));
-        JsonDocument.Parse(body).RootElement.GetProperty("traceId").GetString().Should().NotBeNullOrEmpty();
+        var problem = JsonDocument.Parse(body).RootElement;
+        problem.GetProperty("code").GetString().Should().Be("INTERNAL_SERVER_ERROR");
+        logs.Events.Should().Contain(
+            log => log.Level == LogEventLevel.Error && log.TraceId.ToString() == problem.GetProperty("traceId").GetString(),
+            "the trace id is how someone's error is found in the log");
     }
 
     [Fact]

@@ -17,8 +17,7 @@ internal sealed class RefreshTokenEntityConfiguration : IEntityTypeConfiguration
             .HasForeignKey(token => token.SessionId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // SQL Server can't cascade through a self-reference; tokens are only
-        // ever deleted together with their session.
+        // SQL Server can't cascade a self-reference. Tokens go with their session, or once expired, oldest first.
         builder.HasOne(token => token.ReplacedBy)
             .WithOne()
             .HasForeignKey<RefreshTokenEntity>(token => token.ReplacedById)

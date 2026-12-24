@@ -1,33 +1,44 @@
+import { useSyncExternalStore } from "react";
 import type { SparkKind, UploadedImage } from "@/lib/api/types";
 import { isKind } from "@/lib/kinds";
 import { limits } from "@/lib/limits";
+import { forgetKept, keptUnder, onKeptElsewhere } from "@/lib/local-storage";
 
-/** What the composer keeps in this browser between visits, per member. */
-export type ComposeDraft = {
+export type WrittenDraft = {
   withAi: boolean;
   kind: SparkKind;
-  /** The AI idea box. */
   idea: string;
   /** The idea the body was drafted from, if the AI wrote it. */
   draftedFrom: string | null;
   body: string;
   imagePrompt: string;
   image: DraftImage | null;
+};
+
+/** What the composer keeps in this browser between visits, per member. */
+export type ComposeDraft = WrittenDraft & {
+  /** What a new draft or starting over replaced. */
+  setAside: WrittenDraft | null;
   savedAt: number;
 };
 
-export type DraftImage = UploadedImage & { uploadedAt: number };
+export type DraftImage = UploadedImage & { description: string; uploadedAt: number };
 
 const PREFIX = "sparks:draft:";
 
 /**
  * How long a draft keeps its picture. Uploads nothing uses are swept after a
- * day (StorageOptions.KeepUnusedFor); past this, the picture may be gone.
+ * day (UploadRegister.KeepUnusedFor); past this, the picture may be gone.
  */
 export const DRAFT_IMAGE_KEEP_MS = 20 * 60 * 60 * 1000;
 
-export function hasContent(draft: Pick<ComposeDraft, "body" | "image">): boolean {
-  return draft.body.trim() !== "" || draft.image !== null;
+export function hasContent({
+  idea,
+  body,
+  image,
+  setAside,
+}: Pick<ComposeDraft, "idea" | "body" | "image" | "setAside">): boolean {
+  return idea.trim() !== "" || body.trim() !== "" || image !== null || setAside !== null;
 }
 
 /** A stored draft, or null when there's none or it doesn't read as one. */
@@ -39,9 +50,13 @@ export function parseDraft(raw: string | null, now: number): ComposeDraft | null
   } catch {
     return null;
   }
-  if (!isRecord(value) || !isKind(value.kind) || typeof value.body !== "string" || typeof value.savedAt !== "number") {
-    return null;
-  }
+  const written = readWritten(value, now);
+  if (!written || !isRecord(value) || typeof value.savedAt !== "number") return null;
+  return { ...written, setAside: readWritten(value.setAside, now), savedAt: value.savedAt };
+}
+
+function readWritten(value: unknown, now: number): WrittenDraft | null {
+  if (!isRecord(value) || !isKind(value.kind) || typeof value.body !== "string") return null;
 
   const { image } = value;
   const freshImage =
@@ -50,7 +65,7 @@ export function parseDraft(raw: string | null, now: number): ComposeDraft | null
     typeof image.url === "string" &&
     typeof image.uploadedAt === "number" &&
     now - image.uploadedAt < DRAFT_IMAGE_KEEP_MS;
-  // The AI doesn't write plain sparks, so that pair can't come back as AI.
+  // The AI doesn't write plain sparks. A stored draft may still say it did.
   const withAi = value.withAi === true && value.kind !== "regular";
   return {
     withAi,
@@ -60,9 +75,13 @@ export function parseDraft(raw: string | null, now: number): ComposeDraft | null
     body: value.body.slice(0, limits.postBodyMax),
     imagePrompt: text(value.imagePrompt, limits.aiPromptMax),
     image: freshImage
-      ? { key: image.key as string, url: image.url as string, uploadedAt: image.uploadedAt as number }
+      ? {
+          key: image.key as string,
+          url: image.url as string,
+          description: text(image.description, limits.imageDescriptionMax),
+          uploadedAt: image.uploadedAt as number,
+        }
       : null,
-    savedAt: value.savedAt,
   };
 }
 
@@ -74,35 +93,54 @@ export function loadDraft(viewerId: number): ComposeDraft | null {
   }
 }
 
-/** Whether it was kept: storage can be full or blocked. */
-export function saveDraft(viewerId: number, draft: ComposeDraft): boolean {
+/** False when storage is full or blocked. */
+let kept = true;
+const watchers = new Set<() => void>();
+
+function setKept(next: boolean) {
+  kept = next;
+  watchers.forEach((tell) => tell());
+}
+
+function watch(tell: () => void) {
+  watchers.add(tell);
+  return () => watchers.delete(tell);
+}
+
+export function useDraftKept(): boolean {
+  return useSyncExternalStore(
+    watch,
+    () => kept,
+    () => true,
+  );
+}
+
+export function saveDraft(viewerId: number, draft: ComposeDraft) {
   try {
     window.localStorage.setItem(PREFIX + viewerId, JSON.stringify(draft));
-    return true;
+    setKept(true);
   } catch {
-    return false;
+    setKept(false);
   }
 }
 
 export function forgetDraft(viewerId: number) {
-  try {
-    window.localStorage.removeItem(PREFIX + viewerId);
-  } catch {
-    // Nothing was kept, then.
-  }
+  forgetKept(PREFIX + viewerId);
+  setKept(true);
 }
+
+/** Calls back when another tab posts the draft or signs out. Returns how to stop. */
+export function onDraftGone(viewerId: number, tell: () => void): () => void {
+  return onKeptElsewhere((key, value) => {
+    if (key === PREFIX + viewerId && value === null) tell();
+  });
+}
+
+export const hasDrafts = () => keptUnder(PREFIX).length > 0;
 
 /** Every member's draft in this browser, for signing out. */
 export function forgetAllDrafts() {
-  try {
-    const storage = window.localStorage;
-    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
-    for (const key of keys) {
-      if (key?.startsWith(PREFIX)) storage.removeItem(key);
-    }
-  } catch {
-    // Nothing was kept, then.
-  }
+  keptUnder(PREFIX).forEach(forgetKept);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

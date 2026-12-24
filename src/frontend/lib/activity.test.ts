@@ -3,9 +3,11 @@ import type { UserSummary } from "@/lib/api/types";
 import {
   activityHref,
   activityPath,
-  actorPhrase,
   byRecency,
+  inSentence,
+  namedActors,
   noticeHref,
+  othersPhrase,
   readActivityFilter,
   withoutTitleLabel,
 } from "./activity";
@@ -18,20 +20,28 @@ const member = (id: number, displayName: string): UserSummary => ({
 });
 const [nova, kai, lee] = [member(1, "Nova"), member(2, "Kai"), member(3, "Lee")];
 
-describe("actorPhrase", () => {
+describe("who an activity row names", () => {
+  const sentence = (actors: UserSummary[], count: number) => {
+    const { named, others } = namedActors(actors, count);
+    const names = [...named.map((actor) => actor.displayName), ...(others ? [othersPhrase(others)] : [])];
+    return inSentence(names)
+      .map(({ item, before }) => before + item)
+      .join("");
+  };
+
   it("names one, two or three people", () => {
-    expect(actorPhrase([nova], 1)).toBe("Nova");
-    expect(actorPhrase([nova, kai], 2)).toBe("Nova and Kai");
-    expect(actorPhrase([nova, kai, lee], 3)).toBe("Nova, Kai and Lee");
+    expect(sentence([nova], 1)).toBe("Nova");
+    expect(sentence([nova, kai], 2)).toBe("Nova and Kai");
+    expect(sentence([nova, kai, lee], 3)).toBe("Nova, Kai and Lee");
   });
 
   it("counts the rest past three", () => {
-    expect(actorPhrase([nova, kai, lee], 4)).toBe("Nova, Kai and 2 others");
-    expect(actorPhrase([nova, kai, lee], 12)).toBe("Nova, Kai and 10 others");
+    expect(sentence([nova, kai, lee], 4)).toBe("Nova, Kai and 2 others");
+    expect(sentence([nova, kai, lee], 12)).toBe("Nova, Kai and 10 others");
   });
 
   it("says one other in the singular", () => {
-    expect(actorPhrase([nova], 2)).toBe("Nova and 1 other");
+    expect(sentence([nova], 2)).toBe("Nova and 1 other");
   });
 });
 

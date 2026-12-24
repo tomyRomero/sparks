@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   displayNameProblem,
   emailProblem,
-  passwordChecks,
   passwordProblem,
   requiredProblem,
   usernameProblem,
@@ -58,9 +57,9 @@ describe("passwords", () => {
   });
 
   it("checks each rule on its own", () => {
-    expect(passwordChecks("short")).toEqual({ longEnough: false, shortEnough: true });
-    expect(passwordChecks("lighthouse")).toEqual({ longEnough: true, shortEnough: true });
-    expect(passwordChecks("🔥".repeat(19))).toEqual({ longEnough: true, shortEnough: false });
+    expect(passwordProblem("short")).toMatch(/at least/);
+    expect(passwordProblem("lighthouse")).toBeUndefined();
+    expect(passwordProblem("🔥".repeat(19))).toMatch(/too long/);
   });
 
   it("allows exactly 72 bytes and nothing over", () => {

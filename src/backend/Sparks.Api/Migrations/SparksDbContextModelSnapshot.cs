@@ -17,10 +17,30 @@ namespace Sparks.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("Sparks.Api.Ai.Data.AiUsageEntity", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("member_id");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("int")
+                        .HasColumnName("used");
+
+                    b.HasKey("Day", "MemberId")
+                        .HasName("pk_ai_usage");
+
+                    b.ToTable("ai_usage", (string)null);
+                });
 
             modelBuilder.Entity("Sparks.Api.Auth.Data.PasswordResetTokenEntity", b =>
                 {
@@ -136,11 +156,6 @@ namespace Sparks.Api.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("created_at");
 
-                    b.Property<string>("IpAddress")
-                        .HasMaxLength(45)
-                        .HasColumnType("nvarchar(45)")
-                        .HasColumnName("ip_address");
-
                     b.Property<DateTime>("LastSeenAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("last_seen_at");
@@ -231,6 +246,10 @@ namespace Sparks.Api.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("Key")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("key");
+
                     b.Property<DateTime?>("ReadAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("read_at");
@@ -254,6 +273,15 @@ namespace Sparks.Api.Migrations
 
                     b.HasIndex("ConversationId", "Id")
                         .HasDatabaseName("ix_messages_conversation_id_id");
+
+                    b.HasIndex("ConversationId", "SenderId")
+                        .HasDatabaseName("ix_messages_conversation_id_sender_id")
+                        .HasFilter("[read_at] IS NULL");
+
+                    b.HasIndex("ConversationId", "SenderId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_messages_conversation_id_sender_id_key")
+                        .HasFilter("[key] IS NOT NULL");
 
                     b.ToTable("messages", (string)null);
                 });
@@ -363,6 +391,11 @@ namespace Sparks.Api.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("edited_at");
 
+                    b.Property<string>("ImageDescription")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("image_description");
+
                     b.Property<string>("ImageKey")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)")
@@ -376,6 +409,9 @@ namespace Sparks.Api.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_posts");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_posts_created_at");
 
                     b.HasIndex("ImageKey")
                         .IsUnique()
@@ -414,7 +450,43 @@ namespace Sparks.Api.Migrations
                     b.HasIndex("UserId", "CreatedAt")
                         .HasDatabaseName("ix_post_likes_user_id_created_at");
 
+                    b.HasIndex("PostId", "CreatedAt", "UserId")
+                        .HasDatabaseName("ix_post_likes_post_id_created_at_user_id");
+
                     b.ToTable("post_likes", (string)null);
+                });
+
+            modelBuilder.Entity("Sparks.Api.Storage.Data.UploadEntity", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTime?>("ClaimedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("claimed_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("int")
+                        .HasColumnName("height");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("int")
+                        .HasColumnName("width");
+
+                    b.HasKey("Key")
+                        .HasName("pk_uploads");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_uploads_created_at")
+                        .HasFilter("[claimed_at] IS NULL");
+
+                    b.ToTable("uploads", (string)null);
                 });
 
             modelBuilder.Entity("Sparks.Api.Users.Data.FollowEntity", b =>
@@ -502,6 +574,11 @@ namespace Sparks.Api.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_users");
+
+                    b.HasIndex("AvatarKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_avatar_key")
+                        .HasFilter("[avatar_key] IS NOT NULL");
 
                     b.HasIndex("Email")
                         .IsUnique()
@@ -667,6 +744,12 @@ namespace Sparks.Api.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_posts_users_author_id");
 
+                    b.HasOne("Sparks.Api.Storage.Data.UploadEntity", null)
+                        .WithOne()
+                        .HasForeignKey("Sparks.Api.Posts.Data.PostEntity", "ImageKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_posts_uploads_image_key");
+
                     b.Navigation("Author");
                 });
 
@@ -710,6 +793,15 @@ namespace Sparks.Api.Migrations
                     b.Navigation("Followee");
 
                     b.Navigation("Follower");
+                });
+
+            modelBuilder.Entity("Sparks.Api.Users.Data.UserEntity", b =>
+                {
+                    b.HasOne("Sparks.Api.Storage.Data.UploadEntity", null)
+                        .WithOne()
+                        .HasForeignKey("Sparks.Api.Users.Data.UserEntity", "AvatarKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_users_uploads_avatar_key");
                 });
 
             modelBuilder.Entity("Sparks.Api.Auth.Data.SessionEntity", b =>

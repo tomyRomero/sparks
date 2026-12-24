@@ -1,7 +1,7 @@
 /**
  * The API answers every error with RFC 9457 problem details: a status, a
- * human title, a machine-readable `code` for expected failures, and
- * `errors` keyed by JSON field name for validation failures.
+ * human title, a machine-readable `code`, and `errors` keyed by JSON field
+ * name for validation failures.
  */
 export type Problem = {
   status: number;
@@ -40,11 +40,15 @@ export class ApiError extends Error {
   }
 }
 
+/** With no code, or with one of these, an error's title isn't written for people. */
+const unworded = ["UNAUTHORIZED", "INTERNAL_SERVER_ERROR"];
+
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.status === 429) return "That's a lot of requests. Wait a moment and try again.";
-    if (error.status >= 500 && !error.code) return "Something went wrong on our side. Try again in a moment.";
-    return error.message;
+  if (!(error instanceof ApiError)) return "Couldn’t reach Sparks. Check your connection and try again.";
+  if (!error.code || unworded.includes(error.code)) {
+    if (error.status === 401) return "You’ve been signed out. Sign in again to carry on.";
+    if (error.status === 429) return "That’s a lot at once. Wait a while and try again.";
+    if (error.status >= 500) return "Something went wrong on our side. Try again in a moment.";
   }
-  return "Couldn't reach Sparks. Check your connection and try again.";
+  return error.message;
 }

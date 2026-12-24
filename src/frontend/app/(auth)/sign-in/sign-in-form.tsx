@@ -1,65 +1,72 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
+import { useActionState, useEffect } from "react";
+import { AuthForm } from "@/components/auth/auth-form";
 import { Field, fieldDescription } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { api } from "@/lib/api/client";
-import { errorMessage } from "@/lib/api/problem";
-import { stopIfInvalid, useField } from "@/lib/forms";
+import { ApiError, errorMessage } from "@/lib/api/problem";
+import type { CurrentUser } from "@/lib/api/types";
+import { useEnterAsMember } from "@/lib/auth/enter-leave";
+import { useField, useRefusedFocus } from "@/lib/forms";
 import { limits } from "@/lib/limits";
+import { clearSessionEnded } from "@/lib/show-error";
 import { requiredProblem } from "@/lib/validation";
 
-type State = { error?: string; signedIn?: boolean };
+type Tried = { identifier: string; password: string };
+type State = {
+  refused?: Tried;
+  error?: string;
+  signedIn?: boolean;
+};
 
 const needsIdentifier = requiredProblem("Enter your email or username.");
 const needsPassword = requiredProblem("Enter your password.");
 
 export function SignInForm({ returnTo, passwordReset }: { returnTo: string; passwordReset: boolean }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
+  const enter = useEnterAsMember();
   const identifier = useField("", needsIdentifier);
   const password = useField("", needsPassword);
+  // Takes down the message that asked them to sign in.
+  useEffect(clearSessionEnded, []);
   const [state, signIn, pending] = useActionState<State, FormData>(async (_, form) => {
+    const tried: Tried = {
+      identifier: String(form.get("identifier")).trim(),
+      password: String(form.get("password")),
+    };
     try {
-      await api("/auth/login", {
-        method: "POST",
-        json: { identifier: String(form.get("identifier")).trim(), password: form.get("password") },
-      });
+      enter(await api<CurrentUser>("/auth/login", { method: "POST", json: tried }), returnTo);
+      return { signedIn: true };
     } catch (error) {
+      if (error instanceof ApiError && error.code === "INVALID_CREDENTIALS") return { refused: tried };
       return { error: errorMessage(error) };
     }
-
-    // A new member starts from an empty cache, never the last one's likes and counts.
-    queryClient.clear();
-    router.replace(returnTo);
-    router.refresh();
-    return { signedIn: true };
   }, {});
+  useRefusedFocus(state, state.refused && "password");
 
-  const busy = pending || state.signedIn === true;
+  // The error shows until either field changes, and never says which one was wrong.
+  const { refused } = state;
+  const stillRefused = refused?.identifier === identifier.value.trim() && refused.password === password.value;
+  const passwordError = password.error ?? (stillRefused ? "Those two don’t match. Check them both." : undefined);
   return (
-    <form
+    <AuthForm
       action={signIn}
-      noValidate
-      onSubmit={(event) =>
-        stopIfInvalid(event, [
-          ["identifier", identifier],
-          ["password", password],
-        ])
-      }
-      className="mt-8 grid gap-5"
+      fields={[
+        ["identifier", identifier],
+        ["password", password],
+      ]}
+      error={state.error}
+      submit="Sign in"
+      // Stays busy until the next page replaces this one.
+      busy={pending || state.signedIn === true}
+      busyLabel="Signing in…"
     >
-      {passwordReset && !state.error && (
+      {passwordReset && !state.error && !refused && (
         <FormMessage tone="success">Your password is changed. Sign in with the new one.</FormMessage>
       )}
-      {state.error && <FormMessage tone="error">{state.error}</FormMessage>}
       <Field id="identifier" label="Email or username" error={identifier.error}>
         <Input
           id="identifier"
@@ -73,26 +80,22 @@ export function SignInForm({ returnTo, passwordReset }: { returnTo: string; pass
           {...fieldDescription("identifier", identifier.error)}
         />
       </Field>
-      <Field id="password" label="Password" error={password.error}>
+      <Field id="password" label="Password" error={passwordError}>
         <PasswordInput
           id="password"
           name="password"
           autoComplete="current-password"
           required
           {...password.props}
-          {...fieldDescription("password", password.error)}
+          {...fieldDescription("password", passwordError)}
         />
       </Field>
-      <div className="-mt-2 text-right text-sm">
-        <Link href="/forgot-password" className="text-muted hover:text-ink hover:underline">
-          Forgot your password?
-        </Link>
-      </div>
-      {/* Still busy after the answer, until the next page replaces this one. */}
-      <Button type="submit" size="lg" disabled={busy} aria-busy={busy}>
-        {busy && <LoaderCircle className="animate-spin" aria-hidden />}
-        {busy ? "Signing in…" : "Sign in"}
-      </Button>
-    </form>
+      <Link
+        href="/forgot-password"
+        className="-mt-3.5 -mb-2 inline-flex h-touch items-center justify-self-start text-label font-bold text-blue"
+      >
+        Forgot your password?
+      </Link>
+    </AuthForm>
   );
 }

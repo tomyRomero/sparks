@@ -1,84 +1,38 @@
 using System.Buffers.Text;
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text;
 using Sparks.Api.Common.Errors;
 
 namespace Sparks.Api.Common.Models;
 
-/// <summary>
-/// Cursors for lists that no single id orders, such as activity and the
-/// inbox. The cursor carries the whole sort key, base64url-encoded so
-/// clients treat it as opaque rather than building their own.
-/// </summary>
+/// <summary>The sort key of a page's last item, encoded so clients don't build their own.</summary>
 public static class OpaqueCursor
 {
-    public static string Encode(params ReadOnlySpan<long> parts)
+    public static string Encode(params long[] parts) =>
+        Base64Url.EncodeToString(Encoding.ASCII.GetBytes(string.Join('.', parts)));
+
+    /// <summary>Refuses anything this API didn't give out.</summary>
+    public static long[] Decode(string cursor, int partCount)
     {
-        var text = new StringBuilder();
-        foreach (var part in parts)
+        if (!Base64Url.IsValid(cursor))
         {
-            if (text.Length > 0)
-            {
-                text.Append('.');
-            }
-
-            text.Append(part.ToString(CultureInfo.InvariantCulture));
+            throw Invalid();
         }
 
-        return Base64Url.EncodeToString(Encoding.ASCII.GetBytes(text.ToString()));
-    }
-
-    /// <summary>
-    /// The parts of a cursor this API gave out, or null for anything else:
-    /// bad encoding, the wrong number of parts, or a negative number.
-    /// </summary>
-    public static long[]? Decode(string cursor, int partCount)
-    {
-        byte[] bytes;
-        try
-        {
-            bytes = Base64Url.DecodeFromChars(cursor);
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-
-        var texts = Encoding.ASCII.GetString(bytes).Split('.');
-        if (texts.Length != partCount)
-        {
-            return null;
-        }
-
+        var texts = Encoding.ASCII.GetString(Base64Url.DecodeFromChars(cursor)).Split('.');
         var parts = new long[partCount];
-        for (var i = 0; i < partCount; i++)
+        if (texts.Length != partCount
+            || texts.Where((text, i) => !long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out parts[i])).Any())
         {
-            if (!long.TryParse(texts[i], NumberStyles.None, CultureInfo.InvariantCulture, out parts[i]))
-            {
-                return null;
-            }
+            throw Invalid();
         }
 
         return parts;
     }
 
-    /// <summary>The answer to a cursor <see cref="Decode"/> can't read.</summary>
-    public static ApiException Invalid() =>
-        ApiException.BadRequest("INVALID_CURSOR", "That cursor didn't come from this API.");
+    public static DateTime ToTime(long ticks) =>
+        ticks <= DateTime.MaxValue.Ticks ? new DateTime(ticks, DateTimeKind.Utc) : throw Invalid();
+
+    private static ApiException Invalid() =>
+        ApiException.BadRequest("INVALID_CURSOR", "That cursor didn’t come from this API.");
 }
-
-/// <summary>Paging for lists with an <see cref="OpaqueCursor"/>.</summary>
-public record OpaquePageRequest
-{
-    /// <summary>The <see cref="OpaqueCursorPage{T}.NextCursor"/> of the previous page; omit for the first page.</summary>
-    [StringLength(200)]
-    public string? Cursor { get; init; }
-
-    [Range(1, PageRequest.MaxLimit)]
-    public int Limit { get; init; } = PageRequest.DefaultLimit;
-}
-
-/// <summary>One page of a list with an <see cref="OpaqueCursor"/>.</summary>
-/// <param name="NextCursor">Pass as <c>cursor</c> for the next page; null on the last page.</param>
-public sealed record OpaqueCursorPage<T>(IReadOnlyList<T> Items, string? NextCursor);

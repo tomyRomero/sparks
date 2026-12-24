@@ -4,11 +4,12 @@ using FluentAssertions;
 using Sparks.Api.Chat.Models;
 using Sparks.Api.Common.Models;
 using Sparks.Api.Posts.Data;
+using Sparks.Api.Posts.Models;
+using Sparks.Api.Users.Models;
 using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Chat;
 
-/// <summary>Private conversations: opening them, messages, sharing sparks, the inbox and read state.</summary>
 public sealed class ChatTests(SparksApiFactory factory)
 {
     private const string ConversationsPath = "/api/v1/conversations";
@@ -78,6 +79,21 @@ public sealed class ChatTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task A_message_sent_again_is_posted_once()
+    {
+        var (alice, bob, conversationId) = await ConversationAsync();
+        var message = new SendMessageRequest { Key = Guid.NewGuid(), Body = "Did you get this?" };
+
+        var sent = await Task.WhenAll(
+            SendAsync(alice, conversationId, message), SendAsync(alice, conversationId, message));
+
+        sent[1].Should().Be(sent[0]);
+        await SendAsync(bob, conversationId, message with { Body = "Yes" });
+        var page = await bob.GetJsonAsync<CursorPage<MessageResponse>>(MessagesPath(conversationId), Ct);
+        page.Items.Select(item => item.Body).Should().Equal("Yes", "Did you get this?");
+    }
+
+    [Fact]
     public async Task A_blank_message_is_refused()
     {
         var (alice, _, conversationId) = await ConversationAsync();
@@ -113,7 +129,7 @@ public sealed class ChatTests(SparksApiFactory factory)
         withWords.SharedPost!.Id.Should().Be(spark.Id);
         var messages = await bob.GetJsonAsync<CursorPage<MessageResponse>>(MessagesPath(conversationId), Ct);
         messages.Items.Should().OnlyContain(message => message.SharedPost!.Id == spark.Id);
-        var inbox = await bob.GetJsonAsync<OpaqueCursorPage<ConversationResponse>>(ConversationsPath, Ct);
+        var inbox = await bob.GetJsonAsync<CursorPage<ConversationResponse>>(ConversationsPath, Ct);
         inbox.Items.Single(conversation => conversation.Id == conversationId).LastMessage!.SharedPost!.Id
             .Should().Be(spark.Id);
     }
@@ -211,12 +227,56 @@ public sealed class ChatTests(SparksApiFactory factory)
         await SendAsync(withBen.Them, withBen.ConversationId, "Hello from Ben");
         var latest = await SendAsync(withAnn.Them, withAnn.ConversationId, "Ann again");
 
-        var inbox = await me.GetJsonAsync<OpaqueCursorPage<ConversationResponse>>(ConversationsPath, Ct);
+        var inbox = await me.GetJsonAsync<CursorPage<ConversationResponse>>(ConversationsPath, Ct);
 
         inbox.Items.Select(conversation => conversation.Id).Should().Equal(withAnn.ConversationId, withBen.ConversationId);
         inbox.Items[0].LastMessage.Should().BeEquivalentTo(latest);
         inbox.Items[0].UnreadCount.Should().Be(2);
         inbox.Items[1].UnreadCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Searching_the_inbox_looks_past_its_first_page_for_the_other_member()
+    {
+        var (me, myself) = await factory.SignedInClientAsync(Ct);
+        var (juniper, withJuniper) = await OpenWithNewMemberAsync(me);
+        await SendAsync(juniper, withJuniper, "Long ago");
+        await RenameAsync(juniper, "Juniper Moss");
+        var (ann, withAnn) = await OpenWithNewMemberAsync(me);
+        await SendAsync(ann, withAnn, "Just now");
+        // Someone else writes to Juniper too, which is none of mine.
+        var (stranger, _) = await factory.SignedInClientAsync(Ct);
+        var username = (await me.GetJsonAsync<ConversationResponse>($"{ConversationsPath}/{withJuniper}", Ct)).With.Username;
+        await SendAsync(stranger, await OpenAsync(stranger, username), "Hello from a stranger");
+
+        (await SearchAsync(me, "juniper m")).Items.Should().ContainSingle().Which.Id.Should().Be(withJuniper);
+        (await SearchAsync(me, username.ToUpperInvariant())).Items.Should().ContainSingle().Which.Id.Should().Be(withJuniper);
+        (await SearchAsync(me, myself.Username)).Items.Should().BeEmpty(
+            "every conversation is with the member searching, who isn't who they're looking for");
+    }
+
+    [Fact]
+    public async Task Searching_the_inbox_takes_every_character_as_it_is_and_pages()
+    {
+        var (me, _) = await factory.SignedInClientAsync(Ct);
+        var matching = new List<long>();
+        foreach (var name in new[] { "100% Ann", "100% Ben", "1000 Cat" })
+        {
+            var (them, conversationId) = await OpenWithNewMemberAsync(me);
+            await RenameAsync(them, name);
+            await SendAsync(them, conversationId, "Hello");
+            if (name.Contains('%', StringComparison.Ordinal))
+            {
+                matching.Insert(0, conversationId);
+            }
+        }
+
+        var first = await SearchAsync(me, "100%");
+        var second = await SearchAsync(me, "100%", first.NextCursor);
+
+        first.Items.Concat(second.Items).Select(conversation => conversation.Id).Should().Equal(matching);
+        second.NextCursor.Should().BeNull();
+        (await SearchAsync(me, "100_")).Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -229,8 +289,8 @@ public sealed class ChatTests(SparksApiFactory factory)
             await SendAsync(them, conversationId, $"Message {i}");
         }
 
-        var first = await me.GetJsonAsync<OpaqueCursorPage<ConversationResponse>>($"{ConversationsPath}?limit=2", Ct);
-        var second = await me.GetJsonAsync<OpaqueCursorPage<ConversationResponse>>(
+        var first = await me.GetJsonAsync<CursorPage<ConversationResponse>>($"{ConversationsPath}?limit=2", Ct);
+        var second = await me.GetJsonAsync<CursorPage<ConversationResponse>>(
             $"{ConversationsPath}?limit=2&cursor={Uri.EscapeDataString(first.NextCursor!)}", Ct);
         var forged = await me.GetAsync($"{ConversationsPath}?cursor=abc", Ct);
 
@@ -268,14 +328,27 @@ public sealed class ChatTests(SparksApiFactory factory)
         return (alice, bob, conversationId);
     }
 
-    /// <summary>Signs up a new member and opens a conversation with them from <paramref name="me"/>.</summary>
     private async Task<(HttpClient Them, long ConversationId)> OpenWithNewMemberAsync(HttpClient me)
     {
         var (them, themUser) = await factory.SignedInClientAsync(Ct);
-        var response = await me.PostJsonAsync(ConversationsPath, new StartConversationRequest { Username = themUser.Username }, Ct);
-        response.EnsureSuccessStatusCode();
-        return (them, (await response.ReadAsync<ConversationResponse>(Ct)).Id);
+        return (them, await OpenAsync(me, themUser.Username));
     }
+
+    private static async Task<long> OpenAsync(HttpClient client, string username)
+    {
+        var response = await client.PostJsonAsync(ConversationsPath, new StartConversationRequest { Username = username }, Ct);
+        response.EnsureSuccessStatusCode();
+        return (await response.ReadAsync<ConversationResponse>(Ct)).Id;
+    }
+
+    private static async Task RenameAsync(HttpClient client, string displayName) =>
+        (await client.PatchJsonAsync("/api/v1/users/me", new UpdateProfileRequest { DisplayName = displayName }, Ct))
+            .EnsureSuccessStatusCode();
+
+    /// <summary>A page of one. Whatever else matches is on the next.</summary>
+    private static Task<CursorPage<ConversationResponse>> SearchAsync(HttpClient client, string q, string? cursor = null) =>
+        client.GetJsonAsync<CursorPage<ConversationResponse>>(
+            $"{ConversationsPath}?limit=1&q={Uri.EscapeDataString(q)}&cursor={Uri.EscapeDataString(cursor ?? "")}", Ct);
 
     private static string MessagesPath(long conversationId) => $"{ConversationsPath}/{conversationId}/messages";
 

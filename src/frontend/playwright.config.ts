@@ -22,7 +22,7 @@ export default defineConfig({
   projects: [
     {
       name: "chrome",
-      // The installed Chrome, which GitHub's runners have too, so there's no browser to download.
+      // The installed Chrome, which GitHub's runners have too. There's no browser to download.
       use: { ...devices["Desktop Chrome"], channel: "chrome" },
     },
   ],
