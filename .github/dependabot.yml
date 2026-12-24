@@ -32,7 +32,11 @@ updates:
       # Version 8 needs a paid license for commercial use.
       - dependency-name: FluentAssertions
         update-types: ["version-update:semver-major"]
-      # Version 11 brings .NET 11 packages, and the API targets .NET 10.
+      # Major versions follow the .NET version, and the API targets .NET 10.
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: EFCore.NamingConventions
+        update-types: ["version-update:semver-major"]
       - dependency-name: Serilog.AspNetCore
         update-types: ["version-update:semver-major"]
 
