@@ -7,7 +7,6 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Activity;
 
-/// <summary>What others do to a member's posts and comments, and what's unread.</summary>
 public sealed class ActivityTests(SparksApiFactory factory)
 {
     private const string ActivityPath = "/api/v1/activity";
@@ -32,7 +31,7 @@ public sealed class ActivityTests(SparksApiFactory factory)
         await LikePostAsync(me, myPost.Id);
         await me.CommentAsync(myPost.Id, "Talking to myself", Ct);
 
-        var activity = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>(ActivityPath, Ct);
+        var activity = await me.GetJsonAsync<CursorPage<ActivityItem>>(ActivityPath, Ct);
 
         activity.Items.Should().SatisfyRespectively(
             item => item.Should().BeEquivalentTo(new
@@ -76,6 +75,27 @@ public sealed class ActivityTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task An_item_carries_the_spark_it_happened_on()
+    {
+        var (me, _) = await factory.SignedInClientAsync(Ct);
+        var (other, otherUser) = await factory.SignedInClientAsync(Ct);
+        var myPost = await me.CreatePostAsync("My spark", Ct);
+        var othersPost = await other.CreatePostAsync("Their spark", Ct);
+        var myComment = await me.CommentAsync(othersPost.Id, "My comment", Ct);
+
+        await other.PutAsync($"/api/v1/users/{myPost.Author.Username}/follow", content: null, Ct);
+        await LikePostAsync(other, myPost.Id);
+        await other.ReplyAsync(myComment.Id, "Their reply to me", Ct);
+
+        var activity = await me.GetJsonAsync<CursorPage<ActivityItem>>(ActivityPath, Ct);
+
+        activity.Items.Select(item => (item.Kind, item.Post?.Id, item.Post?.Body, item.Post?.Author.Username)).Should().Equal(
+            (ActivityKind.Reply, othersPost.Id, "Their spark", otherUser.Username),
+            (ActivityKind.PostLike, myPost.Id, "My spark", myPost.Author.Username),
+            (ActivityKind.Follow, null, null, null));
+    }
+
+    [Fact]
     public async Task Marking_read_counts_only_later_activity_as_unread()
     {
         var (me, _) = await factory.SignedInClientAsync(Ct);
@@ -87,9 +107,9 @@ public sealed class ActivityTests(SparksApiFactory factory)
         }
 
         var before = await UnreadCountAsync(me);
-        var seen = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>(ActivityPath, Ct);
+        var seen = await me.GetJsonAsync<CursorPage<ActivityItem>>(ActivityPath, Ct);
         await MarkReadAsync(me, seen.Items[1].At);
-        var afterMarking = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>(ActivityPath, Ct);
+        var afterMarking = await me.GetJsonAsync<CursorPage<ActivityItem>>(ActivityPath, Ct);
         await MarkReadAsync(me, seen.Items[2].At);
 
         before.Should().Be(3);
@@ -121,8 +141,8 @@ public sealed class ActivityTests(SparksApiFactory factory)
             await LikePostAsync(fan, post.Id);
         }
 
-        var first = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>($"{ActivityPath}?limit=2", Ct);
-        var second = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>(
+        var first = await me.GetJsonAsync<CursorPage<ActivityItem>>($"{ActivityPath}?limit=2", Ct);
+        var second = await me.GetJsonAsync<CursorPage<ActivityItem>>(
             $"{ActivityPath}?limit=2&cursor={Uri.EscapeDataString(first.NextCursor!)}", Ct);
         var forged = await me.GetAsync($"{ActivityPath}?cursor=not-a-cursor", Ct);
 
@@ -146,7 +166,7 @@ public sealed class ActivityTests(SparksApiFactory factory)
             likers.Add(fanUser.Username);
         }
 
-        var activity = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>(ActivityPath, Ct);
+        var activity = await me.GetJsonAsync<CursorPage<ActivityItem>>(ActivityPath, Ct);
 
         var item = activity.Items.Should().ContainSingle().Subject;
         item.Kind.Should().Be(ActivityKind.PostLike);
@@ -169,7 +189,7 @@ public sealed class ActivityTests(SparksApiFactory factory)
         await other.CommentAsync(myPost.Id, "A comment", Ct);
         await other.ReplyAsync(myComment.Id, "A reply", Ct);
 
-        var activity = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>($"{ActivityPath}?filter={filter}", Ct);
+        var activity = await me.GetJsonAsync<CursorPage<ActivityItem>>($"{ActivityPath}?filter={filter}", Ct);
 
         activity.Items.Should().ContainSingle().Which.Kind.Should().Be(expected);
     }
@@ -185,7 +205,7 @@ public sealed class ActivityTests(SparksApiFactory factory)
         var commented = live.NextAsync<ActivityNotice>(
             nameof(IRealtimeClient.ActivityReceived), Ct, notice => notice.Kind == ActivityKind.Comment);
 
-        // My own like goes first: had it been pushed, it would be the first notice.
+        // My own like goes first. Had it been pushed, it would be the first notice.
         await LikePostAsync(me, post.Id);
         await LikePostAsync(fan, post.Id);
         await fan.CommentAsync(post.Id, "Nice one", Ct);
@@ -210,7 +230,7 @@ public sealed class ActivityTests(SparksApiFactory factory)
         await LikePostAsync(fan, post.Id);
         await fan.DeleteAsync($"/api/v1/posts/{post.Id}/like", Ct);
 
-        (await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>(ActivityPath, Ct)).Items.Should().BeEmpty();
+        (await me.GetJsonAsync<CursorPage<ActivityItem>>(ActivityPath, Ct)).Items.Should().BeEmpty();
         (await UnreadCountAsync(me)).Should().Be(0);
     }
 

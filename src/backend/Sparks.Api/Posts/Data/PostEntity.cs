@@ -3,7 +3,6 @@ using Sparks.Api.Users.Data;
 
 namespace Sparks.Api.Posts.Data;
 
-/// <summary>A top-level spark (table <c>posts</c>).</summary>
 public class PostEntity : IHasId
 {
     public long Id { get; set; }
@@ -15,10 +14,11 @@ public class PostEntity : IHasId
 
     public required string Body { get; set; }
 
-    /// <summary>Storage key of the attached image, if any.</summary>
     public string? ImageKey { get; set; }
 
-    /// <summary>The prompt the AI draft was generated from; null for hand-written sparks.</summary>
+    public string? ImageDescription { get; set; }
+
+    /// <summary>Null for sparks written by hand.</summary>
     public string? AiPrompt { get; set; }
 
     public DateTime CreatedAt { get; set; }

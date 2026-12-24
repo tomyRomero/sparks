@@ -9,8 +9,7 @@ GET {{api}}/health/ready
 ### OpenAPI document (Development only)
 GET {{api}}/openapi/v1.json
 
-# Auth: the API sets HttpOnly cookies, which the HTTP client keeps between
-# requests. Passwords are prompted for, never saved in this file.
+# The HTTP client keeps the API's cookies between requests.
 
 ### Is a username free? (what the sign-up form asks as you type)
 GET {{api}}/api/v1/auth/username-available?username=demo
@@ -43,11 +42,24 @@ GET {{api}}/api/v1/auth/me
 ### Rotate the refresh token
 POST {{api}}/api/v1/auth/refresh
 
+### Where I'm signed in
+GET {{api}}/api/v1/users/me/sessions
+
+### Change my password (signs out everywhere else)
+# @prompt password
+# @prompt newPassword
+PUT {{api}}/api/v1/users/me/password
+Content-Type: application/json
+
+{
+  "currentPassword": "{{password}}",
+  "newPassword": "{{newPassword}}"
+}
+
 ### Sign out
 POST {{api}}/api/v1/auth/logout
 
-# Posts and comments: reading is anonymous, writing needs the sign-in above.
-# Later requests reuse the ids the create requests return.
+# Reading is open to anyone. Writing needs the sign-in above.
 
 ### The feed, newest first (optional: kind, q, cursor, limit)
 GET {{api}}/api/v1/posts?limit=10
@@ -102,8 +114,6 @@ DELETE {{api}}/api/v1/comments/{{createComment.response.body.$.id}}
 ### Delete the post
 DELETE {{api}}/api/v1/posts/{{createPost.response.body.$.id}}
 
-# Members: profiles are public; editing needs the sign-in above.
-
 ### Find members by username or display name
 GET {{api}}/api/v1/users?q=demo
 
@@ -122,25 +132,20 @@ Content-Type: application/json
   "bio": "Writes haiku between builds."
 }
 
-# Activity: what others did to your posts and comments (needs sign-in).
-
-### Newest first (optional: cursor, limit)
+### Your activity, newest first (optional: cursor, limit)
 # @name activity
 GET {{api}}/api/v1/activity
 
-### Unread count, for a badge
+### Unread activity, for a badge
 GET {{api}}/api/v1/activity/unread-count
 
-### Mark read up to the newest item seen
+### Mark activity read up to the newest item seen
 POST {{api}}/api/v1/activity/read
 Content-Type: application/json
 
 {
   "upTo": "{{activity.response.body.$.items[0].at}}"
 }
-
-# Chat: private conversations (needs sign-in). New messages and read receipts
-# are also pushed live over the SignalR hub at /hubs/live.
 
 ### Open the conversation with a member (201 the first time, 200 after)
 # @name conversation
@@ -189,18 +194,11 @@ GET {{api}}/api/v1/conversations
 ### Unread messages, for a badge
 GET {{api}}/api/v1/conversations/unread-count
 
-# Presence: who's online (needs sign-in). Arrivals and departures are also
-# pushed live over the hub as PresenceChanged.
-
 ### Whether these members are online, and when they last were
 GET {{api}}/api/v1/presence?ids=1&ids=2
 
 ### A few members who are around: online first, then the most recently seen
 GET {{api}}/api/v1/presence/around?limit=5
-
-# AI: drafts and pictures (needs sign-in; limited per member per hour).
-# Sample providers answer by default; set Ai:TextProvider=Gemini and
-# Ai:ImageProvider=Cloudflare, with their keys in user secrets, for real ones.
 
 ### Draft a spark from an idea
 # @name draft

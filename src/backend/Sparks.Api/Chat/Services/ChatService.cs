@@ -1,10 +1,13 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Sparks.Api.Auth.Services;
 using Sparks.Api.Chat.Data;
 using Sparks.Api.Chat.Models;
+using Sparks.Api.Common;
 using Sparks.Api.Common.Data;
 using Sparks.Api.Common.Models;
+using Sparks.Api.Posts.Models;
 using Sparks.Api.Posts.Services;
 using Sparks.Api.Realtime;
 using Sparks.Api.Storage.Services;
@@ -13,31 +16,31 @@ using Sparks.Api.Users.Services;
 
 namespace Sparks.Api.Chat.Services;
 
-/// <summary>
-/// One-to-one conversations. Messages and read receipts are pushed live to
-/// both participants once saved.
-/// </summary>
-public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubContext<RealtimeHub, IRealtimeClient> hub)
+public sealed class ChatService(
+    SparksDbContext db, TimeProvider time, DemoAccount demo, IHubContext<RealtimeHub, IRealtimeClient> hub)
 {
-    /// <summary>
-    /// The member's conversations, most recent message first. Conversations
-    /// opened but never written in stay out of it.
-    /// </summary>
-    public async Task<OpaqueCursorPage<ConversationResponse>> GetInboxAsync(
-        long userId, OpaquePageRequest query, CancellationToken ct)
+    /// <summary>Conversations nobody has written in stay out.</summary>
+    public async Task<CursorPage<ConversationResponse>> GetInboxAsync(
+        Reader reader, InboxQuery query, CancellationToken ct)
     {
+        var userId = reader.UserId;
+        var messages = await MessagesForAsync(reader, ct);
         var conversations = db.Conversations.AsNoTracking()
             .Where(conversation => (conversation.UserAId == userId || conversation.UserBId == userId)
-                && conversation.Messages.Any());
+                && messages.Any(message => message.ConversationId == conversation.Id));
+
+        if (!string.IsNullOrWhiteSpace(query.Q))
+        {
+            var text = query.Q.Trim();
+            conversations = conversations.Where(conversation => conversation.UserAId == userId
+                ? conversation.UserB.Username.Contains(text) || conversation.UserB.DisplayName.Contains(text)
+                : conversation.UserA.Username.Contains(text) || conversation.UserA.DisplayName.Contains(text));
+        }
 
         if (query.Cursor is not null)
         {
-            if (OpaqueCursor.Decode(query.Cursor, partCount: 2) is not [var ticks, var id] || ticks > DateTime.MaxValue.Ticks)
-            {
-                throw OpaqueCursor.Invalid();
-            }
-
-            var at = new DateTime(ticks, DateTimeKind.Utc);
+            var key = OpaqueCursor.Decode(query.Cursor, partCount: 2);
+            var (at, id) = (OpaqueCursor.ToTime(key[0]), key[1]);
             conversations = conversations.Where(conversation => conversation.LastMessageAt < at
                 || (conversation.LastMessageAt == at && conversation.Id < id));
         }
@@ -47,21 +50,15 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
                 .OrderByDescending(conversation => conversation.LastMessageAt)
                 .ThenByDescending(conversation => conversation.Id)
                 .Take(query.Limit + 1),
+            messages,
             userId,
             ct);
 
-        var page = fetched.Take(query.Limit).ToList();
-        var nextCursor = fetched.Count > query.Limit
-            ? OpaqueCursor.Encode(page[^1].LastMessageAt.Ticks, page[^1].Id)
-            : null;
-        return new OpaqueCursorPage<ConversationResponse>(page, nextCursor);
+        return CursorPage.From(
+            fetched, query.Limit, conversation => [conversation.LastMessageAt.Ticks, conversation.Id]);
     }
 
-    /// <summary>
-    /// The conversation with another member, created the first time. The
-    /// flag says whether it was just created.
-    /// </summary>
-    public async Task<(ConversationResponse Conversation, bool Created)> OpenAsync(
+    public async Task<(long ConversationId, bool Created)> OpenAsync(
         long userId, string username, CancellationToken ct)
     {
         var otherId = await db.Users.IdOfAsync(username, ct);
@@ -71,62 +68,62 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
         }
 
         var (userAId, userBId) = ConversationEntity.OrderPair(userId, otherId);
-        var created = false;
-        var conversationId = await FindPairAsync(userAId, userBId, ct);
-        if (conversationId is null)
+        if (await FindPairAsync(userAId, userBId, ct) is { } existing)
         {
-            var now = time.GetUtcNow().UtcDateTime;
-            var conversation = new ConversationEntity
-            {
-                UserAId = userAId,
-                UserBId = userBId,
-                CreatedAt = now,
-                LastMessageAt = now,
-            };
-            db.Conversations.Add(conversation);
-            try
-            {
-                await db.SaveChangesAsync(ct);
-                conversationId = conversation.Id;
-                created = true;
-            }
-            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
-            {
-                // The other member opened it at the same moment; use theirs.
-                db.ChangeTracker.Clear();
-                conversationId = await FindPairAsync(userAId, userBId, ct);
-            }
+            return (existing, false);
         }
 
-        return (await GetAsync(conversationId!.Value, userId, ct), created);
+        var now = time.GetUtcNow().UtcDateTime;
+        var conversation = new ConversationEntity
+        {
+            UserAId = userAId,
+            UserBId = userBId,
+            CreatedAt = now,
+            LastMessageAt = now,
+        };
+        db.Conversations.Add(conversation);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return (conversation.Id, true);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            // The other member opened it at the same moment, so use theirs.
+            db.ChangeTracker.Clear();
+            return (await FindPairAsync(userAId, userBId, ct) ?? throw UserErrors.UserNotFound(), false);
+        }
+        catch (DbUpdateException ex) when (ex.IsForeignKeyViolation())
+        {
+            // The account was deleted since the lookup.
+            throw UserErrors.UserNotFound();
+        }
     }
 
-    /// <summary>
-    /// One conversation from a participant's side. Anyone else gets the same
-    /// 404 as for a conversation that doesn't exist.
-    /// </summary>
-    public async Task<ConversationResponse> GetAsync(long conversationId, long userId, CancellationToken ct) =>
+    /// <summary>Anyone else gets the same 404 as for a conversation that doesn't exist.</summary>
+    public async Task<ConversationResponse> GetAsync(long conversationId, Reader reader, CancellationToken ct) =>
         (await ReadAsync(
             db.Conversations.AsNoTracking().Where(conversation => conversation.Id == conversationId
-                && (conversation.UserAId == userId || conversation.UserBId == userId)),
-            userId,
+                && (conversation.UserAId == reader.UserId || conversation.UserBId == reader.UserId)),
+            await MessagesForAsync(reader, ct),
+            reader.UserId,
             ct)).SingleOrDefault()
         ?? throw ChatErrors.ConversationNotFound();
 
-    /// <summary>A conversation's messages, newest first, for one of its participants.</summary>
     public async Task<CursorPage<MessageResponse>> GetMessagesAsync(
-        long conversationId, long userId, PageRequest page, CancellationToken ct)
+        long conversationId, Reader reader, PageRequest page, CancellationToken ct)
     {
-        await FindOtherParticipantAsync(conversationId, userId, ct);
-        var fetched = await db.Messages.AsNoTracking()
+        await FindOtherParticipantAsync(conversationId, reader.UserId, ct);
+        var messages = await MessagesForAsync(reader, ct);
+        var fetched = await messages
             .Where(message => message.ConversationId == conversationId)
             .NewestFirst(page)
             .Select(ToMessageResponse)
             .ToListAsync(ct);
-        return CursorPage.From(fetched, page.Limit, message => message.Id);
+        return CursorPage.From(fetched, page.Limit, message => [message.Id]);
     }
 
-    /// <summary>Saves a message, then pushes it to both participants' open tabs.</summary>
+    /// <summary>A message already saved under the same key is returned, not sent again.</summary>
     public async Task<MessageResponse> SendAsync(
         long conversationId, long senderId, SendMessageRequest request, CancellationToken ct)
     {
@@ -136,46 +133,58 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
             throw PostErrors.PostNotFound();
         }
 
-        var message = new MessageEntity
-        {
-            ConversationId = conversationId,
-            SenderId = senderId,
-            Body = request.Body.Trim(),
-            SharedPostId = request.SharedPostId,
-            CreatedAt = time.GetUtcNow().UtcDateTime,
-        };
-
-        // The message and the inbox order change together. The inbox time
-        // only moves forward, in case a message sent a moment later commits
-        // first.
+        var sentAt = time.GetUtcNow().UtcDateTime;
+        long messageId;
         try
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(ct);
-            db.Messages.Add(message);
-            await db.SaveChangesAsync(ct);
-            await db.Conversations
-                .Where(conversation => conversation.Id == conversationId && conversation.LastMessageAt < message.CreatedAt)
-                .ExecuteUpdateAsync(set => set.SetProperty(conversation => conversation.LastMessageAt, message.CreatedAt), ct);
-            await transaction.CommitAsync(ct);
+            messageId = await db.InTransactionAsync(
+                async () =>
+                {
+                    var message = new MessageEntity
+                    {
+                        ConversationId = conversationId,
+                        SenderId = senderId,
+                        Key = request.Key,
+                        Body = request.Body.Trim(),
+                        SharedPostId = request.SharedPostId,
+                        CreatedAt = sentAt,
+                    };
+                    db.Messages.Add(message);
+                    await db.SaveChangesAsync(ct);
+
+                    // Only moves forward, in case a message sent a moment later commits first.
+                    await db.Conversations
+                        .Where(conversation => conversation.Id == conversationId && conversation.LastMessageAt < sentAt)
+                        .ExecuteUpdateAsync(set => set.SetProperty(conversation => conversation.LastMessageAt, sentAt), ct);
+                    return message.Id;
+                },
+                ct);
         }
-        catch (DbUpdateException ex) when (request.SharedPostId is not null && ex.IsForeignKeyViolation())
+        catch (DbUpdateException ex) when (ex.IsForeignKeyViolation())
         {
-            // The spark was deleted since the check above.
+            // Since the checks above, an account was deleted and the conversation with it, or else the spark was.
+            await FindOtherParticipantAsync(conversationId, senderId, ct);
             throw PostErrors.PostNotFound();
         }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            return await db.Messages.AsNoTracking()
+                .Where(sent => sent.ConversationId == conversationId && sent.SenderId == senderId && sent.Key == request.Key)
+                .Select(ToMessageResponse)
+                .SingleAsync(ct);
+        }
 
+        // The message is saved. The recipient should hear of it even if the sender has gone.
         var response = await db.Messages.AsNoTracking()
-            .Where(saved => saved.Id == message.Id)
+            .Where(saved => saved.Id == messageId)
             .Select(ToMessageResponse)
-            .SingleAsync(ct);
+            .SingleOrDefaultAsync(CancellationToken.None)
+            ?? throw ChatErrors.ConversationNotFound();
         await hub.Clients.Members(senderId, recipientId).MessageReceived(response);
         return response;
     }
 
-    /// <summary>
-    /// Marks the other participant's messages as read up to one the member
-    /// has seen, and tells the sender. Later messages stay unread.
-    /// </summary>
+    /// <summary>Only up to a message the member has seen. Later ones stay unread.</summary>
     public async Task MarkReadAsync(long conversationId, long userId, long upToMessageId, CancellationToken ct)
     {
         var senderId = await FindOtherParticipantAsync(conversationId, userId, ct);
@@ -194,15 +203,18 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
         }
     }
 
-    /// <summary>Messages sent to the member that they haven't read, across all conversations.</summary>
-    public Task<int> CountUnreadAsync(long userId, CancellationToken ct) =>
-        db.Messages.CountAsync(
+    public async Task<int> CountUnreadAsync(Reader reader, CancellationToken ct)
+    {
+        var userId = reader.UserId;
+        var messages = await MessagesForAsync(reader, ct);
+        return await messages.CountAsync(
             message => message.SenderId != userId
                 && message.ReadAt == null
                 && (message.Conversation.UserAId == userId || message.Conversation.UserBId == userId),
             ct);
+    }
 
-    /// <summary>The other participant's id, or null when the member isn't in the conversation.</summary>
+    /// <summary>Null when the member isn't in the conversation.</summary>
     public Task<long?> OtherParticipantAsync(long conversationId, long userId, CancellationToken ct) =>
         db.Conversations
             .Where(conversation => conversation.Id == conversationId
@@ -219,25 +231,42 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
     private async Task<long> FindOtherParticipantAsync(long conversationId, long userId, CancellationToken ct) =>
         await OtherParticipantAsync(conversationId, userId, ct) ?? throw ChatErrors.ConversationNotFound();
 
+    /// <summary>A demo visitor sees what was seeded and what came during their visit.</summary>
+    private async Task<IQueryable<MessageEntity>> MessagesForAsync(Reader reader, CancellationToken ct)
+    {
+        var messages = db.Messages.AsNoTracking();
+        if (await demo.FindSeedingAsync(reader.UserId, ct) is not { } seededAt)
+        {
+            return messages;
+        }
+
+        var arrivedAt = await db.Sessions
+            .Where(session => session.Id == reader.SessionId)
+            .Select(session => session.CreatedAt)
+            .SingleAsync(ct);
+        return messages.Where(message => message.CreatedAt <= seededAt || message.CreatedAt >= arrivedAt);
+    }
+
     /// <summary>
-    /// Reads conversations, then the last message of each in a second query
-    /// that looks up one message per conversation on the page. Joined into
-    /// one query, EF Core would rank every message in the database first.
+    /// Last messages come in a second query. Joined, EF Core would rank every message in the database.
     /// </summary>
     private async Task<List<ConversationResponse>> ReadAsync(
-        IQueryable<ConversationEntity> conversations, long viewerId, CancellationToken ct)
+        IQueryable<ConversationEntity> conversations,
+        IQueryable<MessageEntity> messages,
+        long viewerId,
+        CancellationToken ct)
     {
-        var read = await conversations.Select(ToConversationResponse(viewerId)).ToListAsync(ct);
+        var read = await conversations.Select(ToConversationResponse(messages, viewerId)).ToListAsync(ct);
         if (read.Count == 0)
         {
             return read;
         }
 
         var ids = read.Select(conversation => conversation.Id).ToArray();
-        var lastIds = db.Messages
+        var lastIds = messages
             .Where(message => ids.Contains(message.ConversationId))
             .GroupBy(message => message.ConversationId)
-            .Select(messages => messages.Max(message => message.Id));
+            .Select(sent => sent.Max(message => message.Id));
         var lastMessages = await db.Messages.AsNoTracking()
             .Where(message => lastIds.Contains(message.Id))
             .Select(ToMessageResponse)
@@ -246,8 +275,9 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
             conversation with { LastMessage = lastMessages.GetValueOrDefault(conversation.Id) });
     }
 
-    /// <summary>A conversation from the viewer's side; <see cref="ReadAsync"/> adds the last message.</summary>
-    private static Expression<Func<ConversationEntity, ConversationResponse>> ToConversationResponse(long viewerId) =>
+    /// <summary><see cref="ReadAsync"/> adds the last message.</summary>
+    private static Expression<Func<ConversationEntity, ConversationResponse>> ToConversationResponse(
+        IQueryable<MessageEntity> messages, long viewerId) =>
         conversation => new ConversationResponse(
             conversation.Id,
             new UserSummary(
@@ -256,10 +286,11 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
                 conversation.UserAId == viewerId ? conversation.UserB.DisplayName : conversation.UserA.DisplayName,
                 FileUrls.Of(conversation.UserAId == viewerId ? conversation.UserB.AvatarKey : conversation.UserA.AvatarKey)),
             LastMessage: null,
-            conversation.Messages.Count(message => message.SenderId != viewerId && message.ReadAt == null),
+            messages.Count(message => message.ConversationId == conversation.Id
+                && message.SenderId != viewerId
+                && message.ReadAt == null),
             conversation.LastMessageAt);
 
-    /// <summary>A message, with a preview of the spark it shares.</summary>
     private static readonly Expression<Func<MessageEntity, MessageResponse>> ToMessageResponse =
         message => new MessageResponse(
             message.Id,
@@ -271,7 +302,7 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
                 : new SharedSparkResponse(
                     message.SharedPost.Id,
                     message.SharedPost.Kind,
-                    message.SharedPost.Body.Substring(0, SharedSparkResponse.ExcerptLength),
+                    Excerpt.Of(message.SharedPost.Body.Substring(0, SharedSparkResponse.ExcerptLength)),
                     FileUrls.Of(message.SharedPost.ImageKey),
                     new UserSummary(
                         message.SharedPost.Author.Id,
@@ -280,5 +311,9 @@ public sealed class ChatService(SparksDbContext db, TimeProvider time, IHubConte
                         FileUrls.Of(message.SharedPost.Author.AvatarKey)),
                     message.SharedPost.CreatedAt),
             message.CreatedAt,
-            message.ReadAt);
+            message.ReadAt,
+            message.Key);
 }
+
+/// <summary>The demo's visitors share a member and differ only by session.</summary>
+public readonly record struct Reader(long UserId, long SessionId);

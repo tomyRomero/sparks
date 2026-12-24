@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using Sparks.Api.Auth.Models;
 using Sparks.Api.Auth.Services;
+using Sparks.Api.Seeding;
 using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Auth;
@@ -84,13 +85,22 @@ public sealed class SignUpTests(SparksApiFactory factory)
         (await response.ProblemCodeAsync(Ct)).Should().Be("EMAIL_TAKEN");
     }
 
+    [Fact]
+    public async Task Nobody_can_have_the_demos_address()
+    {
+        var response = await factory.CreateClient().SignUpAsync(
+            AuthHelpers.NewAccount() with { Email = DemoSeeder.MainEmail }, Ct);
+
+        (await response.ProblemCodeAsync(Ct)).Should().Be("EMAIL_TAKEN");
+    }
+
     [Theory]
     [InlineData("username", "has spaces")]
     [InlineData("username", "ab")]
     [InlineData("username", "me@example.test")]
     [InlineData("email", "not-an-email")]
     [InlineData("password", "short")]
-    // 37 characters, but 74 bytes in UTF-8: over BCrypt's 72-byte limit.
+    // 37 characters, but 74 bytes in UTF-8.
     [InlineData("password", "ééééééééééééééééééééééééééééééééééééé")]
     public async Task Invalid_sign_ups_name_the_field_at_fault(string field, string value)
     {
@@ -148,12 +158,11 @@ public sealed class SignUpTests(SparksApiFactory factory)
             builder.UseSetting("RateLimits:SignupPerMinute", "2"));
         var client = api.CreateClient();
 
-        var statuses = new List<HttpStatusCode>();
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            statuses.Add((await client.SignUpAsync(AuthHelpers.NewAccount(), Ct)).StatusCode);
-        }
+        // All at once, to stay within one window.
+        var responses = await Task.WhenAll(
+            Enumerable.Range(0, 3).Select(_ => client.SignUpAsync(AuthHelpers.NewAccount(), Ct)));
 
-        statuses.Should().Equal(HttpStatusCode.Created, HttpStatusCode.Created, HttpStatusCode.TooManyRequests);
+        responses.Select(response => response.StatusCode).Should().BeEquivalentTo(
+            [HttpStatusCode.Created, HttpStatusCode.Created, HttpStatusCode.TooManyRequests]);
     }
 }

@@ -4,9 +4,7 @@ using Sparks.Api.Users.Models;
 
 namespace Sparks.Api.Posts.Models;
 
-/// <summary>A comment or reply as a thread shows it.</summary>
-/// <param name="ParentCommentId">The comment this one replies to; null for a comment directly on the post.</param>
-/// <param name="ReplyCount">Direct replies only; each reply shows its own count.</param>
+/// <param name="ReplyCount">Direct replies only.</param>
 public sealed record CommentResponse(
     long Id,
     long PostId,
@@ -17,9 +15,12 @@ public sealed record CommentResponse(
     UserSummary Author,
     int LikeCount,
     int ReplyCount,
-    bool LikedByMe);
+    bool LikedByMe)
+{
+    /// <summary>Only filled in a list of one member's comments.</summary>
+    public SharedSparkResponse? Post { get; init; }
+}
 
-/// <summary>The text of a new comment or reply, or a comment's new text.</summary>
 public sealed record CommentRequest
 {
     [Required, StringLength(InputLimits.CommentBodyMaxLength)]

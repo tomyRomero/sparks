@@ -2,11 +2,15 @@ using Sparks.Api.Posts.Data;
 
 namespace Sparks.Api.Ai.Services;
 
-/// <summary>Drafts a spark of a given kind from the member's idea.</summary>
 public interface ISparkWriter
 {
-    Task<SparkDraft> DraftAsync(SparkKind kind, string prompt, CancellationToken ct);
+    /// <summary>
+    /// Returns the draft written so far, again each time the AI has added to it. If the AI fails before its first words,
+    /// this throws. If it fails later, no more drafts come.
+    /// </summary>
+    IAsyncEnumerable<SparkDraft> DraftAsync(SparkKind kind, string prompt, CancellationToken ct);
 }
 
-/// <param name="ImagePrompt">A visual description for kinds that come with a picture; null otherwise.</param>
-public sealed record SparkDraft(string Body, string? ImagePrompt);
+/// <param name="ImagePrompt">Null for kinds without a picture.</param>
+/// <param name="Finished">True on the last one. Without it the draft broke off.</param>
+public sealed record SparkDraft(string Body, string? ImagePrompt, bool Finished = false);

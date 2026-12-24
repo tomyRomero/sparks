@@ -1,21 +1,24 @@
 using System.Net;
 using System.Net.Http.Headers;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Sparks.Api.Auth.Services;
+using Sparks.Api.Common.Data;
 using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Auth;
 
-/// <summary>Access tokens, refresh-token rotation and reuse detection, and sign-out.</summary>
 public sealed class SessionTests(SparksApiFactory factory)
 {
     private const string MePath = "/api/v1/auth/me";
 
-    /// <summary>The token lifetimes the API runs with.</summary>
     private static readonly JwtOptions Jwt = new();
+
+    private static readonly TimeSpan PastTheGrace = Jwt.RotationGracePeriod + TimeSpan.FromSeconds(1);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -76,8 +79,7 @@ public sealed class SessionTests(SparksApiFactory factory)
 
         refreshed.StatusCode.Should().Be(HttpStatusCode.OK);
         second.Should().NotBe(first);
-        // Moments after rotation the old token is a race (two tabs): it gets an
-        // access token but leaves the newer refresh cookie alone.
+        // Moments after rotation the old token has only lost a race. The newer refresh cookie stays.
         firstAgain.StatusCode.Should().Be(HttpStatusCode.OK);
         firstAgain.SetCookie(AuthCookies.AccessToken).Should().NotBeNull();
         firstAgain.SetCookie(AuthCookies.RefreshToken).Should().BeNull();
@@ -110,13 +112,33 @@ public sealed class SessionTests(SparksApiFactory factory)
         var otherDevice = (await client.LogInAsync(account.Email, AuthHelpers.Password, Ct))
             .CookieValue(AuthCookies.RefreshToken);
         var rotated = (await client.RefreshWithAsync(stolen, Ct)).CookieValue(AuthCookies.RefreshToken);
+        var current = (await client.RefreshWithAsync(rotated, Ct)).CookieValue(AuthCookies.RefreshToken);
 
-        clock.Advance(Jwt.RotationGracePeriod + TimeSpan.FromSeconds(1));
+        clock.Advance(PastTheGrace);
         var replay = await client.RefreshWithAsync(stolen, Ct);
 
         replay.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await client.RefreshWithAsync(rotated, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await client.RefreshWithAsync(current, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await client.RefreshWithAsync(otherDevice, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task A_refresh_whose_reply_was_lost_can_be_asked_for_again()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var api = WithClock(clock);
+        var client = api.CreateCookielessClient();
+        var token = (await client.SignUpAsync(AuthHelpers.NewAccount(), Ct)).CookieValue(AuthCookies.RefreshToken);
+        await client.RefreshWithAsync(token, Ct);
+
+        clock.Advance(PastTheGrace);
+        var again = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => client.RefreshWithAsync(token, Ct)));
+
+        again.Should().OnlyContain(response => response.StatusCode == HttpStatusCode.OK);
+        var next = again.Single(response => response.SetCookie(AuthCookies.RefreshToken) != null)
+            .CookieValue(AuthCookies.RefreshToken);
+        clock.Advance(PastTheGrace);
+        (await client.RefreshWithAsync(next, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -124,10 +146,8 @@ public sealed class SessionTests(SparksApiFactory factory)
     {
         var client = factory.CreateCookielessClient();
         var token = (await client.SignUpAsync(AuthHelpers.NewAccount(), Ct)).CookieValue(AuthCookies.RefreshToken);
-        var logout = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/logout");
-        logout.Headers.Add("Cookie", $"{AuthCookies.RefreshToken}={token}");
 
-        var response = await client.SendAsync(logout, Ct);
+        var response = await LogOutWithAsync(client, token);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         foreach (var name in new[] { AuthCookies.AccessToken, AuthCookies.RefreshToken })
@@ -144,13 +164,15 @@ public sealed class SessionTests(SparksApiFactory factory)
         var client = factory.CreateCookielessClient();
         var signUp = await client.SignUpAsync(AuthHelpers.NewAccount(), Ct);
         var (access, refresh) = (signUp.CookieValue(AuthCookies.AccessToken), signUp.CookieValue(AuthCookies.RefreshToken));
-        var logout = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/logout");
-        logout.Headers.Add("Cookie", $"{AuthCookies.RefreshToken}={refresh}");
 
         (await MeWithAsync(client, access)).StatusCode.Should().Be(HttpStatusCode.OK);
-        await client.SendAsync(logout, Ct);
+        await LogOutWithAsync(client, refresh);
 
         (await MeWithAsync(client, access)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // Still so once the API has restarted.
+        await using var restarted = WithClock(TimeProvider.System);
+        (await MeWithAsync(restarted.CreateCookielessClient(), access)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -162,6 +184,39 @@ public sealed class SessionTests(SparksApiFactory factory)
         response.SetCookie(AuthCookies.RefreshToken)!.Expires.Should().BeBefore(DateTimeOffset.UtcNow);
     }
 
+    [Fact]
+    public async Task The_daily_cleanup_keeps_a_session_in_use_and_drops_the_rest()
+    {
+        var expiry = DateTimeOffset.UtcNow + Jwt.RefreshTokenLifetime;
+        await using var api = await factory.WithDatabaseAsync("SparksPurge", Ct);
+        await using var dayBefore = WithClock(new FakeTimeProvider(expiry - TimeSpan.FromDays(1)), api);
+        await using var dayAfter = WithClock(new FakeTimeProvider(expiry + TimeSpan.FromDays(1)), api);
+        var client = api.CreateCookielessClient();
+        var account = AuthHelpers.NewAccount();
+        var first = (await client.SignUpAsync(account, Ct)).CookieValue(AuthCookies.RefreshToken);
+        var signedOut = await client.LogInAsync(account.Email, AuthHelpers.Password, Ct);
+        await LogOutWithAsync(client, signedOut.CookieValue(AuthCookies.RefreshToken));
+        await client.LogInAsync(account.Email, AuthHelpers.Password, Ct);
+        var current = (await dayBefore.CreateCookielessClient().RefreshWithAsync(first, Ct))
+            .CookieValue(AuthCookies.RefreshToken);
+
+        await using var scope = dayAfter.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AuthService>().PurgeAsync(Ct);
+
+        var db = scope.ServiceProvider.GetRequiredService<SparksDbContext>();
+        (await db.Sessions.CountAsync(Ct)).Should().Be(1);
+        (await db.RefreshTokens.Select(token => token.TokenHash).ToListAsync(Ct))
+            .Should().Equal(TokenService.Hash(current));
+        (await dayAfter.CreateCookielessClient().RefreshWithAsync(current, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private static Task<HttpResponseMessage> LogOutWithAsync(HttpClient client, string refreshToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/logout");
+        request.Headers.Add("Cookie", $"{AuthCookies.RefreshToken}={refreshToken}");
+        return client.SendAsync(request, Ct);
+    }
+
     private static Task<HttpResponseMessage> MeWithAsync(HttpClient client, string accessToken)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, MePath);
@@ -169,7 +224,7 @@ public sealed class SessionTests(SparksApiFactory factory)
         return client.SendAsync(request, Ct);
     }
 
-    private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> WithClock(TimeProvider clock) =>
-        factory.WithWebHostBuilder(builder =>
+    private WebApplicationFactory<Program> WithClock(TimeProvider clock, WebApplicationFactory<Program>? api = null) =>
+        (api ?? factory).WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton(clock)));
 }

@@ -5,11 +5,7 @@ namespace Sparks.Api.Ai;
 
 public static class AiServiceCollectionExtensions
 {
-    /// <summary>
-    /// The providers configured under <c>Ai</c>. Only the chosen ones need
-    /// their keys, which are checked when the app starts rather than on the
-    /// first request.
-    /// </summary>
+    /// <summary>Only the chosen providers need keys, and those are checked at startup.</summary>
     public static IServiceCollection AddSparksAi(this IServiceCollection services, IConfiguration configuration)
     {
         var choice = configuration.GetSection(AiOptions.SectionName).Get<AiOptions>() ?? new AiOptions();
@@ -21,10 +17,7 @@ public static class AiServiceCollectionExtensions
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
             services.AddHttpClient<ISparkWriter, GeminiSparkWriter>(http =>
-            {
-                http.BaseAddress = new Uri(GeminiSparkWriter.BaseAddress);
-                http.Timeout = TimeSpan.FromSeconds(60);
-            });
+                http.BaseAddress = new Uri(GeminiSparkWriter.BaseAddress));
         }
         else
         {
@@ -48,6 +41,7 @@ public static class AiServiceCollectionExtensions
             services.AddSingleton<IImageGenerator, SampleImageGenerator>();
         }
 
+        services.AddOptions<AiOptions>().BindConfiguration(AiOptions.SectionName);
         services.AddScoped<AiService>();
         return services;
     }

@@ -3,31 +3,29 @@ using Sparks.Api.Common.Data;
 namespace Sparks.Api.Common.Models;
 
 /// <summary>
-/// The query half of cursor paging: the rows after the cursor, in id order,
-/// plus one extra row that tells <see cref="CursorPage.From"/> whether
-/// another page exists.
+/// Fetches one row more than the limit, which tells <see cref="CursorPage.From"/> whether there's another page.
 /// </summary>
 public static class CursorPaging
 {
-    /// <summary>Highest id first: feeds and profile lists.</summary>
     public static IQueryable<T> NewestFirst<T>(this IQueryable<T> rows, PageRequest page)
         where T : class, IHasId
     {
-        if (page.Cursor is { } cursor)
+        if (page.Cursor is not null)
         {
-            rows = rows.Where(row => row.Id < cursor);
+            var last = OpaqueCursor.Decode(page.Cursor, partCount: 1)[0];
+            rows = rows.Where(row => row.Id < last);
         }
 
         return rows.OrderByDescending(row => row.Id).Take(page.Limit + 1);
     }
 
-    /// <summary>Lowest id first: threads, where each reply follows what it answers.</summary>
     public static IQueryable<T> OldestFirst<T>(this IQueryable<T> rows, PageRequest page)
         where T : class, IHasId
     {
-        if (page.Cursor is { } cursor)
+        if (page.Cursor is not null)
         {
-            rows = rows.Where(row => row.Id > cursor);
+            var last = OpaqueCursor.Decode(page.Cursor, partCount: 1)[0];
+            rows = rows.Where(row => row.Id > last);
         }
 
         return rows.OrderBy(row => row.Id).Take(page.Limit + 1);

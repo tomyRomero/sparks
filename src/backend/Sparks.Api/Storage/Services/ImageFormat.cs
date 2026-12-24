@@ -1,6 +1,6 @@
 namespace Sparks.Api.Storage.Services;
 
-/// <summary>The image formats Sparks accepts. SVG isn't one: it can carry script.</summary>
+/// <summary>SVG isn't one, since it can carry script.</summary>
 public enum ImageFormat
 {
     Png,
@@ -11,13 +11,7 @@ public enum ImageFormat
 
 public static class ImageFormats
 {
-    /// <summary>How many bytes <see cref="Detect"/> needs to see.</summary>
-    public const int HeaderLength = 12;
-
-    /// <summary>
-    /// The format the file's first bytes show, whatever its name or declared
-    /// content type claim; null if it isn't an accepted image.
-    /// </summary>
+    /// <summary>Goes by the first bytes, whatever the file's name or declared type say.</summary>
     public static ImageFormat? Detect(ReadOnlySpan<byte> header) => header switch
     {
         [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, ..] => ImageFormat.Png,

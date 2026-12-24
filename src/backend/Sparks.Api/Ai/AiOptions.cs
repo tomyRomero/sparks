@@ -2,17 +2,19 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Sparks.Api.Ai;
 
-/// <summary>
-/// Which AI providers write and paint (configuration section <c>Ai</c>).
-/// Both default to the sample providers, which need no keys or network, so
-/// the app runs end to end out of the box.
-/// </summary>
+/// <summary>The sample providers are the default and need no keys.</summary>
 public sealed class AiOptions
 {
     public const string SectionName = "Ai";
 
     public AiTextProvider TextProvider { get; set; } = AiTextProvider.Sample;
     public AiImageProvider ImageProvider { get; set; } = AiImageProvider.Sample;
+
+    /// <summary>Drafts and pictures together, per UTC day.</summary>
+    public int DailyPerMember { get; set; } = 20;
+
+    /// <summary>Cloudflare's free day paints about 170 pictures.</summary>
+    public int DailyForEveryone { get; set; } = 150;
 }
 
 public enum AiTextProvider
@@ -27,7 +29,6 @@ public enum AiImageProvider
     Cloudflare,
 }
 
-/// <summary>Google Gemini (section <c>Ai:Gemini</c>). The key lives in user secrets, never in the repo.</summary>
 public sealed class GeminiOptions
 {
     public const string SectionName = "Ai:Gemini";
@@ -36,15 +37,12 @@ public sealed class GeminiOptions
     public string ApiKey { get; set; } = string.Empty;
 
     /// <summary>
-    /// A stable model on Gemini's free tier. Flash-Lite thinks only minimally
-    /// by default, which suits a short creative draft: it answers fast and
-    /// leaves the output budget for the draft itself.
+    /// On Gemini's free tier. Flash-Lite barely thinks by default, which leaves the output budget for the draft.
     /// </summary>
     [Required]
     public string Model { get; set; } = "gemini-3.5-flash-lite";
 }
 
-/// <summary>Cloudflare Workers AI (section <c>Ai:Cloudflare</c>). The token lives in user secrets.</summary>
 public sealed class CloudflareAiOptions
 {
     public const string SectionName = "Ai:Cloudflare";

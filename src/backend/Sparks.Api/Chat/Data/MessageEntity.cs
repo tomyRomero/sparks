@@ -4,7 +4,6 @@ using Sparks.Api.Users.Data;
 
 namespace Sparks.Api.Chat.Data;
 
-/// <summary>One message in a conversation (table <c>messages</c>).</summary>
 public class MessageEntity : IHasId
 {
     public long Id { get; set; }
@@ -15,15 +14,17 @@ public class MessageEntity : IHasId
     public long SenderId { get; set; }
     public UserEntity Sender { get; set; } = null!;
 
-    /// <summary>The text; empty when the message only shares a spark.</summary>
+    /// <summary>Made by the sender. The same key again is the same message, not a second one.</summary>
+    public Guid? Key { get; set; }
+
+    /// <summary>Empty when the message only shares a spark.</summary>
     public required string Body { get; set; }
 
-    /// <summary>A spark shared in the message. Null for a plain message, and once the spark is deleted.</summary>
+    /// <summary>Null for a plain message, and once the spark is deleted.</summary>
     public long? SharedPostId { get; set; }
     public PostEntity? SharedPost { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
-    /// <summary>When the other participant read it; null while unread.</summary>
     public DateTime? ReadAt { get; set; }
 }

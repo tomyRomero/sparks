@@ -5,11 +5,7 @@ namespace Sparks.Api.Storage;
 
 public static class StorageServiceCollectionExtensions
 {
-    /// <summary>
-    /// Image storage as configured under <c>Storage</c>, and the checks uploads
-    /// go through. A bucket's settings are checked when the app starts, and
-    /// only when a bucket is the chosen storage.
-    /// </summary>
+    /// <summary>A bucket's settings are checked at startup, and only when a bucket is the chosen storage.</summary>
     public static IServiceCollection AddSparksStorage(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<StorageOptions>()
@@ -34,8 +30,7 @@ public static class StorageServiceCollectionExtensions
         }
 
         services.AddScoped<ImageUploadService>();
-        services.AddScoped<UploadSweep>();
-        services.AddHostedService<UploadSweeper>();
+        services.AddScoped<UploadRegister>();
         return services;
     }
 }

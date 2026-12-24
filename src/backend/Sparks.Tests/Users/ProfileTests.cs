@@ -9,7 +9,6 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Users;
 
-/// <summary>Profile pages, the lists on them, editing your own, and finding members.</summary>
 public sealed class ProfileTests(SparksApiFactory factory)
 {
     private const string UsersPath = "/api/v1/users";
@@ -38,8 +37,6 @@ public sealed class ProfileTests(SparksApiFactory factory)
             Bio = (string?)null,
             PostCount = 2,
             LikesReceived = 1,
-            CommentCount = 0,
-            PictureCount = 0,
             CoverUrl = (string?)null,
         });
     }
@@ -52,7 +49,6 @@ public sealed class ProfileTests(SparksApiFactory factory)
         var older = await member.CreatePictureAsync("Low tide", SparkKind.Photography, Ct);
         var newer = await member.CreatePictureAsync("High noon", SparkKind.Photography, Ct);
         await member.CreatePostAsync("No picture", Ct);
-        await member.CommentAsync(older.Id, "My own note", Ct);
         await fan.PutAsync($"/api/v1/posts/{older.Id}/like", content: null, Ct);
         var reader = factory.CreateClient();
 
@@ -60,7 +56,7 @@ public sealed class ProfileTests(SparksApiFactory factory)
         var pictures = await reader.GetJsonAsync<CursorPage<PostResponse>>(
             $"{UsersPath}/{user.Username}/posts?pictures=true", Ct);
 
-        profile.Should().BeEquivalentTo(new { PostCount = 3, PictureCount = 2, CommentCount = 1, CoverUrl = older.ImageUrl });
+        profile.Should().BeEquivalentTo(new { PostCount = 3, CoverUrl = older.ImageUrl });
         pictures.Items.Select(post => post.Id).Should().Equal(newer.Id, older.Id);
     }
 
@@ -104,6 +100,23 @@ public sealed class ProfileTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task A_members_comments_carry_the_post_each_is_on()
+    {
+        var (member, user) = await factory.SignedInClientAsync(Ct);
+        var (other, author) = await factory.SignedInClientAsync(Ct);
+        var haiku = await other.CreatePostAsync("One\nTwo\nThree", SparkKind.Haiku, Ct);
+        var comment = await member.CommentAsync(haiku.Id, "Counted them", Ct);
+        await member.ReplyAsync(comment.Id, "Twice", Ct);
+
+        var comments = await member.GetJsonAsync<CursorPage<CommentResponse>>($"{UsersPath}/{user.Username}/comments", Ct);
+        var thread = await member.GetJsonAsync<CursorPage<CommentResponse>>($"/api/v1/posts/{haiku.Id}/comments", Ct);
+
+        comments.Items.Should().HaveCount(2).And.AllSatisfy(item => item.Post.Should().BeEquivalentTo(
+            new { haiku.Id, Kind = SparkKind.Haiku, haiku.Body, Author = new { author.Username } }));
+        thread.Items.Should().ContainSingle().Which.Post.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Members_edit_their_own_name_and_bio()
     {
         var (member, user) = await factory.SignedInClientAsync(Ct);
@@ -134,22 +147,26 @@ public sealed class ProfileTests(SparksApiFactory factory)
     }
 
     [Fact]
-    public async Task Search_finds_members_by_username_or_display_name_but_not_the_searcher()
+    public async Task Search_finds_others_by_username_or_display_name_and_says_whom_the_searcher_follows()
     {
         var (searcher, self) = await factory.SignedInClientAsync(Ct);
         var (_, byUsername) = await factory.SignedInClientAsync(Ct);
         var (renamed, byDisplayName) = await factory.SignedInClientAsync(Ct);
         var nickname = $"Nick{Guid.NewGuid():N}"[..20];
-        await renamed.PatchJsonAsync($"{UsersPath}/me", new UpdateProfileRequest { DisplayName = nickname }, Ct);
+        await renamed.PatchJsonAsync(
+            $"{UsersPath}/me", new UpdateProfileRequest { DisplayName = nickname, Bio = "Writes haiku." }, Ct);
+        await searcher.PutAsync($"{UsersPath}/{byUsername.Username}/follow", content: null, Ct);
 
-        var usernameHits = await searcher.GetJsonAsync<CursorPage<UserSummary>>(
+        var usernameHits = await searcher.GetJsonAsync<CursorPage<MemberResponse>>(
             $"{UsersPath}?q={byUsername.Username.ToUpperInvariant()}", Ct);
-        var displayNameHits = await searcher.GetJsonAsync<CursorPage<UserSummary>>(
+        var displayNameHits = await searcher.GetJsonAsync<CursorPage<MemberResponse>>(
             $"{UsersPath}?q={nickname.ToLowerInvariant()}", Ct);
-        var selfHits = await searcher.GetJsonAsync<CursorPage<UserSummary>>($"{UsersPath}?q={self.Username}", Ct);
+        var selfHits = await searcher.GetJsonAsync<CursorPage<MemberResponse>>($"{UsersPath}?q={self.Username}", Ct);
 
-        usernameHits.Items.Should().ContainSingle().Which.Id.Should().Be(byUsername.Id);
-        displayNameHits.Items.Should().ContainSingle().Which.Id.Should().Be(byDisplayName.Id);
+        usernameHits.Items.Should().ContainSingle().Which.Should()
+            .BeEquivalentTo(new { byUsername.Id, FollowedByMe = true });
+        displayNameHits.Items.Should().ContainSingle().Which.Should()
+            .BeEquivalentTo(new { byDisplayName.Id, Bio = "Writes haiku.", FollowedByMe = false });
         selfHits.Items.Should().BeEmpty();
     }
 }

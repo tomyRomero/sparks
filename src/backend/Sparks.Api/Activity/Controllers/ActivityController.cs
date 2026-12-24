@@ -6,16 +6,14 @@ using Sparks.Api.Common.Models;
 
 namespace Sparks.Api.Activity.Controllers;
 
-/// <summary>The signed-in member's activity: what others did to their posts and comments, and who followed them.</summary>
 [ApiController]
 [Route("api/v1/activity")]
 public sealed class ActivityController(ActivityService activity) : ControllerBase
 {
     [HttpGet]
-    public Task<OpaqueCursorPage<ActivityItem>> Get([FromQuery] ActivityQuery query, CancellationToken ct) =>
+    public Task<CursorPage<ActivityItem>> Get([FromQuery] ActivityQuery query, CancellationToken ct) =>
         activity.GetAsync(User.GetUserId(), query, ct);
 
-    /// <summary>How many items are unread, for a badge.</summary>
     [HttpGet("unread-count")]
     public async Task<UnreadActivity> GetUnreadCount(CancellationToken ct) =>
         new(await activity.CountUnreadAsync(User.GetUserId(), ct));

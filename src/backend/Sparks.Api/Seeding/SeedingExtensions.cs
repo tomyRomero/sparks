@@ -7,13 +7,10 @@ public static class SeedingExtensions
     public const string PasswordSetting = "Seed:Password";
 
     /// <summary>
-    /// <c>dotnet run -- seed</c>: fills a development database with demo data
-    /// and exits. <c>seed --scale</c> adds thousands of members and hundreds of
-    /// thousands of likes, follows, comments and messages on top (see
-    /// <see cref="ScaleSeeder"/>). Every account gets the password in user
-    /// secrets (<see cref="PasswordSetting"/>), which <c>scripts/setup-dev.sh</c> creates.
+    /// Every account gets the password in user-secrets (<see cref="PasswordSetting"/>), which
+    /// <c>scripts/setup-dev.sh</c> makes.
     /// </summary>
-    public static async Task<int> SeedDemoDataAsync(this WebApplication app, bool scale)
+    public static async Task<int> SeedDemoDataAsync(this WebApplication app)
     {
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DemoSeeder));
         if (!app.Environment.IsDevelopment())
@@ -35,12 +32,6 @@ public static class SeedingExtensions
         await using var scope = app.Services.CreateAsyncScope();
         var ct = app.Lifetime.ApplicationStopping;
         var seeded = await ActivatorUtilities.CreateInstance<DemoSeeder>(scope.ServiceProvider).RunAsync(password, ct);
-        if (scale)
-        {
-            seeded |= await ActivatorUtilities.CreateInstance<ScaleSeeder>(scope.ServiceProvider)
-                .RunAsync(password, new ScaleOptions(), ct);
-        }
-
         if (seeded)
         {
             logger.LogInformation(

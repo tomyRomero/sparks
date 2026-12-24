@@ -13,11 +13,7 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Posts;
 
-/// <summary>
-/// The feed, single posts, and who may write, change and like them. The
-/// database is shared, so feed tests search for a word only their own posts
-/// contain.
-/// </summary>
+/// <summary>The database is shared. Feed tests search for a word only their own posts contain.</summary>
 public sealed class PostTests(SparksApiFactory factory)
 {
     private const string PostsPath = "/api/v1/posts";
@@ -57,7 +53,6 @@ public sealed class PostTests(SparksApiFactory factory)
             $"{PostsPath}?q={word}&limit=2&cursor={first.NextCursor}", Ct);
 
         first.Items.Should().HaveCount(2);
-        first.NextCursor.Should().Be(first.Items[^1].Id);
         second.Items.Should().ContainSingle().Which.Id.Should().BeLessThan(first.Items[^1].Id);
         second.NextCursor.Should().BeNull();
     }
@@ -98,9 +93,30 @@ public sealed class PostTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task A_post_names_its_latest_likers()
+    {
+        var (author, _) = await factory.SignedInClientAsync(Ct);
+        var post = await author.CreatePostAsync("Who's there?", Ct);
+        var fans = new List<string>();
+        for (var i = 0; i < PostResponse.LikersShown + 1; i++)
+        {
+            var (fan, user) = await factory.SignedInClientAsync(Ct);
+            (await fan.PutAsync($"{PostsPath}/{post.Id}/like", content: null, Ct)).EnsureSuccessStatusCode();
+            fans.Add(user.Username);
+        }
+
+        var read = await factory.CreateClient().GetJsonAsync<PostResponse>($"{PostsPath}/{post.Id}", Ct);
+
+        post.Likers.Should().BeEmpty();
+        read.LikeCount.Should().Be(fans.Count);
+        read.Likers.Select(liker => liker.Username)
+            .Should().Equal(Enumerable.Reverse(fans).Take(PostResponse.LikersShown), "whoever liked it last comes first");
+    }
+
+    [Fact]
     public async Task Top_lists_the_weeks_most_liked_posts_a_page_at_a_time()
     {
-        // A clock of its own, far ahead, so only this test's posts are in the week.
+        // A year ahead, where the week has only this test's posts.
         var clock = new FakeTimeProvider(DateTimeOffset.UtcNow.AddYears(1));
         using var api = factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(clock)));
@@ -118,8 +134,8 @@ public sealed class PostTests(SparksApiFactory factory)
         }
 
         var reader = api.CreateClient();
-        var first = await reader.GetJsonAsync<OpaqueCursorPage<PostResponse>>($"{PostsPath}/top?limit=2", Ct);
-        var second = await reader.GetJsonAsync<OpaqueCursorPage<PostResponse>>(
+        var first = await reader.GetJsonAsync<CursorPage<PostResponse>>($"{PostsPath}/top?limit=2", Ct);
+        var second = await reader.GetJsonAsync<CursorPage<PostResponse>>(
             $"{PostsPath}/top?limit=2&cursor={Uri.EscapeDataString(first.NextCursor!)}", Ct);
 
         first.Items.Select(post => post.Id).Should().Equal(loved.Id, liked.Id);
@@ -130,7 +146,7 @@ public sealed class PostTests(SparksApiFactory factory)
     [Fact]
     public async Task Top_keeps_a_shared_ranking_for_a_minute_but_reads_counts_fresh()
     {
-        // Two years ahead, so the other Top test's week doesn't overlap this one.
+        // Two years ahead, clear of the other Top test's week.
         var clock = new FakeTimeProvider(DateTimeOffset.UtcNow.AddYears(2));
         using var api = factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(clock)));
@@ -139,11 +155,11 @@ public sealed class PostTests(SparksApiFactory factory)
         var newer = await author.CreatePostAsync("Liked later", Ct);
         await LikeAsync(api, older, fans: 1);
         var reader = api.CreateClient();
-        var before = await reader.GetJsonAsync<OpaqueCursorPage<PostResponse>>($"{PostsPath}/top?limit=2", Ct);
+        var before = await reader.GetJsonAsync<CursorPage<PostResponse>>($"{PostsPath}/top?limit=2", Ct);
 
         await LikeAsync(api, newer, fans: 2);
-        var after = await reader.GetJsonAsync<OpaqueCursorPage<PostResponse>>($"{PostsPath}/top?limit=2", Ct);
-        var following = await author.GetJsonAsync<OpaqueCursorPage<PostResponse>>(
+        var after = await reader.GetJsonAsync<CursorPage<PostResponse>>($"{PostsPath}/top?limit=2", Ct);
+        var following = await author.GetJsonAsync<CursorPage<PostResponse>>(
             $"{PostsPath}/top?limit=2&following=true", Ct);
 
         before.Items.Select(post => post.Id).Should().Equal(older.Id, newer.Id);
@@ -285,6 +301,5 @@ public sealed class PostTests(SparksApiFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    /// <summary>A word no other test's post contains, to find this test's posts in the shared database.</summary>
     private static string UniqueWord() => $"w{Guid.NewGuid():N}"[..16];
 }

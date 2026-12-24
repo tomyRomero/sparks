@@ -9,7 +9,6 @@ internal sealed class PostLikeEntityConfiguration : IEntityTypeConfiguration<Pos
     {
         builder.ToTable("post_likes");
 
-        // The key is the pair, so a user can like a post at most once.
         builder.HasKey(like => new { like.PostId, like.UserId });
 
         builder.HasOne(like => like.Post)
@@ -22,7 +21,10 @@ internal sealed class PostLikeEntityConfiguration : IEntityTypeConfiguration<Pos
             .HasForeignKey(like => like.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // A member's likes (the profile's Likes tab), and the user foreign key.
+        // For the faces beside the like count.
+        builder.HasIndex(like => new { like.PostId, like.CreatedAt, like.UserId });
+
+        // For the profile's Likes tab.
         builder.HasIndex(like => new { like.UserId, like.CreatedAt });
     }
 }

@@ -6,13 +6,10 @@ using Sparks.Api.Ai.Services;
 
 namespace Sparks.Api.Ai.Providers;
 
-/// <summary>
-/// A gradient coloured from the prompt, for running without an image key.
-/// Deterministic, and writes the PNG by hand to avoid an imaging library.
-/// </summary>
+/// <summary>A gradient picked by the prompt, the same one every time.</summary>
 public sealed class SampleImageGenerator : IImageGenerator
 {
-    private const int Size = 512;
+    public const int Size = 512;
 
     public Task<byte[]> GenerateAsync(string prompt, CancellationToken ct)
     {
@@ -30,8 +27,6 @@ public sealed class SampleImageGenerator : IImageGenerator
             var row = y * rowLength;
             for (var x = 0; x < Size; x++)
             {
-                // A diagonal blend from one colour to the other, lifted by a
-                // soft glow around a point the prompt picks.
                 var t = (x + y) / (2.0 * (Size - 1));
                 var distance = Math.Sqrt(((x - glowX) * (x - glowX)) + ((y - glowY) * (y - glowY))) / Size;
                 var glow = Math.Max(0, 0.45 - distance) * 1.6;
@@ -51,7 +46,6 @@ public sealed class SampleImageGenerator : IImageGenerator
         return (byte)Math.Clamp(value + ((255 - value) * glow), 0, 255);
     }
 
-    /// <summary>An 8-bit RGB PNG: the signature, then the IHDR, IDAT and IEND chunks.</summary>
     private static byte[] Png(byte[] pixels)
     {
         using var png = new MemoryStream();
@@ -92,7 +86,7 @@ public sealed class SampleImageGenerator : IImageGenerator
         png.Write(number);
     }
 
-    /// <summary>The CRC-32 PNG chunks end with (the same one zip uses).</summary>
+    /// <summary>The checksum every PNG chunk ends with.</summary>
     private static class Crc32
     {
         private static readonly uint[] Table = Enumerable.Range(0, 256).Select(n =>

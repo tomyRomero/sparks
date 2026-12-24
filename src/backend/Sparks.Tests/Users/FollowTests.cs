@@ -10,7 +10,6 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Users;
 
-/// <summary>Following members: the follow itself, the lists, the Following feed, suggestions and activity.</summary>
 public sealed class FollowTests(SparksApiFactory factory)
 {
     private const string UsersPath = "/api/v1/users";
@@ -74,7 +73,7 @@ public sealed class FollowTests(SparksApiFactory factory)
     [Fact]
     public async Task A_guest_has_no_following_feed()
     {
-        // The feed itself is public; only its Following filter needs a member.
+        // The feed itself is public. Only its Following filter needs a member.
         var feed = await factory.CreateClient().GetAsync("/api/v1/posts?following=true", Ct);
         var top = await factory.CreateClient().GetAsync("/api/v1/posts/top?following=true", Ct);
 
@@ -101,11 +100,11 @@ public sealed class FollowTests(SparksApiFactory factory)
         await FollowAsync(fans[0].Client, fans[2].Username);
         var viewer = fans[0].Client;
 
-        var first = await viewer.GetJsonAsync<OpaqueCursorPage<MemberResponse>>(
+        var first = await viewer.GetJsonAsync<CursorPage<MemberResponse>>(
             $"{UsersPath}/{star.Username}/followers?limit=2", Ct);
-        var rest = await viewer.GetJsonAsync<OpaqueCursorPage<MemberResponse>>(
+        var rest = await viewer.GetJsonAsync<CursorPage<MemberResponse>>(
             $"{UsersPath}/{star.Username}/followers?limit=2&cursor={first.NextCursor}", Ct);
-        var following = await viewer.GetJsonAsync<OpaqueCursorPage<MemberResponse>>(
+        var following = await viewer.GetJsonAsync<CursorPage<MemberResponse>>(
             $"{UsersPath}/{fans[0].Username}/following", Ct);
 
         first.Items.Select(member => member.Username).Should().Equal(fans[2].Username, fans[1].Username);
@@ -129,10 +128,28 @@ public sealed class FollowTests(SparksApiFactory factory)
         await followed.PutAsync($"/api/v1/posts/{theirs.Id}/like", content: null, Ct);
 
         var feed = await me.GetJsonAsync<CursorPage<PostResponse>>("/api/v1/posts?following=true", Ct);
-        var top = await me.GetJsonAsync<OpaqueCursorPage<PostResponse>>("/api/v1/posts/top?following=true", Ct);
+        var top = await me.GetJsonAsync<CursorPage<PostResponse>>("/api/v1/posts/top?following=true", Ct);
 
         feed.Items.Select(post => post.Id).Should().Equal(mine.Id, theirs.Id);
         top.Items.Select(post => post.Id).Should().Equal(theirs.Id, mine.Id);
+    }
+
+    [Fact]
+    public async Task A_spark_says_whether_I_follow_its_author()
+    {
+        var (me, _) = await factory.SignedInClientAsync(Ct);
+        var (author, they) = await factory.SignedInClientAsync(Ct);
+        var spark = await author.CreatePostAsync("Follow me", Ct);
+
+        (await AuthorAsync(me)).FollowedByMe.Should().BeFalse();
+        await FollowAsync(me, they.Username);
+
+        (await AuthorAsync(me)).FollowedByMe.Should().BeTrue();
+        (await AuthorAsync(author)).FollowedByMe.Should().BeFalse();
+        (await AuthorAsync(factory.CreateClient())).FollowedByMe.Should().BeFalse();
+
+        async Task<PostAuthor> AuthorAsync(HttpClient viewer) =>
+            (await viewer.GetJsonAsync<PostResponse>($"/api/v1/posts/{spark.Id}", Ct)).Author;
     }
 
     [Fact]
@@ -182,7 +199,7 @@ public sealed class FollowTests(SparksApiFactory factory)
         await FollowAsync(first, myself.Username);
         await FollowAsync(second, myself.Username);
 
-        var activity = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>("/api/v1/activity?filter=follows", Ct);
+        var activity = await me.GetJsonAsync<CursorPage<ActivityItem>>("/api/v1/activity?filter=follows", Ct);
         var unread = await me.GetJsonAsync<UnreadActivity>("/api/v1/activity/unread-count", Ct);
 
         activity.Items.Should().SatisfyRespectively(
@@ -207,7 +224,7 @@ public sealed class FollowTests(SparksApiFactory factory)
         unread.Count.Should().Be(3);
 
         await UnfollowAsync(first, myself.Username);
-        var after = await me.GetJsonAsync<OpaqueCursorPage<ActivityItem>>("/api/v1/activity?filter=follows", Ct);
+        var after = await me.GetJsonAsync<CursorPage<ActivityItem>>("/api/v1/activity?filter=follows", Ct);
         after.Items[0].Should().BeEquivalentTo(new { Count = 1, Actors = new[] { new { secondUser.Username } } });
     }
 

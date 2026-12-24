@@ -101,6 +101,23 @@ public sealed class PasswordResetTests(SparksApiFactory factory)
     }
 
     [Fact]
+    public async Task A_changed_password_ends_links_asked_for_before_it()
+    {
+        var (api, outbox) = ApiWithOutbox();
+        using var _ = api;
+        var account = AuthHelpers.NewAccount();
+        var client = api.CreateClient();
+        await client.SignUpAsync(account, Ct);
+        await RequestResetAsync(api, account.Email);
+
+        var change = new ChangePasswordRequest { CurrentPassword = AuthHelpers.Password, NewPassword = NewPassword };
+        (await client.PutAsJsonAsync("/api/v1/users/me/password", change, Ct)).EnsureSuccessStatusCode();
+
+        (await ResetAsync(api, outbox.ResetTokenFor(account.Email), NewPassword + "-again")).StatusCode
+            .Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task A_link_expires_after_an_hour()
     {
         var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
@@ -117,25 +134,26 @@ public sealed class PasswordResetTests(SparksApiFactory factory)
     }
 
     [Fact]
-    public async Task A_reset_unlocks_a_locked_account()
+    public async Task A_reset_unlocks_the_account_wherever_it_was_locked()
     {
         var (api, outbox) = ApiWithOutbox();
         using var _ = api;
         var account = AuthHelpers.NewAccount();
-        var client = api.CreateClient();
-        await client.SignUpAsync(account, Ct);
-        for (var attempt = 0; attempt < new AccountLockoutOptions().AttemptThreshold; attempt++)
+        await api.CreateClient().SignUpAsync(account, Ct);
+        var locked = api.CreateClient();
+        locked.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.9");
+        for (var attempt = 0; attempt < AccountLockout.AttemptThreshold; attempt++)
         {
-            await client.LogInAsync(account.Email, "wrong-" + AuthHelpers.Password, Ct);
+            await locked.LogInAsync(account.Email, "wrong-" + AuthHelpers.Password, Ct);
         }
 
+        // The link is opened at another address.
         await RequestResetAsync(api, account.Email);
         await ResetAsync(api, outbox.ResetTokenFor(account.Email), NewPassword);
 
-        (await client.LogInAsync(account.Email, NewPassword, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await locked.LogInAsync(account.Email, NewPassword, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    /// <summary>A host whose emails land in an in-memory outbox (and, optionally, whose clock the test controls).</summary>
     private (WebApplicationFactory<Program> Api, CapturingEmailSender Outbox) ApiWithOutbox(TimeProvider? clock = null)
     {
         var outbox = new CapturingEmailSender();

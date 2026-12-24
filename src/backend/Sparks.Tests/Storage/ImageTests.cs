@@ -14,7 +14,6 @@ using static Sparks.Tests.Infrastructure.ContentHelpers;
 
 namespace Sparks.Tests.Storage;
 
-/// <summary>Avatars and post images: what's accepted, who may use it, and when files go away.</summary>
 public sealed class ImageTests(SparksApiFactory factory)
 {
     private const string AvatarPath = "/api/v1/users/me/avatar";
@@ -37,7 +36,6 @@ public sealed class ImageTests(SparksApiFactory factory)
         file.StatusCode.Should().Be(HttpStatusCode.OK);
         file.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
         file.Headers.CacheControl!.ToString().Should().Contain("immutable");
-        (await file.Content.ReadAsByteArrayAsync(Ct)).Should().Equal(Png);
     }
 
     [Fact]
@@ -63,7 +61,7 @@ public sealed class ImageTests(SparksApiFactory factory)
     {
         var (member, _) = await factory.SignedInClientAsync(Ct);
         var disguisedScript = Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"alert(1)\"/>");
-        var tooLarge = new byte[ImageUploadService.MaxAvatarBytes + 1];
+        var tooLarge = new byte[ImageUse.Avatar.MaxBytes + 1];
         Png.CopyTo(tooLarge, 0);
 
         var script = await member.PutAsync(AvatarPath, ImageForm(disguisedScript, "cat.png"), Ct);

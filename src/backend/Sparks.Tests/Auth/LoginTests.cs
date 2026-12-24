@@ -15,9 +15,6 @@ public sealed class LoginTests(SparksApiFactory factory)
 {
     private static readonly string WrongPassword = AuthHelpers.Password + "-wrong";
 
-    /// <summary>The lockout policy the API runs with.</summary>
-    private static readonly AccountLockoutOptions Lockout = new();
-
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -64,7 +61,7 @@ public sealed class LoginTests(SparksApiFactory factory)
         var client = factory.CreateClient();
 
         var statuses = new List<HttpStatusCode>();
-        for (var attempt = 0; attempt < Lockout.AttemptThreshold; attempt++)
+        for (var attempt = 0; attempt < AccountLockout.AttemptThreshold; attempt++)
         {
             statuses.Add((await client.LogInAsync(account.Email, WrongPassword, Ct)).StatusCode);
         }
@@ -72,27 +69,35 @@ public sealed class LoginTests(SparksApiFactory factory)
         var withRightPassword = await client.LogInAsync(account.Email, AuthHelpers.Password, Ct);
 
         statuses.Should().Equal(
-            Enumerable.Repeat(HttpStatusCode.Unauthorized, Lockout.AttemptThreshold - 1).Append(HttpStatusCode.Locked));
+            Enumerable.Repeat(HttpStatusCode.Unauthorized, AccountLockout.AttemptThreshold - 1).Append(HttpStatusCode.Locked));
         withRightPassword.StatusCode.Should().Be(HttpStatusCode.Locked);
         withRightPassword.Headers.RetryAfter.Should().NotBeNull();
         (await BodyAsync(withRightPassword)).GetProperty("code").GetString().Should().Be("ACCOUNT_LOCKED");
     }
 
     [Fact]
-    public async Task Username_and_email_share_one_budget()
+    public async Task A_lock_holds_only_where_the_failures_came_from()
+    {
+        var account = AuthHelpers.NewAccount();
+        await factory.CreateClient().SignUpAsync(account, Ct);
+        var (guesser, owner) = (ClientAt("203.0.113.7"), ClientAt("203.0.113.8"));
+
+        (await FailUntilLockedAsync(guesser, account.Username)).Should().Be(HttpStatusCode.Locked);
+
+        (await owner.LogInAsync(account.Username, AuthHelpers.Password, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await guesser.LogInAsync(account.Username, AuthHelpers.Password, Ct)).StatusCode.Should().Be(HttpStatusCode.Locked);
+    }
+
+    [Fact]
+    public async Task A_lock_on_a_username_doesnt_give_away_the_email()
     {
         var account = AuthHelpers.NewAccount();
         await factory.CreateClient().SignUpAsync(account, Ct);
         var client = factory.CreateClient();
 
-        var statuses = new List<HttpStatusCode>();
-        for (var attempt = 0; attempt < Lockout.AttemptThreshold; attempt++)
-        {
-            var identifier = attempt % 2 == 0 ? account.Username : account.Email;
-            statuses.Add((await client.LogInAsync(identifier, WrongPassword, Ct)).StatusCode);
-        }
+        (await FailUntilLockedAsync(client, account.Username)).Should().Be(HttpStatusCode.Locked);
 
-        statuses.Last().Should().Be(HttpStatusCode.Locked);
+        (await client.LogInAsync(account.Email, WrongPassword, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -102,7 +107,7 @@ public sealed class LoginTests(SparksApiFactory factory)
         var client = factory.CreateClient();
 
         HttpResponseMessage last = null!;
-        for (var attempt = 0; attempt < Lockout.AttemptThreshold; attempt++)
+        for (var attempt = 0; attempt < AccountLockout.AttemptThreshold; attempt++)
         {
             last = await client.LogInAsync(ghost, WrongPassword, Ct);
         }
@@ -119,12 +124,12 @@ public sealed class LoginTests(SparksApiFactory factory)
         var account = AuthHelpers.NewAccount();
         await api.CreateClient().SignUpAsync(account, Ct);
         var client = api.CreateClient();
-        for (var attempt = 0; attempt < Lockout.AttemptThreshold; attempt++)
+        for (var attempt = 0; attempt < AccountLockout.AttemptThreshold; attempt++)
         {
             await client.LogInAsync(account.Email, WrongPassword, Ct);
         }
 
-        clock.Advance(Lockout.LockoutDuration + TimeSpan.FromSeconds(1));
+        clock.Advance(AccountLockout.LockoutDuration + TimeSpan.FromSeconds(1));
         var response = await client.LogInAsync(account.Email, AuthHelpers.Password, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -137,19 +142,37 @@ public sealed class LoginTests(SparksApiFactory factory)
         await factory.CreateClient().SignUpAsync(account, Ct);
         var client = factory.CreateClient();
 
-        for (var attempt = 0; attempt < Lockout.AttemptThreshold - 1; attempt++)
+        for (var attempt = 0; attempt < AccountLockout.AttemptThreshold - 1; attempt++)
         {
             await client.LogInAsync(account.Email, WrongPassword, Ct);
         }
 
         (await client.LogInAsync(account.Email, AuthHelpers.Password, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        for (var attempt = 0; attempt < Lockout.AttemptThreshold - 2; attempt++)
+        for (var attempt = 0; attempt < AccountLockout.AttemptThreshold - 2; attempt++)
         {
             await client.LogInAsync(account.Email, WrongPassword, Ct);
         }
 
         var response = await client.LogInAsync(account.Email, WrongPassword, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    private HttpClient ClientAt(string address)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", address);
+        return client;
+    }
+
+    private static async Task<HttpStatusCode> FailUntilLockedAsync(HttpClient client, string identifier)
+    {
+        HttpStatusCode last = default;
+        for (var attempt = 0; attempt < AccountLockout.AttemptThreshold; attempt++)
+        {
+            last = (await client.LogInAsync(identifier, WrongPassword, Ct)).StatusCode;
+        }
+
+        return last;
     }
 
     private static Task<JsonElement> BodyAsync(HttpResponseMessage response) =>
