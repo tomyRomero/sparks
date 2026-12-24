@@ -5,17 +5,11 @@ using Sparks.Api.Realtime;
 
 namespace Sparks.Tests.Infrastructure;
 
-/// <summary>Live connections to the hub, as a browser tab holds them.</summary>
 internal static class LiveConnections
 {
     private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(10);
 
-    /// <summary>
-    /// A started connection for the member the token belongs to, through the
-    /// in-memory test server. Long polling, because the test server's handler
-    /// carries plain HTTP requests only. It reads payloads as strictly as the
-    /// web app does, so an enum sent as a number fails.
-    /// </summary>
+    /// <summary>Long polling, because the test server only carries plain HTTP.</summary>
     public static async Task<HubConnection> ConnectLiveAsync(this SparksApiFactory factory, string accessToken, CancellationToken ct)
     {
         var connection = new HubConnectionBuilder()
@@ -31,10 +25,7 @@ internal static class LiveConnections
         return connection;
     }
 
-    /// <summary>
-    /// The next event of one kind the connection receives, optionally the
-    /// next that matches. Listen before doing what sends it.
-    /// </summary>
+    /// <summary>Listen before doing what sends the event.</summary>
     public static Task<T> NextAsync<T>(
         this HubConnection connection, string eventName, CancellationToken ct, Func<T, bool>? matches = null)
     {

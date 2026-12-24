@@ -6,7 +6,6 @@ using Sparks.Api.Presence.Services;
 
 namespace Sparks.Tests.Presence;
 
-/// <summary>The connection counts behind presence, on a clock the tests move.</summary>
 public sealed class PresenceTrackerTests
 {
     private static readonly TimeSpan GracePeriod = TimeSpan.FromSeconds(15);

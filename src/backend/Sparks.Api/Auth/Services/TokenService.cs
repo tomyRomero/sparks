@@ -8,15 +8,10 @@ using Sparks.Api.Users.Data;
 
 namespace Sparks.Api.Auth.Services;
 
-/// <summary>
-/// Issues and validates tokens: short-lived signed JWT access tokens, and
-/// random refresh tokens that are stored only as SHA-256 hashes.
-/// </summary>
 public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time)
 {
     private readonly JwtOptions _options = options.Value;
 
-    /// <summary>An HMAC-SHA256 JWT naming the user and the session it belongs to.</summary>
     public string CreateAccessToken(UserEntity user, long sessionId)
     {
         var now = time.GetUtcNow().UtcDateTime;
@@ -38,29 +33,24 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
         });
     }
 
-    /// <summary>
-    /// 256 random bits, URL-safe, plus the hash to store. Used for refresh
-    /// tokens and reset links; the raw value only ever goes to the user.
-    /// </summary>
+    /// <summary>256 random bits. Only the hash is stored.</summary>
     public static (string Token, string Hash) CreateOpaqueToken()
     {
         var token = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
         return (token, Hash(token));
     }
 
-    /// <summary>Lower-case hex SHA-256, the form tokens are stored and looked up by.</summary>
     public static string Hash(string token) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
-    /// <summary>What an access token must satisfy: our issuer, audience, key and an unexpired lifetime.</summary>
     public static TokenValidationParameters ValidationParameters(JwtOptions options, TimeProvider time) => new()
     {
         ValidIssuer = options.Issuer,
         ValidAudience = options.Audience,
         IssuerSigningKey = SigningKey(options),
         ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
-        // One server issues and checks the tokens, so no clock skew is allowed.
-        // The check reads the injected clock so tests can move time forward.
+        // No allowance for clock skew, since one server issues and checks the tokens. The injected clock lets tests
+        // move time.
         LifetimeValidator = (notBefore, expires, _, _) =>
         {
             var now = time.GetUtcNow().UtcDateTime;

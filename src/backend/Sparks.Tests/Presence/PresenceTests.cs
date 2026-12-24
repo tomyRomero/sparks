@@ -9,7 +9,6 @@ using Sparks.Tests.Infrastructure;
 
 namespace Sparks.Tests.Presence;
 
-/// <summary>Who's online: arriving and leaving over the live connection, and asking the API.</summary>
 public sealed class PresenceTests(SparksApiFactory factory)
 {
     private const string PresencePath = "/api/v1/presence";

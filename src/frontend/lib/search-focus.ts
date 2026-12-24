@@ -1,4 +1,4 @@
-// Set by the "/" shortcut on another page, so the search box takes focus
+// Set by the "/" shortcut on another page, for the search box to take focus
 // when the search page arrives. Lives for the tab, like the router.
 let wanted = false;
 
@@ -13,5 +13,5 @@ export function takeSearchFocus(): boolean {
   return was;
 }
 
-/** The search box's id, so the shortcut can find it on the search page. */
+/** How the shortcut finds the search box on the search page. */
 export const SEARCH_BOX_ID = "search-box";

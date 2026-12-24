@@ -1,9 +1,6 @@
 namespace Sparks.Api.Posts.Data;
 
-/// <summary>
-/// What kind of spark a post is: written by hand, or drafted with one of the
-/// AI generators. Stored by name, and the database only accepts these names.
-/// </summary>
+/// <summary>Stored by name, and a check constraint allows only these names.</summary>
 public enum SparkKind
 {
     Regular,

@@ -12,7 +12,6 @@ public sealed record ForgotPasswordRequest
 
 public sealed record ResetPasswordRequest
 {
-    /// <summary>The token from the emailed link.</summary>
     [Required, StringLength(100)]
     public string Token { get; init; } = string.Empty;
 

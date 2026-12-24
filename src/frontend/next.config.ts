@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
-      // The browser only talks to this app, so requests stay same-origin.
+      // Keeps requests same-origin. The browser only talks to this app.
       { source: "/api/v1/:path*", destination: `${apiUrl}/api/v1/:path*` },
       { source: "/files/:path*", destination: `${apiUrl}/files/:path*` },
       { source: "/hubs/:path*", destination: `${apiUrl}/hubs/:path*` },

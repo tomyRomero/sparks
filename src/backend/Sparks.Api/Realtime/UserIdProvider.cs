@@ -3,11 +3,7 @@ using Sparks.Api.Auth.Services;
 
 namespace Sparks.Api.Realtime;
 
-/// <summary>
-/// Addresses connections by the user id in the access token's <c>sub</c>
-/// claim. SignalR's default looks for a claim type that Sparks' tokens,
-/// which keep their short JWT claim names, don't have.
-/// </summary>
+/// <summary>SignalR's default looks for the long claim name. Our tokens keep <c>sub</c>.</summary>
 internal sealed class UserIdProvider : IUserIdProvider
 {
     public string? GetUserId(HubConnectionContext connection) =>

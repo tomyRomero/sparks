@@ -4,7 +4,6 @@ namespace Sparks.Api.Presence;
 
 public static class PresenceServiceCollectionExtensions
 {
-    /// <summary>The connection counts, the service the hub and API use, and the sweep that marks members offline.</summary>
     public static IServiceCollection AddSparksPresence(this IServiceCollection services)
     {
         services.AddOptions<PresenceOptions>()

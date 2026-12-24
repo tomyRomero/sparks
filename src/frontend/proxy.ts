@@ -24,8 +24,8 @@ export async function proxy(request: NextRequest) {
 
 /**
  * Rotates the session when the access cookie has expired but the refresh
- * cookie hasn't. The new cookies go on this request, so the page renders
- * signed in, and on the response. "spent" means the API refused the token.
+ * cookie hasn't. The new cookies go on the response, and on this request for
+ * the page to render signed in. "spent" means the API refused the token.
  */
 async function refreshSession(request: NextRequest): Promise<string[] | "spent"> {
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;

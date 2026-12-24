@@ -7,16 +7,12 @@ internal sealed class FollowEntityConfiguration : IEntityTypeConfiguration<Follo
 {
     public void Configure(EntityTypeBuilder<FollowEntity> builder)
     {
-        // The service refuses a self-follow first; the check keeps it out of
-        // the table whatever writes to it.
+        // The service refuses this too. The check holds whatever writes to the table.
         builder.ToTable("follows", table => table.HasCheckConstraint("ck_follows_not_self", "follower_id <> followee_id"));
 
-        // The key is the pair, so a member follows another at most once. It
-        // also serves "who does this member follow".
         builder.HasKey(follow => new { follow.FollowerId, follow.FolloweeId });
 
-        // Both point at users, and SQL Server allows only one cascade path to
-        // a table, so neither cascades. Members aren't deleted.
+        // Neither can cascade. Both point at users, and SQL Server allows one cascade path to a table.
         builder.HasOne(follow => follow.Follower)
             .WithMany()
             .HasForeignKey(follow => follow.FollowerId)
@@ -27,7 +23,7 @@ internal sealed class FollowEntityConfiguration : IEntityTypeConfiguration<Follo
             .HasForeignKey(follow => follow.FolloweeId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // A member's followers, newest first: their list and their activity.
+        // For a member's followers, newest first, and their activity.
         builder.HasIndex(follow => new { follow.FolloweeId, follow.CreatedAt });
     }
 }

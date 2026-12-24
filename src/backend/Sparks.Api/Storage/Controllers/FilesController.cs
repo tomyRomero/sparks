@@ -5,9 +5,8 @@ using Sparks.Api.Storage.Services;
 namespace Sparks.Api.Storage.Controllers;
 
 /// <summary>
-/// Serves stored images. They're public, as the posts and profiles showing
-/// them are, and a key's content never changes, so browsers may cache them
-/// for good.
+/// Public, as the posts and profiles showing them are. Browsers may keep a file for good, because what's behind a key
+/// never changes.
 /// </summary>
 [ApiController]
 [Route(FileUrls.RoutePrefix)]

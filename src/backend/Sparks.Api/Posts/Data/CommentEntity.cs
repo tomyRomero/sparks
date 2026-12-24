@@ -3,10 +3,7 @@ using Sparks.Api.Users.Data;
 
 namespace Sparks.Api.Posts.Data;
 
-/// <summary>
-/// A comment on a post, or a reply to another comment (table <c>comments</c>).
-/// Every comment in a thread keeps the id of the post the thread is on.
-/// </summary>
+/// <summary>Every comment in a thread keeps the id of the post it's on.</summary>
 public class CommentEntity : IHasId
 {
     public long Id { get; set; }
@@ -14,7 +11,7 @@ public class CommentEntity : IHasId
     public long PostId { get; set; }
     public PostEntity Post { get; set; } = null!;
 
-    /// <summary>The comment this one replies to; null for a comment directly on the post.</summary>
+    /// <summary>Null for a comment directly on the post.</summary>
     public long? ParentCommentId { get; set; }
     public CommentEntity? ParentComment { get; set; }
     public ICollection<CommentEntity> Replies { get; } = [];

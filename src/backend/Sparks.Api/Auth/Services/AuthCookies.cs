@@ -4,13 +4,9 @@ using Sparks.Api.Common;
 namespace Sparks.Api.Auth.Services;
 
 /// <summary>
-/// The HttpOnly access and refresh cookies. The access token is a cookie too
-/// because the web app renders pages on its server.
+/// The access token is a cookie too, because the website renders pages on its server. With Strict instead of Lax, a
+/// link from another site would open signed out.
 /// </summary>
-/// <remarks>
-/// Lax rather than Strict so a link from another site opens signed in.
-/// Not Secure in development and tests, which use plain HTTP.
-/// </remarks>
 public sealed class AuthCookies(IHostEnvironment environment, IOptions<JwtOptions> jwtOptions)
 {
     public const string AccessToken = "sparks_access";

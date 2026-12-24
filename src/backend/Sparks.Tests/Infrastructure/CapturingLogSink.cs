@@ -4,10 +4,7 @@ using Serilog.Events;
 
 namespace Sparks.Tests.Infrastructure;
 
-/// <summary>
-/// Keeps everything a test host logs. Registered as a service, the API's
-/// Serilog setup picks it up (<c>ReadFrom.Services</c>) next to the console.
-/// </summary>
+/// <summary>Registered as a service, which the API's Serilog setup picks up through <c>ReadFrom.Services</c>.</summary>
 public sealed class CapturingLogSink : ILogEventSink
 {
     private readonly ConcurrentQueue<LogEvent> _events = new();
