@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excerpt, matchParts } from "./text";
+import { excerpt, excerptAround, matchParts } from "./text";
 
 describe("excerpt", () => {
   it("leaves a short text alone, on one line", () => {
@@ -16,6 +16,20 @@ describe("excerpt", () => {
 
   it("never goes past the limit", () => {
     expect(excerpt("x".repeat(100), 10)).toHaveLength(10);
+  });
+});
+
+describe("excerptAround", () => {
+  const words = "Opening my studio this Saturday for the first time. Tea, paint-stained tables, and low tide by five.";
+
+  it("starts at the start when the match shows there", () => {
+    expect(excerptAround(words, "studio", 40)).toBe(excerpt(words, 40));
+    expect(excerptAround(words, "lighthouse", 40)).toBe(excerpt(words, 40));
+  });
+
+  it("starts at a word a little before a match further on", () => {
+    expect(excerptAround(words, "low tide", 40)).toBe("…tables, and low tide by five.");
+    expect(excerptAround(`${"x".repeat(60)}tide`, "tide", 40)).toBe("…tide");
   });
 });
 

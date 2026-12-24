@@ -29,6 +29,7 @@ export function ComposerPreview({ viewer, kind, body, image, aiPrompt }: Compose
     kind,
     body: empty ? kindInfo(kind).sample : body,
     imageUrl: image?.url ?? null,
+    imageDescription: null,
     aiPrompt,
     createdAt,
     editedAt: null,

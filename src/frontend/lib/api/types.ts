@@ -32,6 +32,7 @@ export type Post = {
   kind: SparkKind;
   body: string;
   imageUrl: string | null;
+  imageDescription: string | null;
   aiPrompt: string | null;
   createdAt: string;
   editedAt: string | null;

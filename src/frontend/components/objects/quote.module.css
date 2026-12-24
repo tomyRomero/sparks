@@ -1,0 +1,48 @@
+.plate {
+  position: relative;
+  display: grid;
+  min-height: 52cqw;
+  align-content: center;
+  padding: 15cqw 13cqw 14cqw;
+  background: linear-gradient(160deg, #fff, #eef1f6 60%, #fafbfd);
+  box-shadow:
+    inset 0 0 0 1.4cqw #0a2f86,
+    inset 0 0 0 2.3cqw #fff;
+  color: #0a2f86;
+  font: 650 var(--size) / 1.24 var(--font-sans);
+  letter-spacing: -0.01em;
+  border-radius: inherit;
+}
+
+.plate::before,
+.plate::after {
+  position: absolute;
+  top: 50%;
+  left: 4.6cqw;
+  width: 2.6cqw;
+  height: 2.6cqw;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #8c95a6 70%);
+  content: "";
+}
+
+.plate::after {
+  right: 4.6cqw;
+  left: auto;
+}
+
+.picture {
+  aspect-ratio: 3 / 2;
+  margin: -7cqw -2cqw 7cqw;
+  border-radius: 1.5cqw;
+}
+
+.hung {
+  padding: 12cqw 11cqw 11cqw;
+  border-radius: 4.5cqw;
+  box-shadow:
+    var(--shadow-thing),
+    inset 0 0 0 1.4cqw #0a2f86,
+    inset 0 0 0 2.6cqw #fff;
+}

@@ -1,0 +1,82 @@
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17cqw;
+  gap: 3.5cqw;
+  padding-right: 3.5cqw;
+}
+
+.look {
+  align-self: stretch;
+  width: 100%;
+  aspect-ratio: 4 / 4.3;
+}
+
+.look img {
+  object-position: 78% 50%;
+}
+
+.cloths {
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+  padding: 3.5cqw 0;
+  /* An outline for a dark cloth in the dark theme. */
+  --thread: light-dark(transparent, rgb(255 255 255 / 0.18));
+  filter: drop-shadow(1px 0 var(--thread)) drop-shadow(-1px 0 var(--thread)) drop-shadow(0 1px var(--thread))
+    drop-shadow(0 -1px var(--thread));
+}
+
+/* Zigzag edges, top and bottom. */
+.cloth {
+  --tooth: 5px;
+  flex: 1;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 3px), var(--cloth, transparent);
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / var(--tooth) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / var(--tooth) 51% repeat-x;
+  transition: background-color 0.3s;
+}
+
+/* No picture yet: only the cloths. */
+.samples {
+  display: grid;
+  aspect-ratio: 4 / 3.4;
+  grid-template: 1.35fr 1fr / 1fr 1.25fr;
+  gap: 4cqw;
+  padding: 7cqw;
+}
+
+.samples .cloth {
+  --tooth: 9px;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px 6px), var(--cloth, transparent);
+}
+
+.card {
+  padding: 4.4cqw 4.4cqw 0;
+  background: #fdfdfc;
+  box-shadow: var(--shadow-thing);
+}
+
+.card .board {
+  display: block;
+  padding: 0;
+}
+
+.card .look {
+  aspect-ratio: 4 / 4.6;
+}
+
+.card .cloths {
+  flex-direction: row;
+  padding: 4.4cqw 0 5cqw;
+}
+
+.card .cloths .cloth {
+  aspect-ratio: 1 / 1.15;
+}
+
+.card .samples {
+  padding: 0 0 4.4cqw;
+}

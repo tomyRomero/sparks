@@ -1,0 +1,40 @@
+.photo {
+  position: relative;
+  aspect-ratio: 3 / 2;
+}
+
+/* No picture yet: an empty viewfinder. */
+.finder {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(var(--sky), var(--glow) 64%, var(--land) 64.4%);
+}
+
+.finder::before,
+.finder::after {
+  position: absolute;
+  inset: 8cqw;
+  border: 0.7cqw solid #fff;
+  content: "";
+  /* Only the corners of the frame. */
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 8cqw 8cqw no-repeat,
+    linear-gradient(#000 0 0) 100% 0 / 8cqw 8cqw no-repeat,
+    linear-gradient(#000 0 0) 0 100% / 8cqw 8cqw no-repeat,
+    linear-gradient(#000 0 0) 100% 100% / 8cqw 8cqw no-repeat;
+}
+
+.finder::after {
+  inset: auto;
+  width: 7cqw;
+  height: 7cqw;
+  mask: none;
+  border-width: 0.5cqw;
+  border-radius: 50%;
+}
+
+.print {
+  padding: 2.4cqw;
+  background: #fdfdfc;
+  box-shadow: var(--shadow-thing);
+}

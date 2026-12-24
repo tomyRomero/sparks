@@ -1,0 +1,115 @@
+.room {
+  padding: 1cqw 7cqw 3cqw 5cqw;
+  perspective: 1500px;
+}
+
+.book {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  transform: rotateY(-24deg);
+  transform-style: preserve-3d;
+}
+
+.book > * {
+  position: absolute;
+  inset: 0;
+}
+
+.cover {
+  overflow: hidden;
+  border-radius: 1px 1.4cqw 1.4cqw 1px;
+  background: #d8412b;
+  color: #ffe9d2;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  transform: translateZ(5cqw);
+}
+
+/* The crease beside the spine. */
+.cover::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.18),
+    rgb(255 255 255 / 0.16) 2.2%,
+    rgb(0 0 0 / 0.14) 4.5%,
+    transparent 9%
+  );
+  content: "";
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  mask: linear-gradient(rgb(0 0 0 / 0.16) 24%, #000 46%);
+}
+
+.title {
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  left: 9%;
+  font: 500 var(--size) / 1 var(--font-page);
+  /* The same letterforms at every size; the wider ones for small type would break the small book's words. */
+  font-variation-settings: "opsz" 36;
+  letter-spacing: -0.022em;
+}
+
+.author {
+  position: absolute;
+  right: 6%;
+  bottom: 5%;
+  left: 8%;
+  overflow: hidden;
+  font: 500 6.6cqw/1.2 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pages {
+  inset: 0.8cqw -5cqw 0.8cqw auto;
+  width: 10cqw;
+  background: repeating-linear-gradient(90deg, #f7f3ea 0 1px, #ddd6c8 1px 2px);
+  transform: rotateY(90deg);
+}
+
+.back {
+  border-radius: 1px 1.4cqw 1.4cqw 1px;
+  background: #a92f1d;
+  box-shadow: 1cqw 5cqw 9cqw rgb(12 16 26 / 0.42);
+  transform: translateZ(-5cqw);
+}
+
+.sea .cover {
+  background: #14596c;
+}
+
+.sea .back {
+  background: #0d4353;
+}
+
+/* The chart itself is drawn in red. */
+.sea .chart {
+  filter: hue-rotate(180deg) saturate(0.72) brightness(0.72);
+}
+
+.small .book {
+  transform: rotateY(-20deg);
+}
+
+/* Too small to read beside a name. */
+@container (width < 7rem) {
+  .small .author {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .book {
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  :global(.group\/spark):hover .book {
+    transform: rotateY(-34deg);
+  }
+}
