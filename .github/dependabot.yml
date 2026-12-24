@@ -19,6 +19,9 @@ updates:
       # Follows the Node version in .nvmrc.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Follows the .NET version, like the API's packages below.
+      - dependency-name: "@microsoft/signalr"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: nuget
     directories: ["/src/backend/*"]
