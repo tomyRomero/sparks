@@ -1,19 +1,14 @@
 <Project>
 
-  <!-- Shared by every backend project. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Zero warnings: each one is fixed, or suppressed where it occurs with a reason. -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- The .editorconfig style rules apply to builds too, not only the editor. -->
+    <!-- A new package advisory only warns here. The Advisories workflow fails on it. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!--
-      Doc comments are compiled, so a broken reference fails the build (and the
-      compiler can report unused usings). Not every member needs one, and a
-      record documents only the parameters that need explaining.
-    -->
+    <!-- Needed for IDE0005 (unused usings) in builds. Also fails the build on a broken cref. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
